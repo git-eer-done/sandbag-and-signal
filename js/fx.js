@@ -26,7 +26,7 @@ export function initFx(scene) {
   debris = new T.InstancedMesh(new T.BoxGeometry(1, .7, .8), new T.MeshStandardMaterial({ roughness: .95 }), 420); debris.frustumCulled = false; debris.castShadow = !G.lite; for (let i = 0; i < 420; i++) { dl.push(null); debris.setMatrixAt(i, _m.makeScale(0, 0, 0)); debris.setColorAt(i, _c.setHex(0xffffff)); } scene.add(debris);
   for (let i = 0; i < 2; i++) { const l = new T.PointLight(0xffb060, 0, 90, 1.6); scene.add(l); lights.push(l); }
 }
-// o: vx vy vz, l life, s0 s1 size, c colour, a alpha, g gravity, k drag, add glow
+// o: vx vy vz, l life, s0 s1 size, c color, a alpha, g gravity, k drag, add glow
 export function part(x, y, z, o) {
   if (!pts) return; const p = F.p[F.head]; F.head = (F.head + 1) % NP; p.x = x; p.y = y; p.z = z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.l = p.L = o.l || 1; p.s0 = o.s0 || .5; p.s1 = o.s1 ?? p.s0; p.a = o.a ?? 1; p.g = o.g || 0; p.k = o.k || 0; p.add = !!o.add; p.w = o.w || 0; _c.setHex(o.c ?? 0xffffff); p.r = _c.r; p.gr = _c.g; p.b = _c.b;
 }
@@ -81,9 +81,10 @@ export function updateFx(dt, rdt) {
   if (ch) debris.instanceMatrix.needsUpdate = true;
 }
 
-// ---------- sound: everything is synthesised, nothing is downloaded ----------
+// ---------- sound: everything is synthesized, nothing is downloaded ----------
 let ac, master, nbuf, rainN, windN, engine; let voices = 0;
 export const Sound = {
+  mix: { guns: 1, blast: 1, amb: 1 },
   start() {
     if (ac) { ac.resume?.(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC(); master = ac.createGain(); master.gain.value = G.opts.volume; const c = ac.createDynamicsCompressor(); master.connect(c); c.connect(ac.destination);
@@ -94,14 +95,14 @@ export const Sound = {
   },
   volume(v) { if (master) master.gain.value = v; },
   burst(dist, o) {
-    if (!ac || voices > 26 || ac.state !== 'running') return; const sl = Math.max(.12, G.speed || 1), t = ac.currentTime + Math.min(3.5, dist / 343 / Math.max(.3, sl)), s = ac.createBufferSource(); s.buffer = nbuf; s.playbackRate.value = (o.rate || 1) * Math.max(.35, Math.min(1, sl)); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(clamp(o.f / (1 + dist / 130), 70, 14000), t); f.frequency.exponentialRampToValueAtTime(60, t + o.d); const g = ac.createGain(), v = o.v / (1 + dist / (o.r || 55)); if (v < .004) return;
+    if (!ac || voices > 26 || ac.state !== 'running') return; const sl = Math.max(.12, G.speed || 1), t = ac.currentTime + Math.min(3.5, dist / 343 / Math.max(.3, sl)), s = ac.createBufferSource(); s.buffer = nbuf; s.playbackRate.value = (o.rate || 1) * Math.max(.35, Math.min(1, sl)); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(clamp(o.f / (1 + dist / 130) * (G.inside ? .4 : 1), 70, 14000), t); f.frequency.exponentialRampToValueAtTime(60, t + o.d); const g = ac.createGain(), v = o.v / (1 + dist / (o.r || 55)); if (v < .004) return;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + o.d); s.connect(f).connect(g); g.connect(master); voices++; s.onended = () => voices--; s.start(t, Math.random()); s.stop(t + o.d + .05);
     if (o.th) { const b = ac.createOscillator(), bg = ac.createGain(); b.frequency.setValueAtTime(o.th, t); b.frequency.exponentialRampToValueAtTime(24, t + o.d * .7); bg.gain.setValueAtTime(v * 1.1, t); bg.gain.exponentialRampToValueAtTime(.0004, t + o.d * .8); b.connect(bg).connect(master); b.start(t); b.stop(t + o.d); }
   },
   dist(x, y, z) { const c = G.camera.position; return hyp(c.x - x, c.y - y, c.z - z); },
-  shot(k, x, y, z) { const p = { rifle: [5200, .16, .3], mg: [4200, .15, .34], hmg: [3000, .22, .5, 110], cannon: [2400, .3, .6, 95], tank: [1500, 1, 1.1, 75], rocket: [1900, .9, .5], mortar: [800, .4, .6, 120], howitzer: [1000, 1.4, 1.2, 60], rail: [7000, .5, .9, 180] }[k]; if (p) Sound.burst(Sound.dist(x, y, z), { f: p[0], d: p[1], v: p[2], th: p[3] }); },
-  boom(x, y, z, kg, th) { const r = Math.cbrt(kg); Sound.burst(Sound.dist(x, y, z), { f: th ? 420 : 1500 / Math.sqrt(r), d: .7 + r * .4, v: Math.min(1.5, .5 + r * .22), th: 80 / Math.sqrt(r), r: 60 + r * 45 }); },
+  shot(k, x, y, z) { const p = { rifle: [5200, .16, .3], mg: [4200, .15, .34], hmg: [3000, .22, .5, 110], cannon: [2400, .3, .6, 95], tank: [1500, 1, 1.1, 75], rocket: [1900, .9, .5], mortar: [800, .4, .6, 120], howitzer: [1000, 1.4, 1.2, 60], rail: [7000, .5, .9, 180] }[k]; if (p) Sound.burst(Sound.dist(x, y, z), { f: p[0], d: p[1] * (G.inside ? 1.5 : 1), v: p[2] * Sound.mix.guns, th: p[3] }); },
+  boom(x, y, z, kg, th) { const r = Math.cbrt(kg); Sound.burst(Sound.dist(x, y, z), { f: th ? 420 : 1500 / Math.sqrt(r), d: .7 + r * .4, v: Math.min(1.5, .5 + r * .22) * Sound.mix.blast, th: 80 / Math.sqrt(r), r: 60 + r * 45 }); },
   hit(k, x, y, z) { const m = { steel: [6500, .12, .28, 1500], composite: [5000, .1, .25, 900], concrete: [3400, .1, .24], brick: [2600, .1, .22], timber: [1500, .09, .25, 260], sandbag: [500, .12, .3], earth: [420, .12, .28], mesh: [7000, .08, .12, 2200], fabric: [700, .06, .1] }[k]; if (m && Math.random() < .5) Sound.burst(Sound.dist(x, y, z), { f: m[0], d: m[1], v: m[2], th: m[3], r: 22 }); },
   click(f = 700) { if (!ac || ac.state !== 'running') return; const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0005, t + .07); o.connect(g).connect(master); o.start(); o.stop(t + .08); },
-  update() { if (!ac) return; const t = ac.currentTime; rainN.g.gain.setTargetAtTime(wx.rain * .11, t, .5); windN.g.gain.setTargetAtTime(clamp(wx.wind / 60, .012, .3), t, .5); const u = G.possess; let f = 60, v = 0; if (u) { const sp = hyp(u.vx || 0, u.vz || 0); if (u.t.drone) { f = 190 + sp * 7; v = .045; } else if (u.t.kind === 'veh') { f = 38 + sp * 5; v = .1; } else if (u.t.kind === 'air') { f = 24 + Math.sin(t * 60) * 5; v = .16; } } engine.o.frequency.setTargetAtTime(f, t, .1); engine.g.gain.setTargetAtTime(G.speed ? v : 0, t, .1); },
+  update() { if (!ac) return; const t = ac.currentTime; rainN.g.gain.setTargetAtTime(wx.rain * .11 * Sound.mix.amb * (G.inside ? .4 : 1), t, .5); windN.g.gain.setTargetAtTime(clamp(wx.wind / 60, .012, .3) * Sound.mix.amb, t, .5); const u = G.possess; if (u?.kind === 'inf' && !u.post && G.speed && hyp(u.vx, u.vz) > .8 && t > (Sound.st || 0)) { Sound.st = t + 1.1 / Math.max(1.6, hyp(u.vx, u.vz)); const hard = G.inside || u.y > height(u.x, u.z) + .3; Sound.burst(1, { f: hard ? 2600 : 800, d: .07, v: .07 * Sound.mix.amb }); } let f = 60, v = 0; if (u) { const sp = hyp(u.vx || 0, u.vz || 0); if (u.t.drone) { f = 190 + sp * 7; v = .045; } else if (u.t.kind === 'veh') { f = 38 + sp * 5; v = .1; } else if (u.t.kind === 'air') { f = 24 + Math.sin(t * 60) * 5; v = .16; } } engine.o.frequency.setTargetAtTime(f, t, .1); engine.g.gain.setTargetAtTime(G.speed ? v : 0, t, .1); },
 };

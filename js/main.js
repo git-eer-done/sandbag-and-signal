@@ -6,6 +6,7 @@ import { initTextures, MATS } from './models.js';
 import { initFx, updateFx, Sound } from './fx.js';
 import { initUnits, drawUnits } from './units.js';
 import { tick, save } from './game.js';
+import { drawBeams } from './systems.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
 import { initUI, updateUI, title, enter, toast, mem } from './ui.js';
 
@@ -41,7 +42,7 @@ function frame(now) {
 }
 export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; let left = sdt, n = 0; while (left > 1e-5 && n++ < 8) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
-  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
+  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
   if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
   R.shadowMap.needsUpdate = (odd = !odd) || !!G.possess;

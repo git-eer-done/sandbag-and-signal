@@ -6,6 +6,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/data.js` holds every material, piece, weapon and unit value.
 - `js/features.js` holds the status of the 205 design features.
 - `sw.js` stores the game for offline play. Change `V` whenever files change.
-- `test/all.sh` runs the rules tests. `node test/balance.mjs` plays the defence scenario.
+- `js/air.js` flies the aircraft; `js/systems.js` holds tunnels, extra strikes, local people, trigger rules and the campaign.
+- `test/all.sh` runs the rules tests. `node test/balance.mjs` plays the defense scenario.
 
 Run it locally with `python3 -m http.server 8734`, then open http://localhost:8734.

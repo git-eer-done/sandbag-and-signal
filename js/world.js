@@ -26,7 +26,7 @@ const riverZ = x => 10 + 13 * Math.sin(x / 47) + 6 * Math.sin(x / 19 + 1);
 export const FORDS = [-120, 0, 130];
 
 export function generate(biome) {
-  const b = BIOME[biome]; W.biome = biome; W.b = b;
+  const b = BIOME[biome]; W.biome = biome; W.b = b; W.craters = []; W.snowCover = b.cover || 0;
   W.hasWater = !!b.water; W.water = 0; W.scorch.fill(0); W.road.fill(0);
   const pad = [[BASE[0].x, BASE[0].z, 6], [BASE[1].x, BASE[1].z, 7]];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -77,6 +77,7 @@ function touch(x, z, r) {
 // Terrain edits. rec (optional Map) collects old heights so an edit can be undone.
 const save = (rec, k) => { if (rec && !rec.has(k)) rec.set(k, W.h[k]); };
 export function crater(x, z, r, depth) {
+  if (r > 1.4) { (W.craters ||= []).push({ x, z, r }); if (W.craters.length > 80) W.craters.shift(); }
   r = Math.max(r, 1.6);
   brush(x, z, r * 1.9, (k, f, d) => {
     const u = d / r; W.h[k] += u < 1 ? -depth * (1 - u * u) : depth * .22 * (1 - (u - 1) / .9);
@@ -94,7 +95,7 @@ export function sculpt(mode, x, z, r, amt, rec, ref) {
     W.h[k] = clamp(W.h[k], -14, 90);
   }); touch(x, z, r);
 }
-// Trench or berm along a line: profile gives the height change by distance from the centre line.
+// Trench or berm along a line: profile gives the height change by distance from the center line.
 export function line(mode, ax, az, bx, bz, rec) {
   const p = { trench: [1.1, -1.7, 2.8, .45], ditch: [3, -2.4, 5, .7], berm: [1.6, 2.2, 3.4, 0] }[mode], L = hyp(bx - ax, bz - az) || 1;
   const x0 = Math.min(ax, bx) - 7, x1 = Math.max(ax, bx) + 7, z0 = Math.min(az, bz) - 7, z1 = Math.max(az, bz) + 7;
@@ -195,7 +196,7 @@ function chunkUpdate(c) {
   }
   g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = g.attributes.color.needsUpdate = true; g.computeBoundingSphere();
 }
-export function recolour() { for (const c of W.chunks) W.dirty.add(c); }
+export function recolor() { for (const c of W.chunks) W.dirty.add(c); }
 export function buildRidge() {
   const b = W.b, p = ridge.geometry.attributes.position, c = ridge.geometry.attributes.color, a = rgb(b.low), r = rgb(b.rock), s = [.8, .84, .9];
   for (let i = 0; i < p.count; i++) {
@@ -255,7 +256,7 @@ export function clearTrees(x, z, r) { for (const t of W.trees) if (t.s > 0 && hy
 function navCell(i, j) {
   const x = (i + .5) * NC3 - H2, z = (j + .5) * NC3 - H2, k = j * NAV + i, dp = depthAt(x, z), sl = slope(x, z);
   const p = G.navBlock ? G.navBlock(x, z) : 0; W.navPiece[k] = p > 0 ? p : 0;
-  if (p === -1) { W.nav[k] = 1; return; }
+  if (p === -1) { W.nav[k] = 1; return; } if (p === -2) { W.nav[k] = 0; return; }
   if (dp > 1.3 || sl > .34) { W.nav[k] = 0; return; }
   const ri = idx(Math.min(N - 1, Math.round((x + H2) / C)), Math.min(N - 1, Math.round((z + H2) / C)));
   W.nav[k] = (1 + sl * 14 + dp * 2.2 + (W.wet || 0) * .5) * (W.road[ri] > .5 ? .55 : 1);
@@ -293,7 +294,7 @@ export function updateWorld(dt, rdt, cam) {
   const w = WEATHER[wx.id], k = Math.min(1, dt * .25 + (G.snapWx ? 1 : 0)); G.snapWx = 0;
   for (const p of ['cloud', 'fog', 'wind']) wx[p] = lerp(wx[p], w[p], k); for (const p of ['rain', 'snow', 'dust']) wx[p] = lerp(wx[p], w[p] || 0, k);
   wx.windA += dt * .01 * Math.sin(G.time * .05); W.wet = clamp((W.wet || 0) + dt * (wx.rain > .2 ? .012 : -.004)); W.snowCover = clamp((W.snowCover || 0) + dt * (wx.snow > .3 ? .01 : -.003));
-  covT -= dt; if (covT < 0) { covT = 12; const s = (W.wet * 5 | 0) + (W.snowCover * 8 | 0) * 10; if (s !== W.cov) { W.cov = s; recolour(); } }
+  W.snowCover = Math.max(W.snowCover, W.b?.cover || 0); covT -= dt; if (covT < 0) { covT = 12; const s = (W.wet * 5 | 0) + (W.snowCover * 8 | 0) * 10; if (s !== W.cov) { W.cov = s; recolor(); } }
   bolt = Math.max(0, bolt - rdt * 5); if (w.bolt) { boltT -= dt; if (boltT < 0) { boltT = rnd(5, 16); bolt = 1; if (G.audio) G.audio.boom(rnd(-900, 900), 300, rnd(-900, 900), 900, 'thunder'); } }
 
   let n = 0; for (const c of W.dirty) { chunkUpdate(c); W.dirty.delete(c); if (++n >= (G.booting ? 99 : 6)) break; }

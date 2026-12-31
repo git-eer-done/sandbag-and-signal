@@ -1,4 +1,4 @@
-// Shared state and maths helpers. Every module reads and writes the one G object.
+// Shared state and math helpers. Every module reads and writes the one G object.
 export const G = {};
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;

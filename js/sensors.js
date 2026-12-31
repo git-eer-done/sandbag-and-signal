@@ -1,6 +1,6 @@
 // Who knows what. Each side holds its own contact list; nothing is visible until a sensor finds it.
 import { G, clamp, lerp, rnd, hyp, bearing } from './util.js';
-import { height, rayTerrain, W, wx, daylight, treesNear, recolour } from './world.js';
+import { height, rayTerrain, W, wx, daylight, treesNear, recolor } from './world.js';
 import { rayPieces, near, pieces } from './build.js';
 import { smokeBlocks } from './fx.js';
 
@@ -23,14 +23,14 @@ export function sighting(u) { return u.side === 0 || G.opts.reveal || (() => { c
 function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
   const day = daylight(), lit = G.lit(u.x, u.z), light = clamp(day + lit + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
-  let e, sig = u.t.stealth ?? 1; const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
+  let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
   const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
   const ir = th ? r * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
-  const f = los(s.x, s.y, s.z, u.x, u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.1 : 1.6), u.z, { thermal: ir > eo, skip: s.piece, skip2: u.piece }); return f ? clamp((1.15 - d / e) * f * 1.3, .08, 1) : 0;
+  const f = los(s.x, s.y, s.z, u.x, u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.1 : 1.6), u.z, { thermal: ir > eo, skip: s.piece || s.post, skip2: u.piece || u.post }); return f ? clamp((1.15 - d / e) * f * 1.3, .08, 1) : 0;
 }
 let cur = 0;
 function sensorsOf() {
-  const l = []; for (const u of G.units) if (!u.dead && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, r: u.t.sight * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, k9: u.t.k9, t: 'eo', what: u.call });
+  const l = []; for (const u of G.units) if (!u.dead && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, r: u.t.sight * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
   for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, piece: p, what: p.def.name.toLowerCase() }); } return l;
 }
 let list = [], sweepT = 0;
@@ -41,10 +41,10 @@ export function updateSensors(dt) {
     for (const u of G.units) {
       if (u.side === s.side || u.dead) continue; const c = S.contacts.get(u.id); if (c && c.conf > .9 && G.time - c.t < .35) continue;
       const d = hyp(u.x - s.x, u.z - s.z), v = hyp(u.vx || 0, u.vz || 0);
-      if (s.t === 'radar') { if (d < s.r && (u.kind === 'air' || u.kind === 'veh' && v > 1.5) && los(s.x, s.y, s.z, u.x, u.y + 1, u.z, { radar: 1 })) contact(s.side, u, u.t.drone ? .5 : .7, 'radar', u.kind === 'air' ? 2 : 6); }
-      else if (s.t === 'passive') { if (d < s.r && u.kind === 'air') contact(s.side, u, .6, 'passive radar', 5); }
+      if (s.t === 'radar') { if (d < s.r * (u.t.rcs ? .25 + u.t.rcs * .75 : 1) && (u.kind === 'air' || u.kind === 'veh' && v > 1.5) && los(s.x, s.y, s.z, u.x, u.y + 1, u.z, { radar: 1 })) contact(s.side, u, u.t.drone ? .5 : .7, 'radar', u.kind === 'air' ? 2 : 6); }
+      else if (s.t === 'passive') { if (d < s.r * (u.t.rcs ? .6 : 1) && u.kind === 'air') contact(s.side, u, .6, 'passive radar', 5); }
       else if (s.t === 'seismic') { if (d < s.r && v > .5 && u.kind !== 'air') contact(s.side, u, u.kind === 'veh' ? .5 : .35, 'seismic sensor', 12); }
-      else if (s.t === 'sigint') { if (d < s.r && (u.t.drone && !u.t.fibre || u.kind === 'veh') && Math.random() < .12) contact(s.side, u, .35, 'signals intercept', 22); }
+      else if (s.t === 'sigint') { if (d < s.r && (u.t.drone && !u.t.fiber || u.kind === 'veh') && Math.random() < .12) contact(s.side, u, .35, 'signals intercept', 22); }
       else { if (s.k9 && d < 42) { contact(s.side, u, .7, 'dog patrol', 2); continue; } const q = visual(s.side, s, u); if (q) contact(s.side, u, q, s.what, 0); }
     }
     if (s.t === 'eo' || s.t === 'thermal') near(s.x, s.z, Math.min(s.r, 1.9 / wx.fog), p => { if (p.side !== s.side && !p['k' + s.side] && Math.random() < .3 && !(p.def.camo) && los(s.x, s.y, s.z, p.x, p.top + .3, p.z, { skip: s.piece, skip2: p }) > .25) { p['k' + s.side] = 1; S.known++; } });

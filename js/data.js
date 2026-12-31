@@ -1,12 +1,12 @@
-// All tunable game data. Lengths are metres, masses kilograms, penetration millimetres of steel (RHA).
+// All tunable game data. Lengths are meters, masses kilograms, penetration millimeters of steel (RHA).
 
-// dens kg/m3 · rha mm of steel per metre of material · str kPa of blast resisted per metre · crush kPa bearing
+// dens kg/m3 · rha mm of steel per meter of material · str kPa of blast resisted per meter · crush kPa bearing
 // span: how far (m) it can cantilever or bridge sideways before it falls · rico: ricochet tendency · spall: spall made
 export const MAT = {
   concrete: { name: 'Concrete', dens: 2400, rha: 130, str: 15000, crush: 25000, span: 5, rico: .35, spall: 1, tint: 0xb9b5aa, cost: 'concrete' },
   brick:    { name: 'Brick', dens: 1900, rha: 80, str: 6000, crush: 9000, span: 2.2, rico: .2, spall: .7, tint: 0xa8614a, cost: 'concrete' },
   steel:    { name: 'Steel', dens: 7850, rha: 1000, str: 130000, crush: 160000, span: 13, rico: .8, spall: .8, tint: 0x7d8488, cost: 'steel' },
-  composite:{ name: 'Composite armour', dens: 4500, rha: 1500, str: 190000, crush: 150000, span: 13, rico: .7, spall: .15, tint: 0x5d6660, cost: 'steel' },
+  composite:{ name: 'Composite armor', dens: 4500, rha: 1500, str: 190000, crush: 150000, span: 13, rico: .7, spall: .15, tint: 0x5d6660, cost: 'steel' },
   timber:   { name: 'Timber', dens: 600, rha: 22, str: 2600, crush: 4500, span: 4.6, rico: .03, spall: .3, tint: 0x8c6a45, cost: 'timber', burns: 1 },
   sandbag:  { name: 'Sandbags', dens: 1600, rha: 38, str: 8500, crush: 600, span: 1.2, rico: .02, spall: 0, tint: 0xb79f73, cost: 'earth' },
   earth:    { name: 'Earth fill', dens: 1700, rha: 32, str: 8000, crush: 700, span: 1.2, rico: .04, spall: 0, tint: 0x9a8560, cost: 'earth' },
@@ -27,25 +27,78 @@ export const WPN = {
   atgm:    { name: 'Anti-tank missile', ammo: 'atgm', v: 210, pen: 900, he: 2.2, heat_: 1, tandem: 1, rof: .07, spread: 1, range: 480, k: 0, supp: .4, dmg: 9, snd: 'rocket', guided: 1, trail: 1, minR: 30 },
   mortar:  { name: '120 mm mortar', ammo: 'm120', indirect: 1, he: 3, pen: 25, rof: .2, spread: 7, range: 900, supp: .5, dmg: 9, snd: 'mortar', g: 4.5 },
   how155:  { name: '155 mm howitzer', ammo: 'h155', indirect: 1, he: 10.8, pen: 60, rof: .1, spread: 8, range: 5000, supp: .7, dmg: 9, snd: 'howitzer', g: 9 },
-  sam:     { name: 'Short-range air defence missile', ammo: 'sam', v: 420, pen: 30, he: 1.5, rof: .16, spread: 1, range: 480, k: 0, aaOnly: 1, aa: 1, guided: 1, dmg: 9, snd: 'rocket', trail: 1, supp: .1 },
+  sam:     { name: 'Short-range air defense missile', ammo: 'sam', v: 420, pen: 30, he: 1.5, rof: .16, spread: 1, range: 480, k: 0, aaOnly: 1, aa: 1, guided: 1, dmg: 9, snd: 'rocket', trail: 1, supp: .1 },
+  how800:  { name: '800 mm gun', ammo: 'h155', indirect: 1, he: 700, pen: 900, rof: .03, spread: 12, range: 5000, supp: 1, dmg: 40, snd: 'howitzer', g: 11, delay: 0 },
   rail:    { name: 'Railgun', ammo: 'batt', v: 3000, pen: 3200, rof: .25, spread: .15, range: 700, k: 0, supp: .8, dmg: 20, snd: 'rail', trail: 1 },
   bomb:    { name: '500 lb bomb', v: 220, pen: 180, he: 90, spread: 3, dmg: 20, supp: 1, snd: 'none', k: 0 },
   buster:  { name: 'Bunker buster', v: 340, pen: 330, he: 240, spread: 1, dmg: 20, supp: 1, snd: 'none', k: 0, delay: 1 },
   thermo:  { name: 'Thermobaric rocket', ammo: 'rpg', v: 190, pen: 60, he: 3.4, thermo: 1, rof: .1, spread: 8, range: 190, k: .0004, supp: .8, dmg: 9, snd: 'rocket', trail: 1 },
+  m82:     { name: '.50 sniper rifle', ammo: 'a127', v: 860, pen: 30, rof: .4, spread: .3, range: 620, k: .0003, supp: .2, dmg: 4, snd: 'hmg' },
+  ciws:    { name: '20 mm close-in gun', ammo: 'a20', v: 1050, pen: 22, rof: 14, spread: 5, range: 330, k: .0005, supp: .12, dmg: 2, snd: 'hmg', heat: .006, aa: 1 },
+  gun20:   { name: '20 mm rotary cannon', ammo: 'a20', v: 1030, pen: 40, rof: 16, spread: 4, range: 420, k: .0004, supp: .2, dmg: 3, snd: 'cannon', heat: .02, aa: 1 },
+  hellfire:{ name: 'Hellfire missile', ammo: 'hell', v: 300, pen: 1000, he: 8, heat_: 1, tandem: 1, rof: .22, spread: .5, range: 440, k: 0, supp: .5, dmg: 12, snd: 'rocket', guided: 1, trail: 1, minR: 30 },
+  aam:     { name: 'Air-to-air missile', ammo: 'aam', v: 560, pen: 60, he: 6, rof: .3, spread: .5, range: 700, k: 0, aaOnly: 1, aa: 1, guided: 1, dmg: 14, snd: 'rocket', trail: 1, supp: .1 },
+  jdam:    { name: 'Guided bomb, 1,000 lb', ammo: 'jdam', v: 170, pen: 260, he: 120, spread: 0, rof: .5, range: 300, dmg: 20, supp: 1, snd: 'none', k: 0, guided: 1, bomb: 1 },
+  gbu27:   { name: 'Penetrator bomb, 2,000 lb', ammo: 'gbu27', v: 230, pen: 420, he: 240, spread: 0, rof: .4, range: 320, dmg: 20, supp: 1, snd: 'none', k: 0, guided: 1, bomb: 1, delay: 1 },
+  mk82:    { name: 'Stick of 500 lb bombs', ammo: 'mk82', v: 170, pen: 180, he: 85, spread: 4, rof: 9, range: 300, dmg: 20, supp: 1, snd: 'none', k: 0, guided: 1, bomb: 1, stick: 12 },
+  coast130:{ name: '130 mm coastal gun', ammo: 'h155', v: 880, pen: 260, he: 7, rof: .14, spread: .8, range: 600, k: .0001, supp: .6, dmg: 12, snd: 'howitzer' },
   fpvHit:  { name: 'FPV strike drone', pen: 420, he: 1.1, heat_: 1, dmg: 9, supp: .5, k: 0 },
 };
 
 export const AMMO = {
   a556: '5.56 mm', a762: '7.62 mm', a127: '12.7 mm', a30: '30 mm', a120: '120 mm tank', rpg: 'RPG', atgm: 'Anti-tank missiles',
-  m120: '120 mm mortar', h155: '155 mm shells', sam: 'Air defence missiles', batt: 'Drone batteries',
+  a20: '20 mm', hell: 'Hellfire missiles', aam: 'Air-to-air missiles', jdam: 'Guided bombs', gbu27: 'Penetrator bombs', mk82: '500 lb bombs',
+  m120: '120 mm mortar', h155: '155 mm shells', sam: 'Air defense missiles', batt: 'Drone batteries',
 };
 
-// Pieces. part = [x, yBottom, z, w, h, d, tint?] relative to base centre.
+// Pieces. part = [x, yBottom, z, w, h, d, tint?] relative to base center.
 const box = (w, h, d) => [[0, 0, 0, w, h, d]];
 const legs = (w, h, t = .18) => [[-w / 2 + t, 0, -w / 2 + t, t, h, t], [w / 2 - t, 0, -w / 2 + t, t, h, t], [-w / 2 + t, 0, w / 2 - t, t, h, t], [w / 2 - t, 0, w / 2 - t, t, h, t]];
 const D = 0x3a3f3a, OL = 0x5c6247, DK = 0x24282a, RD = 0xb5432c, GL = 0x6c8b94, YL = 0xc9a43b;
 
+// Hollow tower with a fighting deck. w: width, k: deck height, o.open: standing on legs
+const twr = (w, k, o = {}) => { const t = o.t || .4, h = w / 2, c = o.c, q = h - t / 2, pr = 1.05, out = o.open ? [...legs(w, k, .28).map(p => [p[0], -1, p[2], p[3], k + 1, p[5]]), [0, k * .45, -q, w, .14, .12], [0, k * .45, q, w, .14, .12], [-q, k * .45, 0, .12, .14, w], [q, k * .45, 0, .12, .14, w]] : [[0, -1.4, -q, w, k + 1.4, t, c], [0, -1.4, q, w, k + 1.4, t, c], [-q, -1.4, 0, t, k + 1.4, w - 2 * t, c], [q, -1.4, 0, t, k + 1.4, w - 2 * t, c], [0, .05, h + .02, 1.1, 2.1, .06, D]];
+  out.push([0, k - .3, 0, w + .3, .3, w + .3, c], [0, k, -h, w + .3, pr, .28, c], [0, k, h, w + .3, pr, .28, c], [-h, k, 0, .28, pr, w, c], [h, k, 0, .28, pr, w, c]); if (o.roof !== 0) { for (const a of [-1, 1]) for (const b of [-1, 1]) out.push([a * h, k + pr, b * h, .2, 1.35, .2, D]); out.push([0, k + 2.4, 0, w + .9, .2, w + .9, D]); } return [...out, ...(o.add || [])]; };
+const TOP = 2.6, tw = (w, k, d) => ({ cat: 'Towers', size: [w, k + TOP, w], deck: k, tower: 1, look: 'plain', ...d });
+// Long wall with a fighting walkway: l length, k walkway height, d depth. Foundations go 1.5 m into the ground.
+const rampart = (l, k, d) => [[0, -1.5, 0, l, k + 1.5, d], [0, k, -d / 2 + .2, l, .55, .4], ...Array.from({ length: Math.round(l / 2) }, (_, i) => [-l / 2 + 1 + i * 2, k + .55, -d / 2 + .2, 1.25, .6, .4])];
+const W_ = 0xe6e2d4;
+
 export const PIECE = {
+  // Ready-made wall sections
+  ws12:     { cat: 'Walls', name: 'Fortress wall, 12 m', mat: 'concrete', size: [12, 4.6, 1.9], parts: rampart(12, 3.5, 1.9), deck: 3.5, posts: 8, wall: 1, tip: 'Walkway and battlements; post troops on top' },
+  ws24:     { cat: 'Walls', name: 'Fortress wall, 24 m', mat: 'concrete', size: [24, 4.6, 1.9], parts: rampart(24, 3.5, 1.9), deck: 3.5, posts: 16, wall: 1, tip: 'Twice the length in one piece' },
+  wsSlit:   { cat: 'Walls', name: 'Firing-slit wall, 12 m', mat: 'concrete', size: [12, 3.6, 1], parts: [[0, -1.5, 0, 12, 2.6, 1], [0, 1.55, 0, 12, 2.05, 1], ...Array.from({ length: 6 }, (_, i) => [-5.6 + i * 2.24, 1.1, 0, .9, .45, 1])], wall: 1, tip: 'Five slits to shoot through under cover' },
+  wsRamp:   { cat: 'Walls', name: 'Great rampart, 16 m', mat: 'earth', size: [16, 6.2, 4.4], parts: rampart(16, 5, 4.4), deck: 5, posts: 14, wall: 1, look: 'plain', tip: 'Earth-filled, 4.4 m thick, stops tank rounds' },
+  wsHesco:  { cat: 'Walls', name: 'Hesco wall, 12 m', mat: 'earth', size: [12.6, 2.74, 1.5], look: 'hesco', parts: [[0, 0, 0, 12.6, 2.74, 1.5]], wall: 1, tip: 'Three tall units in one' },
+  wsT:      { cat: 'Walls', name: 'T-wall barrier, 12 m', mat: 'concrete', size: [12, 3.7, 1.2], parts: Array.from({ length: 8 }, (_, i) => [-5.25 + i * 1.5, 0, 0, 1.46, 3.7, .36]).concat([[0, -.3, 0, 12, .7, 1.2]]), wall: 1, tip: 'Eight blast panels' },
+  wsLog:    { cat: 'Walls', name: 'Timber palisade, 12 m', mat: 'timber', size: [12, 3.6, .4], parts: Array.from({ length: 24 }, (_, i) => [-5.75 + i * .5, -1, 0, .47, 4.2 + (i % 3) * .18, .4]), wall: 1, tip: 'Cheap and fast; burns' },
+  wsBrick:  { cat: 'Walls', name: 'Brick compound wall, 12 m', mat: 'brick', size: [12, 3, .5], parts: [[0, -1.2, 0, 12, 4.05, .35], [0, 2.85, 0, 12, .15, .5], ...[-5.8, -1.95, 1.95, 5.8].map(x => [x, -1.2, 0, .4, 4.05, .5])], wall: 1 },
+  wsStair:  { cat: 'Walls', name: 'Stairs to a walkway', mat: 'concrete', size: [2, 3.5, 5], parts: Array.from({ length: 10 }, (_, i) => [0, -.5, 2.25 - i * .5, 2, .5 + (i + 1) * .35, .5]), climb: 1 },
+  gateH:    { cat: 'Walls', name: 'Gatehouse, 14 m', mat: 'concrete', size: [14, 7.6, 4.4], parts: [[-5, -1.4, 0, 4, 7.4, 4.4], [5, -1.4, 0, 4, 7.4, 4.4], [0, 4.6, 0, 6, 1.4, 4.4], [0, 0, 0, 6, 4.6, .3, 0x6a5b3a], [0, 6, -2.05, 14, 1.05, .3], [0, 6, 2.05, 14, 1.05, .3], [-6.85, 6, 0, .3, 1.05, 4.4], [6.85, 6, 0, .3, 1.05, 4.4]], role: 'gate', wide: 3, deck: 6, posts: 10, tower: 1, power: 4, req: 8, tip: 'Gate between two towers; post troops on top' },
+
+  // Towers: drop one on a wall and the wall closes up around it
+  twGuard:  tw(3.4, 5, { name: 'Guard tower', mat: 'timber', parts: twr(3.4, 5, { open: 1 }), posts: 4, pass: 1, req: 3, sensor: { t: 'eo', r: 230, h: 6.5 }, tip: 'Room for 4 of your troops' }),
+  twSniper: tw(3.8, 12, { name: 'Sniper tower', mat: 'concrete', parts: twr(3.8, 12), role: 'gun', wpn: ['m82'], crew: 2, muz: 13.35, barrel: 1.3, fat: .05, posts: 4, req: 18, sensor: { t: 'eo', r: 340, h: 13.6 }, tip: 'Two snipers with a 620 m rifle, plus room for 4' }),
+  twMg:     tw(4.2, 7, { name: 'Machine-gun tower', mat: 'concrete', parts: twr(4.2, 7), role: 'gun', wpn: ['hmg'], crew: 2, muz: 8.35, barrel: 1.6, posts: 4, req: 14 }),
+  twAt:     tw(4.2, 7, { name: 'Anti-tank missile tower', mat: 'concrete', parts: twr(4.2, 7), role: 'gun', wpn: ['atgm'], crew: 2, muz: 8.4, barrel: 1.3, fat: .24, posts: 4, req: 20 }),
+  twAc:     tw(6.4, 8, { name: 'Cannon bastion', mat: 'concrete', parts: twr(6.4, 8, { t: .8, roof: 0, add: [[0, 8, 0, 2.6, .9, 2.6, OL]] }), role: 'gun', wpn: ['ac30'], crew: 2, muz: 9.6, barrel: 2.6, head: 1, thermal: 1, posts: 6, power: 4, req: 28 }),
+  twSam:    tw(5.2, 9, { name: 'Air-defense tower', mat: 'concrete', parts: twr(5.2, 9, { roof: 0, add: [[0, 9, 0, 2, 1, 2, OL]] }), role: 'gun', wpn: ['sam'], crew: 2, muz: 11, barrel: 1.9, fat: .6, tilt: .35, head: 1, sam: 1, thermal: 1, posts: 4, power: 6, req: 32 }),
+  twCiws:   tw(4.6, 8, { name: 'Close-in gun tower', mat: 'concrete', parts: twr(4.6, 8, { roof: 0, add: [[0, 8, 0, 1.8, 1, 1.8, OL]] }), role: 'gun', wpn: ['ciws'], crew: 0, muz: 9.8, barrel: 1.7, fat: .22, head: .9, thermal: 1, posts: 4, power: 7, req: 30, tip: 'Automatic; shreds drones' }),
+  twRadar:  tw(4.6, 14, { name: 'Radar tower', mat: 'concrete', parts: twr(4.6, 14, { roof: 0, add: [[0, 14, 0, .6, 1.6, .6, D]] }), spin: [[0, 15.6, 0, 4, 1.9, .25, 0x8b907c], [0, 15.9, .3, .4, .4, .5, DK]], sensor: { t: 'radar', r: 560, h: 16 }, posts: 4, power: 18, emit: 1, req: 30, tip: 'Search radar above the trees. It can be tracked' }),
+  twJam:    tw(4.2, 9, { name: 'Drone-defense tower', mat: 'concrete', parts: twr(4.2, 9, { roof: 0, add: [[0, 9, 0, .3, 2, .3, D], [-.5, 10.4, 0, .18, 1.4, .18, DK], [0, 10.6, 0, .18, 1.4, .18, DK], [.5, 10.4, 0, .18, 1.4, .18, DK]] }), role: 'jam', jam: 150, posts: 4, power: 16, emit: 1, req: 22, tip: 'Jams radio drones within 150 m' }),
+  twLight:  tw(3.4, 8, { name: 'Searchlight tower', mat: 'timber', parts: twr(3.4, 8, { open: 1, roof: 0, add: [[0, 8, -.6, 1, 1, .8, DK], [0, 8.15, -1.02, .8, .7, .05, 0xfff2c8]] }), role: 'light', beam: 9, posts: 4, pass: 1, power: 5, req: 5 }),
+  twCorner: tw(7, 3.6, { name: 'Corner bastion', mat: 'earth', parts: [[0, -1, 0, 7, 4.6, 7], [0, 3.6, -3.25, 7, 1.05, .5], [0, 3.6, 3.25, 7, 1.05, .5], [-3.25, 3.6, 0, .5, 1.05, 6], [3.25, 3.6, 0, .5, 1.05, 6]], posts: 12, req: 2, tip: 'Solid earth core; room for 12 troops' }),
+  twKeep:   tw(9, 15, { name: 'Keep', mat: 'concrete', parts: twr(9, 15, { t: 1.2, add: [[0, 5, 0, 7, .4, 7], [0, 10, 0, 7, .4, 7], [0, 0, 0, 1, 14.8, 1]] }), posts: 16, req: 12, sensor: { t: 'eo', r: 300, h: 17 }, tip: '1.2 m walls, three floors, room for 16' }),
+
+  // Airfield
+  rw:       { cat: 'Airfield', name: 'Runway section, 24 m', mat: 'concrete', size: [24, .2, 16], parts: [[0, -.9, 0, 24, 1.1, 16, 0x8d8f8a], [0, .2, 0, 9, .015, .5, W_], [0, .2, -7.4, 24, .015, .3, W_], [0, .2, 7.4, 24, .015, .3, W_]], role: 'runway', level: 1, flat: 1, solid: .12, req: 2, tip: 'Drag to lay a whole strip. It levels the ground itself' },
+  rwEnd:    { cat: 'Airfield', name: 'Runway threshold', mat: 'concrete', size: [24, .2, 16], parts: [[0, -.9, 0, 24, 1.1, 16, 0x8d8f8a], ...Array.from({ length: 8 }, (_, i) => [-7, .2, -6.3 + i * 1.8, 7, .015, .9, W_]), [6, .2, 0, 9, .015, .5, W_], [0, .2, -7.4, 24, .015, .3, W_], [0, .2, 7.4, 24, .015, .3, W_]], role: 'runway', level: 1, flat: 1, solid: .12, req: 2, tip: 'Striped end piece' },
+  taxi:     { cat: 'Airfield', name: 'Taxiway and apron', mat: 'concrete', size: [16, .2, 16], parts: [[0, -.9, 0, 16, 1.1, 16, 0x9a9b94], [0, .2, 0, 16, .015, .25, YL]], role: 'apron', level: 1, flat: 1, solid: .12, req: 1 },
+  helipad:  { cat: 'Airfield', name: 'Helipad', mat: 'concrete', size: [16, .2, 16], parts: [[0, -.9, 0, 16, 1.1, 16, 0x8d8f8a], [-2.2, .2, 0, .8, .015, 6, W_], [2.2, .2, 0, .8, .015, 6, W_], [0, .2, 0, 4, .015, .8, W_], [0, .2, -7.4, 15, .015, .4, YL], [0, .2, 7.4, 15, .015, .4, YL], [-7.4, .2, 0, .4, .015, 15, YL], [7.4, .2, 0, .4, .015, 15, YL]], role: 'farp', level: 1, flat: 1, solid: .12, req: 4, tip: 'Rearms Apaches and Chinooks' },
+  hangar:   { cat: 'Airfield', name: 'Aircraft hangar', mat: 'steel', size: [20, 9, 18], look: 'hangar', parts: [[-9.7, -.5, 0, .5, 6, 18], [9.7, -.5, 0, .5, 6, 18], [0, 5.5, 0, 19, .4, 18], [0, 0, 8.8, 19, 5.5, .3]], solid: .12, role: 'hangar', pass: 1, power: 6, req: 16, tip: 'Aircraft turn around twice as fast' },
+  atc:      { cat: 'Airfield', name: 'Control tower', mat: 'concrete', size: [6, 18.5, 6], parts: [[0, -1, 0, 3.6, 14, 3.6], [0, 13, 0, 6, .5, 6], [0, 13.5, 0, 5.2, .8, 5.2], [0, 14.3, 0, 5, 1.8, 5, GL], [0, 16.1, 0, 6, .4, 6, D], [1.5, 16.5, 1.5, .1, 2, .1, DK]], deck: 13.5, role: 'atc', sensor: { t: 'eo', r: 320, h: 15.5 }, power: 8, req: 14, tip: 'Faster take-offs and a wide view' },
+
   // Structure
   slab:     { cat: 'Structure', name: 'Floor slab', mat: 'concrete', size: [4, .3, 4], parts: box(4, .3, 4), tip: '4 × 4 m, 30 cm thick' },
   slabT:    { cat: 'Structure', name: 'Burster slab', mat: 'concrete', size: [4, 1, 4], parts: box(4, 1, 4), tip: '1 m of concrete overhead cover' },
@@ -58,7 +111,7 @@ export const PIECE = {
   pillar:   { cat: 'Structure', name: 'Concrete pillar', mat: 'concrete', size: [.6, 3, .6], parts: box(.6, 3, .6) },
   column:   { cat: 'Structure', name: 'Steel column', mat: 'steel', size: [.3, 3, .3], parts: [[0, 0, -.13, .3, 3, .04], [0, 0, .13, .3, 3, .04], [0, 0, 0, .04, 3, .22]], solid: .2 },
   beam:     { cat: 'Structure', name: 'H-beam 8 m', mat: 'steel', size: [8, .4, .3], parts: [[0, 0, 0, 8, .05, .3], [0, .35, 0, 8, .05, .3], [0, .05, 0, 8, .3, .05]], tip: 'Bridges 8 m between supports' },
-  plate:    { cat: 'Structure', name: 'Armour plate', mat: 'steel', size: [4, 3, .1], parts: box(4, 3, .1) },
+  plate:    { cat: 'Structure', name: 'Armor plate', mat: 'steel', size: [4, 3, .1], parts: box(4, 3, .1) },
   compo:    { cat: 'Structure', name: 'Composite panel', mat: 'composite', size: [4, 3, .3], parts: box(4, 3, .3) },
   twall:    { cat: 'Structure', name: 'Timber wall', mat: 'timber', size: [4, 3, .2], parts: box(4, 3, .2) },
   logs:     { cat: 'Structure', name: 'Log overhead cover', mat: 'timber', size: [4, .5, 4], parts: Array.from({ length: 8 }, (_, i) => [0, 0, -1.75 + i * .5, 4, .5, .47]) },
@@ -81,6 +134,8 @@ export const PIECE = {
   hedge:    { cat: 'Obstacles', name: 'Czech hedgehog', mat: 'steel', size: [1.5, 1.3, 1.5], look: 'hedge', parts: [[0, 0, 0, 1, 1.1, 1]], solid: .08, at: 1, thin: 1 },
   jersey:   { cat: 'Obstacles', name: 'Jersey barrier', mat: 'concrete', size: [3.8, .82, .6], parts: [[0, 0, 0, 3.8, .3, .6], [0, .3, 0, 3.8, .52, .28]], at: 1 },
   minesAT:  { cat: 'Obstacles', name: 'Anti-tank mines', mat: 'steel', size: [4, .12, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 9, veh: 1, n: 4 }, req: 2 },
+  minesTR:  { cat: 'Obstacles', name: 'Tilt-rod mines', mat: 'steel', size: [4, .8, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 14, veh: 1, n: 4, rod: 1 }, req: 3, tip: 'Go off under the belly, where armor is thin' },
+  minesSM:  { cat: 'Obstacles', name: 'Smart mine', mat: 'steel', size: [1.4, .7, 1.4], parts: [[0, 0, 0, .8, .35, .8, OL], [0, .35, 0, .3, .25, .3, DK]], solid: .2, role: 'smart', smart: 16, thin: 1, req: 7, tip: 'Listens for vehicles and fires at the roof within 16 m' },
   minesAP:  { cat: 'Obstacles', name: 'Anti-personnel mines', mat: 'steel', size: [4, .1, 4], look: 'mines', parts: [], role: 'mine', mine: { he: .25, veh: 0, n: 6 }, req: 2 },
   cage:     { cat: 'Obstacles', name: 'Slat screen', mat: 'mesh', size: [4, 3, .15], look: 'slat', parts: [[0, 0, 0, 4, 3, .1]], thin: 1, cage: 1, tip: 'Sets off RPGs and missiles early' },
   net:      { cat: 'Obstacles', name: 'Drone-cage roof', mat: 'mesh', size: [6, 3, 6], look: 'net', parts: [[0, 2.85, 0, 6, .08, 6], ...legs(6, 2.85, .1)], thin: 1, cage: 1, tip: 'Stops FPV drones before they reach the pit', pass: 1 },
@@ -91,10 +146,15 @@ export const PIECE = {
   deck:     { cat: 'Access', name: 'Bridge deck', mat: 'steel', size: [4, .4, 8], parts: [[0, 0, 0, 4, .3, 8], [-1.9, .3, 0, .15, .1, 8, YL], [1.9, .3, 0, .15, .1, 8, YL]], role: 'bridge', solid: .3, tip: 'Floats on water; vehicles can cross' },
   pad:      { cat: 'Access', name: 'Pierced-steel pad', mat: 'steel', size: [8, .12, 8], parts: [[0, 0, 0, 8, .1, 8], [0, .1, 0, 5, .02, .5, 0xd8d6c8], [-2.2, .1, 0, .5, .02, 4, 0xd8d6c8], [2.2, .1, 0, .5, .02, 4, 0xd8d6c8]], role: 'farp', solid: .1, flat: 1, tip: 'Rearms helicopters' },
 
+  draw:     { cat: 'Access', name: 'Drawbridge', mat: 'timber', size: [5, .4, 9], parts: [[0, 0, 0, 5, .35, 9], [-2.4, .35, 0, .12, .1, 9, D], [2.4, .35, 0, .12, .1, 9, D]], role: 'bridge', lifts: 1, solid: .5, req: 4, tip: 'Spans a ditch. Select it to raise or lower' },
+  tunnel:   { cat: 'Access', name: 'Tunnel entrance', mat: 'concrete', size: [3.4, 2.6, 5], bury: 0, parts: [[-1.5, 0, 0, .4, 2.2, 5], [1.5, 0, 0, .4, 2.2, 5], [0, 2.2, 0, 3.4, .4, 5], [0, 0, -2.3, 2.6, 2.2, .4], [0, .02, -1.6, 2.4, .04, 1.4, DK]], role: 'tunnel', shelter: 4, req: 8, tip: 'Build two or more: infantry can move between them underground' },
   // Utilities
   gen:      { cat: 'Utilities', name: 'Diesel generator', mat: 'steel', size: [2.4, 1.6, 1.2], parts: [[0, .2, 0, 2.4, 1.3, 1.2, OL], [0, 0, 0, 2.2, .2, 1, DK], [.8, 1.5, 0, .15, .5, .15, DK], [-.6, .6, .61, .8, .5, .02, DK]], solid: .15, role: 'gen', gen: 60, heat: .9, req: 6, noise: 1 },
   fuel:     { cat: 'Utilities', name: 'Fuel bladder', mat: 'fabric', size: [4, 1, 3], look: 'bladder', parts: [[0, 0, 0, 4, .9, 3]], role: 'fuel', fuel: 1500, boom: 14, req: 4 },
   water:    { cat: 'Utilities', name: 'Water tank', mat: 'steel', size: [2.2, 2.4, 2.2], look: 'tank', parts: [[0, 0, 0, 2.2, 2.4, 2.2]], solid: .1, role: 'water', req: 3, tip: 'Rested, watered troops tire more slowly' },
+  cable:    { cat: 'Utilities', name: 'Power pole', mat: 'timber', size: [1.6, 6, .3], parts: [[0, -.8, 0, .24, 6.8, .24], [0, 5.3, 0, 1.6, .14, .14]], solid: .8, role: 'pole', tip: 'With the cable rule on, power only reaches 30 m from a pole or generator' },
+  refinery: { cat: 'Utilities', name: 'Fuel refinery', mat: 'steel', size: [5, 6, 4], parts: [[0, 0, 0, 5, .3, 4, 0x9c988c], [-1.5, .3, 0, 1.6, 5.4, 1.6, 0x8a9688], [.6, .3, -1, 1, 3.4, 1, 0x8a9688], [1.8, .3, .8, 1.2, 2.2, 1.2, 0x7f8a7c], [0, 2.4, 0, 3.4, .15, .15, DK]], solid: .12, role: 'refine', power: 10, boom: 20, heat: .8, req: 14, tip: 'Makes 4 L of fuel a second' },
+  latrine:  { cat: 'Utilities', name: 'Latrine block', mat: 'timber', size: [3, 2.4, 1.6], parts: [[0, 0, .7, 3, 2.2, .12], [-1.45, 0, 0, .12, 2.2, 1.5], [1.45, 0, 0, .12, 2.2, 1.5], [0, 0, 0, .1, 2.2, 1.4], [0, 2.2, 0, 3.2, .12, 1.8, D]], role: 'san', req: 1, tip: 'Without one, a big garrison gets sick and tires' },
   light:    { cat: 'Utilities', name: 'Searchlight', mat: 'steel', size: [.9, 4.4, .9], parts: [[0, 0, 0, .7, .3, .7, DK], [0, .3, 0, .14, 3.4, .14], [0, 3.6, 0, .9, .7, .6, DK], [0, 3.7, -.31, .7, .5, .04, 0xfff2c8]], solid: .1, role: 'light', power: 5, req: 2 },
 
   // Support
@@ -107,6 +167,16 @@ export const PIECE = {
   range:    { cat: 'Support', name: 'Training yard', mat: 'timber', size: [6, 2, 6], parts: [[-2.5, 0, 0, .15, 2, 6], [2.5, 0, 0, .15, 2, 6], [0, 0, -2, 3, 1.7, .12, 0xc9bb98], [0, 0, 1, 2, 1.2, .12]], role: 'train', req: 5, pass: 1 },
   yard:     { cat: 'Support', name: 'Prefab yard', mat: 'steel', size: [8, 4, 6], parts: [[0, 0, 0, 8, .2, 6, 0x9c988c], ...legs(6, 3.6, .25), [0, 3.6, 0, 6, .3, .4, YL], [2, .2, 0, 2.2, 1, 1.6, 0xb9b5aa], [-2, .2, 1, 2, .7, 1, D]], solid: .1, role: 'yard', power: 14, req: 12, pass: 1, tip: 'Turns funds into concrete and steel over time' },
 
+  cache:    { cat: 'Support', name: 'Buried cache', mat: 'timber', size: [2, .5, 1.4], parts: [[0, -.5, 0, 2, .75, 1.4]], role: 'ammo', cacheOnly: 1, camo: 2, req: 4, tip: 'Small hidden ammunition point you can place anywhere' },
+  printer:  { cat: 'Support', name: 'Drone workshop', mat: 'steel', size: [5, 3, 3], parts: [[0, 0, 0, 5, 2.6, 3, OL], [0, 2.6, 0, 5.2, .2, 3.2, D], [-1, .4, -1.52, 1.4, 1.4, .05, GL]], solid: .1, role: 'print', power: 10, req: 16, tip: 'Prints a strike drone every 45 seconds' },
+  speaker:  { cat: 'Support', name: 'Loudspeaker post', mat: 'steel', size: [1.4, 4.4, 1.4], parts: [[0, 0, 0, .9, .6, .9, OL], [0, .6, 0, .16, 3, .16], [-.4, 3.4, -.3, .6, .6, .7, DK], [.4, 3.4, -.3, .6, .6, .7, DK]], solid: .12, role: 'psy', power: 3, req: 6, tip: 'Wears down enemy morale within 120 m' },
+  crane:    { cat: 'Support', name: 'Tower crane', mat: 'steel', size: [3, 16, 3], parts: [[0, -.5, 0, 3, 1, 3, 0x8d8f8a], ...[-.5, .5].flatMap(x => [-.5, .5].map(z => [x, .5, z, .14, 14, .14, YL])), [0, 14.5, -5, 1, 1, 14, YL], [0, 14.5, 4, 1, 1, 5, YL], [0, 13.6, 5.6, 1.6, 1.8, 1.6, 0x8d8f8a], [0, 5, -10, .05, 9.5, .05, DK]], solid: .06, role: 'crane', power: 8, req: 10, tip: 'Building goes twice as fast within 45 m' },
+  mask:     { cat: 'Deception', name: 'Noise generator', mat: 'steel', size: [1.6, 1.6, 1.6], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .9, .6, .9, DK]], solid: .15, role: 'mask', power: 4, req: 6, tip: 'Covers the sound of guns and engines within 60 m' },
+  pump:     { cat: 'Utilities', name: 'Sump pump', mat: 'steel', size: [1.2, 1.1, 1], parts: [[0, 0, 0, 1, .8, .8, 0x3f6f8a], [.4, .8, 0, .2, .3, .2, DK]], solid: .15, role: 'pump', power: 2, req: 2, tip: 'Keeps trenches dry within 35 m in heavy rain' },
+  hatch:    { cat: 'Access', name: 'Escape hatch', mat: 'steel', size: [1.3, .35, 1.3], parts: [[0, 0, 0, 1.3, .2, 1.3, DK], [0, .2, 0, .9, .12, .9, OL]], solid: .4, role: 'hatch', req: 2, tip: 'Crews within 9 m get out alive when their position collapses' },
+  flag:     { cat: 'Support', name: 'Flagpole', mat: 'steel', size: [2, 9, .3], parts: [[-.9, -.5, 0, .1, 9.4, .1, 0xb8bbb4], [.05, 7.2, 0, 1.8, 1.2, .04, 0x2f5f8f], [.05, 7.6, .001, 1.8, .4, .05, 0xf0ead8]], solid: .3, thin: 1, role: 'flag', tip: 'Steadies nearby troops' },
+  sign:     { cat: 'Support', name: 'Warning sign', mat: 'timber', size: [1.6, 2, .15], parts: [[-.6, -.4, 0, .1, 2.2, .1], [.6, -.4, 0, .1, 2.2, .1], [0, 1, 0, 1.6, .9, .06, YL], [0, 1.35, -.035, 1.1, .16, .02, DK]], thin: 1, role: 'sign' },
+
   // Sensors
   tower:    { cat: 'Sensors', name: 'Observation tower', mat: 'timber', size: [3, 8.4, 3], parts: [...legs(3, 6, .24), [0, 3, 0, 2.7, .12, .12], [0, 3, 1.3, 2.7, .12, .12], [0, 6, 0, 3, .2, 3], [0, 6.2, -1.42, 3, 1, .14], [0, 6.2, 1.42, 3, 1, .14], [-1.42, 6.2, 0, .14, 1, 3], [1.42, 6.2, 0, .14, 1, 3], [-1.3, 7.2, -1.3, .12, 1, .12], [1.3, 7.2, 1.3, .12, 1, .12], [-1.3, 7.2, 1.3, .12, 1, .12], [1.3, 7.2, -1.3, .12, 1, .12], [0, 8.2, 0, 3.4, .15, 3.4, D]], sensor: { t: 'eo', r: 240, h: 7.4 }, req: 4, pass: 1 },
   mast:     { cat: 'Sensors', name: 'Thermal mast', mat: 'steel', size: [1.4, 12, 1.4], parts: [[0, 0, 0, 1.4, .5, 1.4, DK], [0, .5, 0, .25, 5, .25], [0, 5.5, 0, .16, 5.5, .16], [0, 11, 0, .6, .7, .6, DK], [0, 11.2, -.31, .35, .35, .05, GL]], solid: .15, sensor: { t: 'thermal', r: 300, h: 11.4 }, power: 6, req: 12, tip: 'Sees heat through darkness' },
@@ -116,11 +186,15 @@ export const PIECE = {
   acou:     { cat: 'Sensors', name: 'Acoustic array', mat: 'steel', size: [1.6, 1.8, 1.6], parts: [[0, 0, 0, .1, 1.7, .1], [0, 1.2, 0, 1.6, .06, .06, DK], [0, 1.2, 0, .06, .06, 1.6, DK], [.8, 1.1, 0, .22, .22, .22, DK], [-.8, 1.1, 0, .22, .22, .22, DK], [0, 1.1, .8, .22, .22, .22, DK], [0, 1.1, -.8, .22, .22, .22, DK]], solid: .1, sensor: { t: 'acoustic', r: 480, h: 1.5 }, power: 1, req: 6, tip: 'Locates gunfire and mortars by sound' },
   seis:     { cat: 'Sensors', name: 'Buried seismic sensor', mat: 'steel', size: [.5, .1, .5], parts: [[0, 0, 0, .4, .08, .4, 0x55503f]], sensor: { t: 'seismic', r: 45, h: .3 }, req: 2 },
   sigint:   { cat: 'Sensors', name: 'Signals intercept mast', mat: 'steel', size: [2, 9, 2], parts: [[0, 0, 0, 1.8, 1.2, 1.8, OL], [0, 1.2, 0, .2, 7.6, .2], [0, 7, 0, 1.8, .07, .07, DK], [0, 7.8, 0, .07, .07, 1.8, DK], [0, 6, 0, .07, .07, 1.4, DK]], solid: .12, sensor: { t: 'sigint', r: 600, h: 8.5 }, power: 6, req: 16, tip: 'Locates radars, radios and command posts' },
-  jam:      { cat: 'Sensors', name: 'Drone jammer', mat: 'steel', size: [1.4, 3.6, 1.4], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .2, 1.6, .2], [-.35, 2.4, 0, .18, 1.1, .18, DK], [0, 2.4, 0, .18, 1.1, .18, DK], [.35, 2.4, 0, .18, 1.1, .18, DK]], solid: .15, role: 'jam', jam: 110, power: 14, emit: 1, req: 14, tip: 'Cuts radio drones within 110 m. Fibre drones ignore it' },
+  jam:      { cat: 'Sensors', name: 'Drone jammer', mat: 'steel', size: [1.4, 3.6, 1.4], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .2, 1.6, .2], [-.35, 2.4, 0, .18, 1.1, .18, DK], [0, 2.4, 0, .18, 1.1, .18, DK], [.35, 2.4, 0, .18, 1.1, .18, DK]], solid: .15, role: 'jam', jam: 110, power: 14, emit: 1, req: 14, tip: 'Cuts radio drones within 110 m. Fiber drones ignore it' },
 
+  spoof:    { cat: 'Sensors', name: 'GPS spoofer', mat: 'steel', size: [1.4, 3.4, 1.4], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .14, 1.6, .14], [0, 2.6, 0, .9, .5, .9, 0xd8d6c8]], solid: .15, role: 'spoof', spoof: 170, power: 10, emit: 1, req: 14, tip: 'Pulls enemy drones and bombs off course within 170 m' },
+  dazz:     { cat: 'Sensors', name: 'Laser dazzler', mat: 'steel', size: [1.3, 2.2, 1.3], parts: [[0, 0, 0, 1.3, .9, 1.3, OL], [0, .9, 0, .7, .7, .9, DK], [0, 1.1, -.46, .35, .35, .05, 0x9fe08a]], solid: .2, role: 'dazz', dazz: 130, power: 9, req: 16, tip: 'Blinds missile seekers and optics within 130 m' },
   // Deception
   camo:     { cat: 'Deception', name: 'Camouflage net', mat: 'fabric', size: [8, 3.6, 8], look: 'camo', parts: [...legs(8, 3.2, .08)], role: 'camo', camo: 8, pass: 1, thin: 1, req: 1 },
   tcamo:    { cat: 'Deception', name: 'Thermal blanket net', mat: 'fabric', size: [8, 3.6, 8], look: 'camo', parts: [...legs(8, 3.2, .08)], role: 'camo', camo: 8, thermal: 1, pass: 1, thin: 1, req: 4 },
+  acamo:    { cat: 'Deception', name: 'Adaptive camouflage panels', mat: 'fabric', size: [10, 3.8, 10], look: 'camo', parts: [...legs(10, 3.4, .1)], role: 'camo', camo: 10, thermal: 1, adapt: 1, pass: 1, thin: 1, power: 4, req: 12, tip: 'Hides sight and heat while powered' },
+  dTrench:  { cat: 'Deception', name: 'False trench', mat: 'fabric', size: [10, .1, 1.8], parts: [[0, 0, 0, 10, .05, 1.8, 0x2e2a20], [0, 0, -1, 10, .16, .3, 0x7a6442], [0, 0, 1, 10, .16, .3, 0x7a6442]], role: 'decoy', thin: 1, flat: 1, req: 1, tip: 'Painted cloth that draws enemy shells' },
   dTank:    { cat: 'Deception', name: 'Inflatable tank', mat: 'fabric', size: [3.6, 2.4, 7], look: 'decoy', parts: [[0, 0, 0, 3.5, 1.3, 6.6]], role: 'decoy', decoy: 'mbt', heat: .6, req: 2 },
   dEmit:    { cat: 'Deception', name: 'Decoy emitter', mat: 'steel', size: [1.2, 3, 1.2], parts: [[0, 0, 0, 1.2, .8, 1.2, OL], [0, .8, 0, .1, 2, .1], [0, 2.4, 0, 1, .5, .1, DK]], solid: .1, role: 'decoy', emit: 1, power: 2, req: 3 },
   smokeG:   { cat: 'Deception', name: 'Smoke generator', mat: 'steel', size: [1.2, 1, .8], parts: [[0, 0, 0, 1.2, .8, .8, OL], [.4, .8, 0, .2, .3, .2, DK]], solid: .15, role: 'smoke', req: 3, tip: 'Select it to switch smoke on or off' },
@@ -131,20 +205,25 @@ export const PIECE = {
   eAc:      { cat: 'Weapons', name: '30 mm cupola', mat: 'steel', size: [2.6, 2, 2.6], parts: [[0, 0, 0, 2.6, .9, 2.6, OL]], solid: .3, role: 'gun', wpn: ['ac30'], crew: 2, muz: 1.5, req: 18, barrel: 2.6, head: 1, power: 4 },
   eMortar:  { cat: 'Weapons', name: '120 mm mortar pit', mat: 'sandbag', size: [4, 1.2, 4], look: 'bags', bury: .5, parts: [[0, 0, -1.7, 4, 1, .6], [0, 0, 1.7, 1.6, 1, .6], [-1.7, 0, 0, .6, 1, 2.8], [1.7, 0, 0, .6, 1, 2.8]], role: 'gun', wpn: ['mortar'], crew: 3, muz: 1.4, req: 14, barrel: 1.7, tilt: 1.05 },
   eHow:     { cat: 'Weapons', name: '155 mm howitzer', mat: 'steel', size: [3, 2.2, 6], parts: [[-.95, 0, 0, .35, 1.1, 1.1, DK], [.95, 0, 0, .35, 1.1, 1.1, DK], [0, .5, 0, 1.6, .5, 1.4, OL], [-.6, .1, 2, .25, .25, 3.4, OL], [.6, .1, 2, .25, .25, 3.4, OL]], solid: .3, role: 'gun', wpn: ['how155'], crew: 5, muz: 1.5, req: 28, barrel: 5, tilt: .7, fat: .2 },
-  eSam:     { cat: 'Weapons', name: 'Short-range air defence', mat: 'steel', size: [2.4, 2.6, 2.4], parts: [[0, 0, 0, 2.4, 1, 2.4, OL]], solid: .2, role: 'gun', wpn: ['sam'], crew: 2, muz: 1.8, req: 22, barrel: 1.9, fat: .6, tilt: .35, head: 1, power: 6 },
+  eSam:     { cat: 'Weapons', name: 'Short-range air defense', mat: 'steel', size: [2.4, 2.6, 2.4], parts: [[0, 0, 0, 2.4, 1, 2.4, OL]], solid: .2, role: 'gun', wpn: ['sam'], crew: 2, muz: 1.8, req: 22, barrel: 1.9, fat: .6, tilt: .35, head: 1, power: 6 },
   eAps:     { cat: 'Weapons', name: 'Active protection post', mat: 'steel', size: [1.6, 2, 1.6], parts: [[0, 0, 0, 1.6, .9, 1.6, OL], [0, .9, 0, .9, .8, .9, DK], [0, 1.2, -.46, .5, .3, .06, GL]], solid: .2, role: 'aps', aps: { r: 28, n: 8 }, power: 6, req: 20, tip: 'Intercepts missiles and drones within 28 m; 8 shots' },
   eRobot:   { cat: 'Weapons', name: 'Robotic sentry gun', mat: 'steel', size: [1.4, 1.7, 1.4], parts: [[0, 0, 0, 1.2, .3, 1.2, DK], [0, .3, 0, .3, .7, .3]], solid: .3, role: 'gun', wpn: ['mg'], crew: 0, muz: 1.3, power: 3, req: 12, barrel: 1, head: .6 },
 
+  eCoast:   { cat: 'Weapons', name: '130 mm coastal gun', mat: 'concrete', size: [6, 3.4, 6], parts: [[0, -.6, 0, 6, 1.6, 6], [0, 1, 0, 3, .4, 3, D]], role: 'gun', wpn: ['coast130'], crew: 5, muz: 2.5, req: 34, barrel: 6.5, fat: .3, head: 1.6, look: 'plain', thermal: 1, tip: 'Flat-shooting heavy gun for boats and armor' },
+  eLrad:    { cat: 'Weapons', name: 'Long-range air defense', mat: 'steel', size: [3.4, 3.4, 8], parts: [[0, .5, 0, 2.8, .5, 8, OL], [0, 1, -2.8, 2.6, 1.6, 1.8, OL], ...[-3, -1, 1, 3].flatMap(z => [[-1.3, 0, z, .4, 1, 1, DK], [1.3, 0, z, .4, 1, 1, DK]])], solid: .15, role: 'gun', wpn: ['aam'], crew: 3, muz: 2.9, barrel: 4, fat: .7, tilt: .8, head: .9, sam: 1, power: 8, req: 40, tip: 'Reaches 700 m. Shares targets with every radar' },
   // Sandbox only
+  eSuper:   { cat: 'Megastructure', name: '800 mm rail gun, "Big Dora"', mat: 'steel', size: [8, 7, 26], parts: [[-2.4, 0, 0, 1.2, 1.4, 26, DK], [2.4, 0, 0, 1.2, 1.4, 26, DK], [0, 1.4, 0, 6.6, 2.2, 22, OL], [0, 3.6, 4, 5, 1.6, 8, OL]], solid: .3, role: 'gun', wpn: ['how800'], crew: 0, muz: 6.2, barrel: 24, tilt: .55, fat: 1.4, head: 2.6, look: 'plain', sand: 1, tip: 'Five-ton shells on rails' },
   tower20:  { cat: 'Megastructure', name: 'Titan wall block', mat: 'concrete', size: [12, 24, 6], parts: box(12, 24, 6), sand: 1 },
   float:    { cat: 'Megastructure', name: 'Sky-fort platform', mat: 'steel', size: [16, 2, 16], parts: [[0, .8, 0, 16, 1.2, 16], [0, 0, 0, 10, .8, 10, D], [-6, 0, -6, 2, .8, 2, 0x5fc4d6], [6, 0, -6, 2, .8, 2, 0x5fc4d6], [-6, 0, 6, 2, .8, 2, 0x5fc4d6], [6, 0, 6, 2, .8, 2, 0x5fc4d6]], sand: 1, floats: 1, lift: 30, tip: 'Hangs 30 m up, or stacks on another piece' },
   eRail:    { cat: 'Megastructure', name: 'Railgun bastion', mat: 'composite', size: [8, 4, 8], parts: [[0, 0, 0, 8, 2.4, 8], [0, 2.4, 0, 5, .8, 5, D]], role: 'gun', wpn: ['rail'], crew: 0, muz: 4.2, barrel: 9, fat: .5, head: 2.4, sand: 1 },
 };
-export const CATS = ['Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Sensors', 'Deception', 'Weapons', 'Megastructure'];
+export const CATS = ['Walls', 'Towers', 'Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Airfield', 'Sensors', 'Deception', 'Weapons', 'Megastructure'];
 
 // Working out derived values once.
-for (const [id, d] of Object.entries(PIECE)) {
+PIECE.fdoor = { ...PIECE.gate, name: 'Fire door', mat: 'steel', fire: 1, tip: 'Stays shut while anything burns nearby' };
+function derive(id, d) {
   d.id = id;
+  if (d.wall && d.mat === 'concrete' || d.tower && d.mat === 'concrete') d.solid ??= .6;
   let vol = 0; for (const p of d.parts) vol += p[3] * p[4] * p[5];
   d.vol = vol * (d.solid || (d.thin ? .1 : 1));
   d.mass = Math.max(40, d.vol * MAT[d.mat].dens);
@@ -152,8 +231,17 @@ for (const [id, d] of Object.entries(PIECE)) {
   d.cost = { concrete: c === 'concrete' ? t : 0, steel: c === 'steel' ? t : c === 'concrete' ? t * .03 : 0, timber: c === 'timber' ? t : 0, req: d.req || 0 };
   d.hours = Math.max(1, Math.min(60, t * (c === 'earth' ? .8 : 1.4) + (d.req || 0)));
 }
+for (const [id, d] of Object.entries(PIECE)) derive(id, d);
+// Pieces cut to length are named "wall~2.6"; walls with a firing slit cut in them "wall@0.5,1.2". Made on demand.
+export function defOf(t) {
+  if (typeof t !== 'string' || t.length > 40) return null; if (Object.hasOwn(PIECE, t)) return PIECE[t]; let d = null, m = /^([\w]+)~(\d+(?:\.\d+)?)$/.exec(t);
+  if (m && Object.hasOwn(PIECE, m[1]) && +m[2] >= .3 && +m[2] <= 40) { const b = PIECE[m[1]], L = +m[2], k = L / b.size[0]; d = { ...b, base: m[1], size: [L, b.size[1], b.size[2]], parts: b.parts.map(p => [p[0] * k, p[1], p[2], p[3] * k, ...p.slice(4)]), posts: b.posts ? Math.max(1, Math.round(b.posts * k)) : 0 }; }
+  m = /^([\w~.]+)@(-?\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/.exec(t); const b = m && defOf(m[1]);
+  if (b && b.parts.length === 1) { const [w, h, z] = b.size, x = +m[2], y = +m[3], sw = .6, sh = .22; if (Math.abs(x) + sw < w / 2 && y - sh > .2 && y + sh < h - .1) { const l = w / 2 + x - sw, r = w / 2 - x - sw; d = { ...b, base: b.base || m[1], look: 'plain', parts: [[0, 0, 0, w, y - sh, z], [0, y + sh, 0, w, h - y - sh, z], [-w / 2 + l / 2, y - sh, 0, l, sh * 2, z], [w / 2 - r / 2, y - sh, 0, r, sh * 2, z]] }; } }
+  if (!d) return null; derive(t, d); Object.defineProperty(PIECE, t, { value: d, enumerable: false }); return d;
+}
 
-// Units. armour = [front, side, rear, top] mm.
+// Units. armor = [front, side, rear, top] mm.
 export const UNIT = {
   rifle:  { name: 'Rifle squad', short: 'Rifle', cat: 'Infantry', kind: 'inf', n: 8, wpn: ['rifle', 'rpg'], speed: 2.6, req: 10, ammo: { a556: 1600, rpg: 4 }, sight: 190 },
   mg:     { name: 'Machine-gun team', short: 'MG', cat: 'Infantry', kind: 'inf', n: 3, wpn: ['mg'], speed: 2.2, req: 9, ammo: { a762: 1200 }, sight: 200 },
@@ -166,13 +254,28 @@ export const UNIT = {
   ifv:    { name: 'Infantry fighting vehicle', short: 'IFV', cat: 'Vehicles', kind: 'veh', wpn: ['ac30', 'atgm'], speed: 13, req: 30, ammo: { a30: 420, atgm: 4 }, sight: 260, arm: [120, 45, 30, 20], dim: [3.3, 2.7, 6.6], crew: 3, mass: 32, burn: .35, heat: .8, track: 1 },
   tech:   { name: 'Gun truck', short: 'Truck', cat: 'Vehicles', kind: 'veh', wpn: ['hmg'], speed: 17, req: 9, ammo: { a127: 700 }, sight: 200, arm: [8, 5, 4, 2], dim: [2.2, 2, 5.2], crew: 3, mass: 4, burn: .15, heat: .6 },
   supply: { name: 'Supply truck', short: 'Supply', cat: 'Vehicles', kind: 'veh', wpn: [], speed: 13, req: 6, ammo: {}, sight: 90, arm: [6, 4, 4, 2], dim: [2.5, 3, 7.5], crew: 2, mass: 12, burn: .2, heat: .6, supply: 1 },
-  dozer:  { name: 'Armoured bulldozer', short: 'Dozer', cat: 'Vehicles', kind: 'veh', wpn: [], speed: 6, req: 20, ammo: {}, sight: 100, arm: [90, 60, 40, 25], dim: [3.8, 3.2, 7], crew: 2, mass: 55, burn: .4, heat: .8, track: 1, build: 4, mineclear: 1 },
-  amb:    { name: 'Armoured ambulance', short: 'Amb', cat: 'Vehicles', kind: 'veh', wpn: [], speed: 14, req: 12, ammo: {}, sight: 90, arm: [30, 25, 20, 12], dim: [2.6, 2.6, 6], crew: 2, mass: 14, burn: .25, heat: .7, medic: 1 },
+  dozer:  { name: 'Armored bulldozer', short: 'Dozer', cat: 'Vehicles', kind: 'veh', wpn: [], speed: 6, req: 20, ammo: {}, sight: 100, arm: [90, 60, 40, 25], dim: [3.8, 3.2, 7], crew: 2, mass: 55, burn: .4, heat: .8, track: 1, build: 4, mineclear: 1 },
+  amb:    { name: 'Armored ambulance', short: 'Amb', cat: 'Vehicles', kind: 'veh', wpn: [], speed: 14, req: 12, ammo: {}, sight: 90, arm: [30, 25, 20, 12], dim: [2.6, 2.6, 6], crew: 2, mass: 14, burn: .25, heat: .7, medic: 1 },
   ugv:    { name: 'Armed ground robot', short: 'UGV', cat: 'Drones', kind: 'veh', wpn: ['mg'], speed: 6, req: 9, ammo: { a762: 500 }, sight: 170, arm: [10, 8, 8, 5], dim: [1.3, 1.1, 1.9], crew: 0, mass: 1, burn: 0, heat: .25, track: 1, robot: 1, stealth: .5 },
   quad:   { name: 'Recon quadcopter', short: 'Recon', cat: 'Drones', kind: 'air', wpn: [], speed: 16, alt: 42, req: 5, ammo: {}, sight: 230, hp: 1, batt: 420, drone: 1, thermal: 1, heat: .1, stealth: .25 },
   fpv:    { name: 'FPV strike drone', short: 'FPV', cat: 'Drones', kind: 'air', wpn: [], speed: 30, alt: 18, req: 3, ammo: {}, sight: 120, hp: 1, batt: 240, drone: 1, strike: 1, heat: .1, stealth: .3 },
-  fibre:  { name: 'Fibre-optic strike drone', short: 'Fibre', cat: 'Drones', kind: 'air', wpn: [], speed: 22, alt: 16, req: 6, ammo: {}, sight: 120, hp: 1, batt: 240, drone: 1, strike: 1, fibre: 1, heat: .1, stealth: .3 },
-  helo:   { name: 'Attack helicopter', short: 'Helo', cat: 'Aircraft', kind: 'air', wpn: ['ac30', 'atgm'], speed: 34, alt: 38, req: 55, ammo: { a30: 400, atgm: 8 }, sight: 320, hp: 6, batt: 900, thermal: 1, heat: 1, dim: [3, 4, 13], flares: 3 },
+  fiber:  { name: 'Fiber-optic strike drone', short: 'Fiber', cat: 'Drones', kind: 'air', wpn: [], speed: 22, alt: 16, req: 6, ammo: {}, sight: 120, hp: 1, batt: 240, drone: 1, strike: 1, fiber: 1, heat: .1, stealth: .3 },
+  empd:   { name: 'EMP drone', short: 'EMP', cat: 'Drones', kind: 'air', wpn: [], speed: 24, alt: 22, req: 14, ammo: {}, sight: 120, hp: 1, batt: 300, drone: 1, strike: 1, emp: 55, fiber: 1, heat: .1, stealth: .35, info: 'Kills power, vehicles and drones within 55 m' },
+  lidar:  { name: 'LiDAR mapping drone', short: 'LiDAR', cat: 'Drones', kind: 'air', wpn: [], speed: 14, alt: 34, req: 9, ammo: {}, sight: 90, hp: 1, batt: 420, drone: 1, lidar: 70, heat: .1, stealth: .3, info: 'Maps structures through camouflage' },
+  relay:  { name: 'Signal relay drone', short: 'Relay', cat: 'Drones', kind: 'air', wpn: [], speed: 14, alt: 60, req: 6, ammo: {}, sight: 90, hp: 1, batt: 600, drone: 1, relay: 90, fiber: 1, heat: .1, stealth: .3, info: 'Shields drones within 90 m from jamming' },
+  dog:    { name: 'Robot dog', short: 'Dog bot', cat: 'Drones', kind: 'veh', wpn: ['rifle'], speed: 5, req: 7, ammo: { a556: 300 }, sight: 150, arm: [6, 5, 5, 4], dim: [.6, .9, 1.1], crew: 0, mass: .1, burn: 0, heat: .2, track: 1, robot: 1, stealth: .4, info: 'Scouts and patrols; finds mines', k9: 1 },
+  mule:   { name: 'Supply robot', short: 'Mule', cat: 'Drones', kind: 'veh', wpn: [], speed: 5, req: 6, ammo: {}, sight: 60, arm: [6, 5, 5, 4], dim: [1.4, 1.1, 2.4], crew: 0, mass: 1, burn: 0, heat: .2, track: 1, robot: 1, stealth: .5, supply: 1, mule: 1, info: 'Follows the squad that needs ammunition most' },
+  reaper: { name: 'MQ-9 Reaper', short: 'Reaper', cat: 'Aircraft', kind: 'air', fixed: 1, wpn: ['hellfire'], speed: 46, alt: 90, req: 45, ammo: { hell: 6 }, sight: 380, hp: 3, batt: 9999, thermal: 1, heat: .35, dim: [20, 2, 11], stealth: .6, rcs: .6, turn: .6, info: 'Circles for hours, six Hellfires' },
+  f22:    { name: 'F-22 Raptor', short: 'F-22', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['gun20', 'aam', 'jdam'], speed: 98, alt: 125, req: 110, ammo: { a20: 480, aam: 8, jdam: 2 }, sight: 460, hp: 7, batt: 9999, thermal: 1, heat: 1, dim: [13.6, 3, 19], stealth: .3, rcs: .08, turn: .75, flares: 5, info: 'Air superiority, 8 missiles and 2 bombs' },
+  f35:    { name: 'F-35 Lightning II', short: 'F-35', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['gun20', 'jdam', 'aam'], speed: 88, alt: 110, req: 95, ammo: { a20: 180, jdam: 4, aam: 4 }, sight: 460, hp: 7, batt: 9999, thermal: 1, heat: 1, dim: [10.7, 3, 15.7], stealth: .3, rcs: .1, turn: .7, flares: 5, info: 'Strike fighter, 4 guided bombs' },
+  f117:   { name: 'F-117 Nighthawk', short: 'F-117', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['gbu27'], speed: 78, alt: 115, req: 100, ammo: { gbu27: 2 }, sight: 200, hp: 6, batt: 9999, heat: .4, dim: [13.2, 3, 20], stealth: .12, rcs: .03, turn: .5, info: 'Two bunker-piercing bombs, nearly unseen' },
+  b2:     { name: 'B-2 Spirit stealth bomber', short: 'B-2', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['mk82'], speed: 72, alt: 150, req: 190, ammo: { mk82: 48 }, sight: 200, hp: 14, batt: 9999, heat: .4, dim: [52, 4, 21], stealth: .15, rcs: .03, turn: .38, info: 'Carpets a line with 12 bombs a pass' },
+  chinook:{ name: 'CH-47 Chinook', short: 'Chinook', cat: 'Aircraft', kind: 'air', pilot: 1, wpn: [], speed: 32, alt: 34, req: 40, ammo: {}, sight: 200, hp: 10, batt: 1500, thermal: 1, heat: 1, dim: [4, 5, 16], flares: 4, lift: 33, info: 'Lifts 33 troops or a light vehicle' },
+  mcp:    { name: 'Mobile command post', short: 'Cmd', cat: 'Vehicles', kind: 'veh', wpn: ['mg'], speed: 12, req: 30, ammo: { a762: 1200 }, sight: 180, arm: [40, 30, 20, 15], dim: [2.8, 3, 6.4], crew: 4, mass: 18, burn: .3, heat: .8, cp: 1, info: 'Keeps orders flowing if the command post falls' },
+  boat:   { name: 'Patrol boat', short: 'Boat', cat: 'Vehicles', kind: 'veh', wpn: ['hmg'], speed: 12, req: 14, ammo: { a127: 900 }, sight: 220, arm: [10, 8, 8, 4], dim: [3, 2.4, 9], crew: 4, mass: 9, burn: .3, heat: .6, boat: 1, info: 'Rivers and coast only' },
+  diver:  { name: 'Combat divers', short: 'Divers', cat: 'Infantry', kind: 'inf', n: 4, wpn: ['rifle'], speed: 2.2, req: 14, ammo: { a556: 600 }, sight: 150, stealth: .45, dive: 1, info: 'Swim unseen, then plant charges' },
+  pilot:  { name: 'Downed pilot', short: 'Pilot', cat: 'None', kind: 'inf', n: 1, wpn: ['rifle'], speed: 2.4, req: 0, ammo: { a556: 40 }, sight: 90, stealth: .4 },
+  helo:   { name: 'AH-64 Apache', short: 'Apache', cat: 'Aircraft', kind: 'air', pilot: 1, wpn: ['ac30', 'hellfire'], speed: 34, alt: 38, req: 55, ammo: { a30: 600, hell: 8 }, info: '30 mm cannon and 8 Hellfires', sight: 320, hp: 6, batt: 900, thermal: 1, heat: 1, dim: [3, 4, 13], flares: 3 },
 };
 
 export const FIRES = {
@@ -180,6 +283,7 @@ export const FIRES = {
   tot:   { name: 'Time on target', n: 8 },
   smoke: { name: 'Smoke screen', n: 4 },
   illum: { name: 'Illumination', n: 1 },
+  cluster: { name: 'Cluster shells', n: 2 },
   prec:  { name: 'Precision round', n: 1 },
 };
 export const STRIKES = {
@@ -188,12 +292,22 @@ export const STRIKES = {
   naval:  { name: 'Naval gunfire, 6 rounds', req: 35, delay: 12 },
   sat:    { name: 'Satellite pass', req: 15, delay: 4 },
   drop:   { name: 'Supply airdrop', req: 12, delay: 8 },
+  harm:   { name: 'Anti-radar missile', req: 22, delay: 7 },
+  cruise: { name: 'Cruise missile', req: 40, delay: 14 },
+  cbu:    { name: 'Flechette and bomblet strike', req: 30, delay: 9 },
+  para:   { name: 'Paratroop drop, 2 squads', req: 28, delay: 10 },
+  cyber:  { name: 'Cyber attack on enemy power', req: 20, delay: 12 },
+  leaf:   { name: 'Leaflet drop', req: 8, delay: 8 },
+  sap:    { name: 'Tunnel mine under a point', req: 18, delay: 45 },
 };
 
 export const BIOME = {
   valley: { name: 'River valley', low: 0x5d6b38, high: 0x6f7443, rock: 0x7d7768, dirt: 0x7a6442, trees: 1500, tree: 0x3d5a2c, water: 1, amp: 15, snow: 0, seed: 11 },
   arid:   { name: 'Arid basin', low: 0xb7925c, high: 0xc4a06b, rock: 0x9c6f48, dirt: 0xa98254, trees: 160, tree: 0x77794a, water: 0, amp: 19, snow: 0, seed: 27 },
   alpine: { name: 'Alpine ridge', low: 0x6c7560, high: 0xe4e9ee, rock: 0x767a80, dirt: 0x6d6352, trees: 1300, tree: 0x2f4a38, water: 1, amp: 34, snow: 1, seed: 42 },
+  autumn: { name: 'Valley in autumn', low: 0x776a38, high: 0x857443, rock: 0x7d7768, dirt: 0x6f5636, trees: 1500, tree: 0xa8682a, water: 1, amp: 15, snow: 0, seed: 11 },
+  winter: { name: 'Valley in winter', low: 0x6f7058, high: 0x7d7c68, rock: 0x85837c, dirt: 0x6d6252, trees: 1100, tree: 0x4a5a48, water: 1, amp: 15, snow: 0, cover: .8, seed: 11 },
+  marsh:  { name: 'Wetland', low: 0x5a6a3e, high: 0x68764a, rock: 0x6f6c5c, dirt: 0x5b4e36, trees: 900, tree: 0x4d6338, water: 1, amp: 5, snow: 0, seed: 88 },
   coast:  { name: 'Coastal cliffs', low: 0x74803f, high: 0x86874f, rock: 0x9a8f7b, dirt: 0xc2ad7c, trees: 500, tree: 0x4c6330, water: 2, amp: 18, snow: 0, seed: 63 },
 };
 export const WEATHER = {
@@ -208,8 +322,8 @@ export const WEATHER = {
 export const NAMES = 'Abara Achterberg Aldana Anand Barros Bekele Brandt Calder Castellan Cho Conti Dahl Dembele Dorsey Eaves Ekholm Farrow Fuentes Garner Haddad Halloran Ibarra Ivers Jansen Kaya Keane Kowal Lam Lindqvist Mabry Marchetti Mensah Novak Oduya Okafor Pell Petrov Quill Ransome Reyes Sato Schaefer Sorensen Tamm Tran Ueda Vance Varga Whitlock Yates Zeller'.split(' ');
 export const TRAITS = ['Steady', 'Sharp-eyed', 'Quick loader', 'Night-blind', 'Claustrophobic', 'Tireless', 'Light sleeper', 'Cautious', 'Bold', 'Field medic'];
 export const PERSON = {
-  attrition: { name: 'The Gunner', line: 'favours artillery attrition', arty: 2.2, armour: .8, inf: .8, drone: 1 },
-  armour:    { name: 'The Hammer', line: 'favours massed armour', arty: .8, armour: 2.2, inf: .8, drone: .7 },
-  infil:     { name: 'The Ghost', line: 'favours night infiltration', arty: .6, armour: .4, inf: 1.8, drone: 1.3 },
-  feint:     { name: 'The Fox', line: 'favours feints and false retreats', arty: 1, armour: 1, inf: 1.2, drone: 1.6 },
+  attrition: { name: 'The Gunner', line: 'favors artillery attrition', arty: 1.25, armor: .8, inf: .8, drone: 1 },
+  armor:    { name: 'The Hammer', line: 'favors massed armor', arty: .8, armor: 2.2, inf: .8, drone: .7 },
+  infil:     { name: 'The Ghost', line: 'favors night infiltration', arty: .6, armor: .4, inf: 1.8, drone: 1.3 },
+  feint:     { name: 'The Fox', line: 'favors feints and false retreats', arty: 1, armor: 1, inf: 1.2, drone: 1.6 },
 };

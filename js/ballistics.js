@@ -33,17 +33,19 @@ const hitUnits = (p, dx, dy, dz, max) => {
 export function intercept(x, y, z, side) {
   let done = false; near(x, z, 28, p => { if (!done && p.def.aps && p.side !== side && p.on && p.shots > 0 && hyp(p.x - x, p.y - y, p.z - z) < p.def.aps.r) { p.shots--; done = true; fx.sparks(p.x, p.y + 1.6, p.z, 8); } });
   if (!done) for (const u of G.units) if (!u.dead && u.side !== side && u.aps > 0 && hyp(u.x - x, u.y - y, u.z - z) < 14) { u.aps--; done = true; G.say?.(u.side, `${u.call}: active protection intercepted a round, ${u.aps} left`); break; }
-  if (done) { fx.explode(x, y, z, .2); G.stat?.('aps', { x, z }); } return done;
+  if (done) { fx.explode(x, y, z, .2); G.dbg?.('ap', x, y, z); G.stat?.('aps', { x, z }); } return done;
 }
 function step(p, dt) {
   const w = p.w; p.t += dt; p.life -= dt; if (p.life < 0) return p.gone = true;
+  if (w.guided && p.tgt && !p.soft && (p.t > .3)) { p.soft = 1; if (G.softKill?.(p)) { p.tgt = null; p.vx += rnd(-30, 30); p.vz += rnd(-30, 30); } }
+  if (w.bomb && !p.tgt) p.vy -= 9 * dt;
   if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + T.def.size[1] / 2 : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * 5); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
   else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; }
   if (w.trail && Math.random() < .9) part(p.x, p.y, p.z, { l: rnd(.7, 1.6), s0: .16, s1: .8, c: 0xd8d4ca, a: .32, w: .5 });
   if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
   let left = hyp(p.vx, p.vy, p.vz) * dt;
   for (let g = 0; g < 7 && left > .001; g++) {
-    const v = hyp(p.vx, p.vy, p.vz), dx = p.vx / v, dy = p.vy / v, dz = p.vz / v, own = p.t < .12 && p.src?.piece;
+    const v = hyp(p.vx, p.vy, p.vz), dx = p.vx / v, dy = p.vy / v, dz = p.vz / v, own = p.t < .12 && (p.src?.piece || p.src?.post);
     if (w.trail && intercept(p.x, p.y, p.z, p.side)) return p.gone = true;
     let tt = p.y > 160 ? Infinity : rayTerrain(p.x, p.y, p.z, dx, dy, dz, left); const u = hitUnits(p, dx, dy, dz, Math.min(left, tt)), h = rayPieces(p.x, p.y, p.z, dx, dy, dz, Math.min(left, tt), q => q === own || q === p.skip && g > 0); p.skip = null;
     const X = t => { p.x += dx * t; p.y += dy * t; p.z += dz * t; };
@@ -90,11 +92,12 @@ function jet(x, y, z, dx, dy, dz, pen, p, skip) {
   }
 }
 function impact(p, dx, dy, dz, direct) {
+  if (p.kind === 'cluster') { G.cluster(p.x, p.z, p.side, p.src); return; }
   if (p.kind === 'smoke') { addSmoke(p.x, p.y + 2, p.z, 11, 45, p.ir); fx.dust(p.x, p.y, p.z, 0xdddddd, 8, 2); return; } if (p.kind === 'illum') return;
   if (direct) G.hitUnit(direct, { w: p.w, pen: p.w.indirect ? 90 : p.pen, face: 'top', cos: 1, side: p.side, src: p.src, dmg: p.w.dmg, m: direct.members?.find(m => m.st < 2) });
   boom(p.x - dx * .15, p.y - dy * .15, p.z - dz * .15, p.w.he || .3, { side: p.side, src: p.src, thermo: p.w.thermo, delay: p.w.delay }); if (p.onHit) p.onHit(p);
 }
-const clear = (ax, ay, az, bx, by, bz, skip) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz); if (l < .6) return true; const h = rayPieces(ax, ay, az, dx / l, dy / l, dz / l, l - .25, q => q === skip || q.def.thin); return !h && rayTerrain(ax, ay, az, dx / l, dy / l, dz / l, l - .4) === Infinity; };
+const clear = (ax, ay, az, bx, by, bz, skip, skip2) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz); if (l < .6) return true; const h = rayPieces(ax, ay, az, dx / l, dy / l, dz / l, l - .25, q => q === skip || q === skip2 || q.def.thin); return !h && rayTerrain(ax, ay, az, dx / l, dy / l, dz / l, l - .4) === Infinity; };
 export function boom(x, y, z, kg, o = {}) {
   const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
   if (!o.nocrater && y - gy < r * .8 && floor < gy + .12 && kg > .4) crater(x, z, r * .95, r * (o.delay ? .75 : .42));

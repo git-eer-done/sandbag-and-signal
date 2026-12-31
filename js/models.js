@@ -1,7 +1,7 @@
 // Procedural textures and geometry. No image or model files are used.
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, noise, fbm } from './util.js';
-import { MAT, PIECE, UNIT } from './data.js';
+import { MAT, PIECE, UNIT, defOf } from './data.js';
 import { noiseTexture, tileFbm, merge } from './world.js';
 
 const srgb = h => new T.Color().setHex(h).toArray();
@@ -49,8 +49,10 @@ export function pieceGeo(def, mat) {
       if (G.lite && nx * ny > 40) { out.push(bx(p[0], p[1], p[2], p[3], p[4], p[5], hex)); continue; }
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { if (k > 0 && k < nz - 1 && j < ny - 1 && i > 0 && i < nx - 1) continue; const q = noise(i * 3.1 + j, k * 5.3 + j * 2.7, 4) - .5, g = new T.SphereGeometry(.5, 6, 4); g.scale(sx * 1.13, sy * 1.3, sz * 1.2); g.rotateY(q * .3); const c = new T.Color(hex).multiplyScalar(.88 + q * .5).getHex(); out.push(tint(g.translate(p[0] - p[3] / 2 + (i + .5 + (j % 2 ? .22 : -.12)) * sx * .96, p[1] + (j + .5) * sy, p[2] - p[5] / 2 + (k + .5) * sz), c)); }
     }
+  } else if (look === 'hangar') {
+    const g = new T.CylinderGeometry(9.9, 9.9, d, 20, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { p.setY(i, Math.abs(p.getY(i)) * .9); } g.computeVertexNormals(); const i2 = g.clone(); i2.index.array.reverse(); i2.computeVertexNormals(); out.push(tint(g, 0x7c8478), tint(i2, 0x565d54)); for (let z = -8; z <= 8; z += 4) { const a = new T.TorusGeometry(9.95, .16, 5, 18, Math.PI).scale(1, .9, 1); out.push(tint(a.translate(0, 0, z), 0x5a6158)); } out.push(bx(0, 0, d / 2 - .2, 19, 5.5, .25, 0x6b7268));
   } else if (look === 'hesco') {
-    boxes(); const n = 4; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) out.push(bx(-w / 2 + i * w / n, 0, s * d / 2, .07, h, .07, 0x77736a));
+    boxes(); const n = Math.max(1, Math.round(w / 1.05)); for (let i = 0; i <= n; i++) for (const s of [-1, 1]) out.push(bx(-w / 2 + i * w / n, 0, s * d / 2, .07, h, .07, 0x77736a));
     for (let i = 0; i < n; i++) { const g = new T.SphereGeometry(.5, 7, 4); g.scale(w / n * 1, .28, d * .95); out.push(tint(g.translate(-w / 2 + (i + .5) * w / n, h, 0), 0x8d7850)); }
   } else if (look === 'gabion') { boxes(); for (let i = 0; i < 26; i++) { const g = new T.DodecahedronGeometry(.17, 0); out.push(tint(g.translate((noise(i, 1, 1) - .5) * w, noise(i, 2, 2) * h, (i % 2 ? .5 : -.5) * d * .93), 0xa39c8c)); }
   } else if (look === 'wire') {
@@ -69,7 +71,7 @@ export function pieceGeo(def, mat) {
     const g = new T.PlaneGeometry(w, d, 14, 14).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.max(Math.abs(x) / w, Math.abs(z) / d) * 2; p.setY(i, 3.3 - Math.pow(e, 5) * 2.3 + (fbm(x, z, 3, 2) - .5) * .8 - (1 - Math.min(1, Math.hypot(Math.abs(x) - w / 2, Math.abs(z) - d / 2) / 4)) * -.2); } g.computeVertexNormals();
     const u = g.attributes.uv.array; for (let i = 0; i < u.length; i++) u[i] *= 4; const t = tint(g, 0xffffff), c = t.attributes.color, q = t.attributes.position, cs = def.thermal ? [0x8b8a72, 0x6f705c, 0x9a9680] : [0x4f5a30, 0x7a6b42, 0x38452a]; for (let i = 0; i < c.count; i++) { const v = noise(q.getX(i) * .8 + 20, q.getZ(i) * .8 + 20, 8); c.array.set(srgb(cs[v < .4 ? 0 : v < .65 ? 1 : 2]), i * 3); } out.push(t); m = MATS.camo;
   } else if (look === 'decoy') { out.push(...vehicleParts('mbt', 1).flatMap(g => g)); m = MATS.plain; } else boxes();
-  if (def.barrel && own) { if (!def.look && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
+  if (def.barrel && own) { if (!def.look && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
   return { geo: merge(out.map(g => (g.attributes.uv || g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)), g))), mat: m };
 }
 // Moving part of a weapon piece. Its muzzle points to -z.
@@ -86,8 +88,20 @@ export function gunHead(def) {
 
 // ---------- units ----------
 // Hull faces -z. Returns [hullParts, turretParts].
+// Flat wing or tail from outline points [x, z]; tilt leans it for canted fins.
+const wing = (pts, y, th, hex, tilt = 0, x0 = 0, z0 = 0) => { const s = new T.Shape(); pts.forEach(([x, z], i) => i ? s.lineTo(x, z) : s.moveTo(x, z)); const g = new T.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }).rotateX(Math.PI / 2); if (tilt) g.rotateZ(tilt); return tint(g.translate(x0, y, z0), hex); };
+const mir = p => p.map(([x, z]) => [-x, z]).reverse(), cone = (z, r1, r2, l, hex, sx = 1, sy = 1, y = 0, seg = 10) => tint(new T.CylinderGeometry(r1, r2, l, seg).rotateX(-Math.PI / 2).scale(sx, sy, 1).translate(0, y, z), hex);
+function jetParts(id) {
+  const h = [], dk = 0x1d2023, gl = 0x8a7338, both = (p, ...a) => { h.push(wing(p, ...a), wing(mir(p), ...a)); };
+  if (id === 'reaper') { const c = 0xa7adb0; h.push(cone(0, .42, .5, 7.4, c), tint(new T.SphereGeometry(.62, 10, 8).scale(1, 1.05, 1.9).translate(0, .16, -3.9), c), cone(4.2, .5, .28, 1.2, c)); both([[.3, -.7], [10, .1], [10, .7], [.3, .8]], .1, .12, c); for (const s of [-1, 1]) { h.push(wing([[0, 0], [s * 2.4, .7], [s * 2.4, 1.4], [0, 1.2]].slice()[s > 0 ? 'slice' : 'reverse'](), .1, .1, c, s * .7, 0, 3.4)); for (const x of [1.8, 3]) h.push(cyl(s * x, -.35, 0, .1, .1, 1.7, 0x545b45, 7, Math.PI / 2)); } h.push(bx(0, -.8, -3.9, .5, .5, .5, dk), bx(0, -.4, 4.9, 2.8, .2, .05, dk)); return h; }
+  if (id === 'f22' || id === 'f35') { const c = id === 'f22' ? 0x7d868c : 0x6d7478, d2 = id === 'f22' ? 0x6a7379 : 0x5b6266, W2 = id === 'f22' ? 6.8 : 5.3, L = id === 'f22' ? 1 : .84;
+    h.push(cone(-7.6 * L, .08, .8, 3.8 * L, c, 1.05, .8), cone(-3.2 * L, .8, 1.35, 5 * L, c, 1.25, .72), bx(0, -.85, 2.2 * L, 3.1 * L, 1.5, 9.6 * L, c), tint(new T.SphereGeometry(1, 12, 8).scale(.62, .62, 2).translate(0, .62, -4.6 * L), gl)); for (const s of [-1, 1]) { h.push(bx(s * 1.75 * L, -.8, -1.6 * L, .8, 1.2, 4.4 * L, d2, 0, s * .06), bx(s * 1.75 * L, -.62, -3.85 * L, .62, .9, .12, dk)); const f = [[0, 0], [2.6 * L, 1.7], [2.6 * L, 2.9], [0, 3.2]]; h.push(wing(s > 0 ? f : mir(f), .55, .14, d2, s * 1.1, s * 1.35 * L, 3.4 * L)); }
+    both([[1, -2.6 * L], [W2, 2 * L], [W2, 3 * L], [4 * L, 4.3 * L], [1, 4.2 * L]], .05, .2, c); both([[1.2, 4.6 * L], [4.4 * L, 6.8 * L], [4.2 * L, 7.8 * L], [1.2, 7.4 * L]], -.1, .16, d2); if (id === 'f22') for (const s of [-1, 1]) h.push(bx(s * .75, -.5, 7.5, 1.1, .7, 1.4, dk)); else h.push(cone(6.6, .85, .7, 1.8, dk, 1, 1, -.1)); return h; }
+  if (id === 'f117') { const c = 0x23262a, e = 0x2d3136; both([[0, -10], [.7, -9], [6.6, 4.4], [6.2, 6], [1.6, 3.4], [0, 5]], -.1, .3, c); const p = new T.ConeGeometry(3.3, 2.1, 4).rotateY(Math.PI / 4).scale(.95, 1, 2.6); h.push(tint(p.translate(0, .85, -1.4), e), bx(0, .75, -4.7, .9, .5, 1.1, 0x4c4428, .5)); for (const s of [-1, 1]) { const f = [[0, 0], [2.9, 2.2], [2.7, 3.4], [0, 2.5]]; h.push(wing(s > 0 ? f : mir(f), .1, .16, e, s * .85, s * .25, 4)); h.push(bx(s * 1.5, .15, -2.6, 1, .5, .15, 0x111315)); } return h; }
+  const c = 0x363b40, e = 0x2b3034; both([[0, -9], [26, 8], [23.4, 10.6], [13.4, 4.4], [8.4, 9.4], [4.2, 6.6], [0, 11]], 0, .7, c); h.push(tint(new T.SphereGeometry(1, 16, 10).scale(3, 1.7, 7.6).translate(0, .05, -.6), c), bx(0, .95, -5.6, 2.3, .55, 1.1, 0x4c4428, .55)); for (const s of [-1, 1]) h.push(tint(new T.SphereGeometry(1, 12, 8).scale(1.7, .95, 4.8).translate(s * 4.9, .1, .8), e), bx(s * 4.9, .35, -3.4, 2, .5, .3, 0x111315)); return h;
+}
 export function vehicleParts(id, decoy) {
-  const h = [], t = [], side = decoy ? 0x747a58 : 0x666b4c, dk = 0x2b2d28, md = 0x565b41, gl = 0x54707a;
+  if (UNIT[id]?.fixed) return [jetParts(id), []]; id = UNIT[id]?.hull || id; const h = [], t = [], side = decoy ? 0x747a58 : 0x666b4c, dk = 0x2b2d28, md = 0x565b41, gl = 0x54707a;
   const wheels = (n, L, W2, r) => { for (let i = 0; i < n; i++) for (const s of [-1, 1]) h.push(cyl(s * W2, r, -L / 2 + (i + .5) * L / n, r, r, .34, dk, 12, 0, Math.PI / 2)); };
   const tracks = (L, W2, H) => { for (const s of [-1, 1]) { h.push(bx(s * W2, .12, 0, .62, H - .12, L * .92, dk)); h.push(bx(s * W2, 0, 0, .6, H * .7, L * .74, 0x23241f)); h.push(bx(s * (W2 + .05), H * .55, 0, .66, H * .5, L * .97, md)); for (let i = 0; i < 6; i++) h.push(cyl(s * (W2 + .3), H * .36, -L * .36 + i * L * .144, H * .34, H * .34, .1, 0x3b3d35, 10, 0, Math.PI / 2)); } };
   const slope = (y, z, w, hh, l, hex, a) => h.push(bx(0, 0, 0, w, hh, l, hex, a).translate(0, y, z));
@@ -98,14 +112,19 @@ export function vehicleParts(id, decoy) {
   else if (id === 'supply') { wheels(3, 6.4, 1.05, .55); h.push(bx(0, .7, .2, 2.1, .3, 7, dk)); h.push(bx(0, .9, -2.6, 2.3, 1.7, 1.7, side)); h.push(bx(0, 1.75, -3.46, 2, .65, .05, gl)); h.push(bx(0, 1, 1.1, 2.4, 1.9, 4.7, 0x7a7f5c)); }
   else if (id === 'dozer') { tracks(6, 1.4, 1.25); h.push(bx(0, .7, .4, 2.4, 1.1, 5, 0xa8893e)); h.push(bx(0, 1.8, 1, 2.1, 1.5, 2, 0xa8893e)); h.push(bx(0, 2.4, -.02, 1.7, .6, .04, gl)); h.push(bx(0, .15, -3.7, 4.2, 1.5, .25, 0x8b8f8a, -.15)); for (const s of [-1, 1]) h.push(bx(s * 1.1, .5, -2.8, .25, .3, 1.8, dk)); }
   else if (id === 'amb') { wheels(3, 5, 1.1, .5); h.push(bx(0, .6, .2, 2.5, 1.8, 5.4, side)); slope(1.5, -2.65, 2.5, .3, 1.2, side, .8); for (const s of [-1, 1]) { h.push(bx(s * 1.27, 1, .6, .03, 1.1, 1.1, 0xe9e5d8)); h.push(bx(s * 1.29, 1.4, .6, .03, .3, .85, 0xc23a2c)); h.push(bx(s * 1.29, 1.12, .6, .03, .85, .3, 0xc23a2c)); } }
+  else if (id === 'chinook') { const c = 0x4d5440, d = 0x434a38; h.push(bx(0, -1.6, .4, 2.9, 2.9, 12.6, c)); h.push(tint(new T.SphereGeometry(1, 12, 8).scale(1.45, 1.4, 2.1).translate(0, -.2, -5.9), c), bx(0, -.1, -7, 2, .9, 1.1, gl, .5)); h.push(bx(0, 1.2, -4.9, 1.5, 1.5, 2.6, d), bx(0, 1.2, 5.3, 1.5, 2.9, 3, d), cyl(0, 2.9, -4.9, .14, .18, .8, dk), cyl(0, 4.4, 5.6, .14, .18, .9, dk)); for (const s of [-1, 1]) { h.push(cyl(s * 1.4, 2.4, 5.2, .55, .55, 2.6, dk, 10, Math.PI / 2), bx(s * 1.75, -1.6, .6, .7, 1, 8, d)); for (const z of [-3.6, 4]) h.push(cyl(s * 1.7, -2, z, .4, .4, .35, dk, 10, 0, Math.PI / 2)); for (let i = 0; i < 4; i++) h.push(bx(s * 1.46, .1, -2.6 + i * 2, .04, .5, .5, gl)); } h.push(bx(0, -1.5, 6.75, 2.3, 2.2, .1, dk)); }
+  else if (id === 'dog') { h.push(bx(0, .5, 0, .34, .24, .95, 0xb99b3c), bx(0, .56, -.55, .22, .2, .22, dk)); for (const a of [-1, 1]) for (const b of [-1, 1]) h.push(bx(a * .2, .25, b * .36, .08, .3, .1, dk, .4 * b), bx(a * .2, 0, b * .36, .06, .3, .07, dk, -.35 * b)); t.push(bx(0, 0, -.1, .08, .1, .6, dk)); }
+  else if (id === 'mule') { wheels(3, 2.1, .6, .3); h.push(bx(0, .4, 0, 1, .3, 2.2, md), bx(0, .7, .1, .95, .5, 1.6, 0x7a7f5c), bx(0, .7, -1, .3, .35, .2, gl)); }
+  else if (id === 'mcp') { wheels(4, 5.6, 1.15, .52); h.push(bx(0, .7, .1, 2.6, 1.2, 6, side), bx(0, 1.9, .7, 2.5, .9, 4, md)); slope(1.45, -2.95, 2.6, .25, 1.1, side, .7); for (const [x, z] of [[-1, 2.2], [1, 2.2], [0, -.6]]) h.push(cyl(x, 3.8, z, .025, .04, 2.4, dk, 5)); t.push(bx(0, .1, 0, .5, .35, .7, dk), cyl(0, .3, -.8, .03, .035, 1.2, dk, 7, Math.PI / 2)); }
+  else if (id === 'boat') { h.push(bx(0, -.5, .6, 2.8, 1.2, 7.4, 0x6d767a)); slope(-.35, -3.9, 2.4, 1, 2.4, 0x6d767a, .28); h.push(bx(0, .7, .8, 1.9, 1.4, 2.2, 0x7f888b), bx(0, 1.3, -.34, 1.7, .55, .05, gl), cyl(0, 2.9, 1.2, .04, .05, 1.8, dk, 5)); t.push(bx(0, .02, .1, .2, .25, .8, dk), cyl(0, .16, -1, .03, .035, 1.5, dk, 7, Math.PI / 2)); }
   else if (id === 'ugv') { for (const s of [-1, 1]) h.push(bx(s * .5, 0, 0, .28, .45, 1.8, dk)); h.push(bx(0, .25, 0, .8, .35, 1.4, md)); t.push(bx(0, 0, 0, .3, .3, .5, dk)); t.push(cyl(0, .15, -.6, .03, .03, 1, dk, 7, Math.PI / 2)); t.push(bx(.2, .1, -.2, .12, .15, .2, gl)); }
   else if (id === 'helo') { h.push(tint(new T.SphereGeometry(1, 12, 8).scale(.95, 1.05, 3.2).translate(0, 0, -1), 0x4d5440)); h.push(bx(0, .3, -2.9, .9, .55, 1.4, gl, .25)); h.push(cyl(0, .35, 4.6, .16, .4, 6.4, 0x4d5440, 8, Math.PI / 2)); h.push(bx(0, .4, 7.4, .12, 1.7, .8, 0x4d5440)); h.push(bx(0, -.2, -.2, 4.6, .12, .9, 0x434a38)); for (const s of [-1, 1]) { h.push(cyl(s * 1.9, -.45, -.2, .22, .22, 1.6, dk, 9, Math.PI / 2)); h.push(cyl(s * .75, .75, .2, .35, .35, 2, 0x434a38, 9, Math.PI / 2)); h.push(bx(s * .8, -1.5, -1.6, .15, .5, .5, dk)); } h.push(cyl(0, 1.3, -.3, .1, .14, .7, dk)); t.push(cyl(0, 0, -.6, .05, .05, 1.4, dk, 7, Math.PI / 2)); }
-  else { const c = id === 'fpv' ? 0x2c2e2c : id === 'fibre' ? 0x4a4536 : 0x9a9d98, s = id === 'quad' ? .34 : .26; h.push(bx(0, -.05, 0, .26, .13, .4, c)); for (const a of [-1, 1]) { h.push(bx(0, .01, 0, s * 2.6, .04, .05, c, 0, a * .78, 0)); for (const b of [-1, 1]) h.push(cyl(a * s, .06, b * s, .035, .04, .08, dk, 6)); } if (id === 'quad') h.push(bx(0, -.16, -.1, .12, .11, .12, dk)); else h.push(cyl(0, -.13, -.1, .07, .07, .5, 0x6b6f45, 8, Math.PI / 2)); if (id === 'fibre') h.push(cyl(0, -.05, .32, .12, .12, .22, 0xc7c2ae, 10, Math.PI / 2)); }
+  else { const c = id === 'fpv' ? 0x2c2e2c : id === 'fiber' ? 0x4a4536 : 0x9a9d98, s = id === 'quad' ? .34 : .26; h.push(bx(0, -.05, 0, .26, .13, .4, c)); for (const a of [-1, 1]) { h.push(bx(0, .01, 0, s * 2.6, .04, .05, c, 0, a * .78, 0)); for (const b of [-1, 1]) h.push(cyl(a * s, .06, b * s, .035, .04, .08, dk, 6)); } if (id === 'empd') { h.push(cyl(0, -.2, 0, .2, .2, .16, 0x3f7fb0, 12), cyl(0, -.2, 0, .24, .24, .04, 0xb98a3a, 12)); } else if (id === 'quad' || id === 'lidar' || id === 'relay') h.push(bx(0, -.16, -.1, .12, .11, .12, dk)); else h.push(cyl(0, -.13, -.1, .07, .07, .5, 0x6b6f45, 8, Math.PI / 2)); if (id === 'fiber') h.push(cyl(0, -.05, .32, .12, .12, .22, 0xc7c2ae, 10, Math.PI / 2)); }
   return [h, t];
 }
 const uvless = g => { g.deleteAttribute('uv'); return g; }; const cache = {};
-export const TURRET_Y = { mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05 };
-export function vehicleGeo(id) { return cache[id] ||= vehicleParts(id).map(l => l.length ? merge(l.map(uvless)) : null); }
+export const TURRET_Y = { mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2 };
+export function vehicleGeo(id) { return cache[UNIT[id]?.hull || id] ||= vehicleParts(id).map(l => l.length ? merge(l.map(uvless)) : null); }
 export function soldierGeo() {
   const c = 0x6a6d4c, v = 0x4b4f38, s = 0xa88462, o = [];
   o.push(bx(-.1, 0, 0, .15, .82, .18, c), bx(.1, 0, 0, .15, .82, .18, c), bx(-.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(0, .8, 0, .4, .56, .26, v), bx(0, .9, .2, .32, .4, .16, 0x5c5a3e), bx(-.1, .95, -.17, .13, .16, .08, 0x5c5a3e), bx(.1, .95, -.17, .13, .16, .08, 0x5c5a3e));
