@@ -7,9 +7,16 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/features.js` holds the status of the 205 design features.
 - `sw.js` stores the game for offline play. Change `V` whenever files change.
 - `js/air.js` flies the aircraft; `js/systems.js` holds tunnels, extra strikes, local people, trigger rules and the campaign.
-- `js/defense.js` runs traps, lasers and countermeasures; `js/craft.js` food, watches, pipes, rails and squad jobs; `js/village.js` the village; `js/scene.js` visual detail; `js/extras.js` extra panels; `js/net.js` two-player play over a direct connection.
+- `js/defense.js` runs traps, lasers and countermeasures; `js/craft.js` food, watches, pipes, rails and squad jobs; `js/village.js` the village; `js/scene.js` visual detail; `js/extras.js` extra panels; `js/net.js` play for up to four over direct connections.
+- `js/nav.js` finds targets, locks and flies the autopilot; `js/hud.js` draws the cockpit display; `js/under.js` galleries and sappers; `js/graph.js` the script editor; `js/more.js` missions, leases, inspections and viaducts; `js/library.js` their screens and the community library.
 - `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded.
 - The real-terrain tool in the Lab fetches public elevation tiles only when the player asks.
+- Internet play is off until a player turns it on. It then asks public STUN servers (Google, Cloudflare) for the device's address. There is no game server.
+- `library/index.json` holds the fortresses that come with the game.
 - `test/all.sh` runs the rules tests. `node test/balance.mjs` plays the defense scenario.
 
 Run it locally with `python3 -m http.server 8734`, then open http://localhost:8734.
+
+## Community library
+
+Players post fortresses as issues in this repository, using the "Share a fortress" form. An entry shows up in the game only after the owner of the repository adds the label `approved` to the issue. Thumbs-up reactions count as votes. Remove the label or close the issue to take an entry down.

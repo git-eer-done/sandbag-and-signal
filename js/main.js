@@ -9,13 +9,16 @@ import { tick } from './game.js';
 import { drawBeams } from './systems.js';
 import { drawScene } from './scene.js';
 import './extras.js';
+import './library.js';
 import './net.js';
 import { drawDefense } from './defense.js';
+import { drawUnder } from './under.js';
+import { drawHud } from './hud.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
 import { initUI, updateUI, title, enter, toast, mem, autosave, snapshot } from './ui.js';
 
 const cv = document.getElementById('view'), fail = m => { document.getElementById('load').textContent = m; };
-let R, scene, camera, rt, quad, qcam, qscene, plane, last = 0, acc = 0, ft = 16, tuned = 0, dyn = 1, odd = false;
+let probe = 0, stuck = 0; let R, scene, camera, rt, quad, qcam, qscene, plane, last = 0, acc = 0, ft = 16, tuned = 0, dyn = 1, odd = false;
 G.quality = mem.get('q') ?? (ios || touch ? 1 : 2); G.lite = touch || G.quality === 0; G.audio = null;
 G.wake = () => { try { Sound.start(); } catch { } };
 
@@ -45,17 +48,17 @@ function boot() {
 }
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) return; const rdt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now; ft = lerp(ft, rdt * 1000, .05); G.fps = 1000 / ft;
-  // Drop resolution, not detail, if the device cannot keep up.
-  if ((tuned += rdt) > 3) { tuned = 0; if (ft > 30 && dyn > .55) { dyn = Math.max(.55, dyn - .15); size(); } else if (ft < 17.5 && dyn < 1) { dyn = Math.min(1, dyn + .08); size(); } }
+  // Drop resolution, not detail, if the device cannot keep up. If that does not help (a 30 fps cap, for example), put it back.
+  if ((tuned += rdt) > 3) { tuned = 0; if (probe && ft > probe * .93) { dyn = Math.min(1, dyn + .15); stuck = 30; probe = 0; size(); } else if (probe && !(probe = 0)) ; else if (ft > 30 && dyn > .55 && (stuck -= 3) <= 0) { probe = ft; dyn = Math.max(.55, dyn - .15); size(); } else if (ft < 17.5 && dyn < 1) { dyn = Math.min(1, dyn + .08); size(); } }
   step(rdt);
 }
 export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; let left = sdt, n = 0; while (left > 1e-5 && n++ < 8) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
-  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
+  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); drawUnder(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); updateFx(sdt, rdt); updateUI(rdt); if (G.possess) drawHud(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
   if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
   R.shadowMap.needsUpdate = (odd = !odd) || !!G.possess;
-  if (v === 'day') { R.setRenderTarget(null); R.render(scene, camera); } else { const u = quad.material.uniforms; u.m.value = v === 'nvg' ? 1 : 2; u.s.value = acc % 7; u.px.value.set(rt.width, rt.height); R.setRenderTarget(rt); R.render(scene, camera); R.setRenderTarget(null); const c = R.clippingPlanes; R.clippingPlanes = []; R.render(qscene, qcam); R.clippingPlanes = c; }
+  if (v === 'day') { R.setRenderTarget(null); R.render(scene, camera); } else { const u = quad.material.uniforms; u.m.value = v === 'nvg' ? 1 : 2; u.s.value = acc % 7; u.px.value.set(rt.width, rt.height); R.setRenderTarget(rt); R.render(scene, camera); R.setRenderTarget(null); const c = R.clippingPlanes; R.clippingPlanes = []; R.render(qscene, qcam); R.clippingPlanes = c; } G.tvDraw?.(R, scene, rdt);
 }
 window.SS = { G, step, cam, get info() { return R.info.render; } };
 boot();

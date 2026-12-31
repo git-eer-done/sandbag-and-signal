@@ -6,6 +6,8 @@ import { pieces, near } from './build.js';
 import { units, order, kill, spawn, fireAt, layout } from './units.js';
 import { shoot, losClear } from './ballistics.js';
 import { fx, part } from './fx.js';
+import { nav, PT } from './nav.js';
+G.flareFx = u => { for (let i = 0; i < 14; i++) part(u.x, u.y - 1, u.z, { vx: rnd(-14, 14), vy: rnd(-6, 2), vz: rnd(-14, 14), l: 2.2, s0: .9, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); };
 
 // ---------- airfields ----------
 const cache = [null, null];
@@ -43,7 +45,7 @@ G.flyFixed = (u, dt) => {
   if (u.st === 'roll') { u.spd += dt * 26; u.vy = 0; go(u, dt); u.y = f.y + GEAR; const s = (u.x - f.x) * f.ax + (u.z - f.z) * f.az; if (Math.random() < dt * 30) part(u.x - f.ax * 8, u.y - .6, u.z - f.az * 8, { vx: -f.ax * 14, vz: -f.az * 14, l: .9, s0: .6, s1: 2.6, c: 0xc9c4b6, a: .22 }); if (s > f.L * .28 || u.spd > t.speed * .75) { u.st = 'air'; u.vy = 12; } return; }
   if (u.st === 'final') { const x = f.x - f.ax * f.L * .42, z = f.z - f.az * f.L * .42, dx = x - u.x, dz = z - u.z, d = hyp(dx, dz), v = Math.max(26, Math.min(t.speed * .62, d * .5)); u.spd = lerp(u.spd, v, dt); u.yaw = turnTo(u.yaw, Math.atan2(-dx, -dz), dt * 1.4); u.bank *= .95; u.x += dx / (d || 1) * u.spd * dt; u.z += dz / (d || 1) * u.spd * dt; u.vx = dx / (d || 1) * u.spd; u.vz = dz / (d || 1) * u.spd; const y = f.y + GEAR + d * .17; u.y = lerp(u.y, y, Math.min(1, dt * 1.6)); u.pa = .06; if (d < 6) { u.st = 'land'; u.y = f.y + GEAR; u.yaw = Math.atan2(-f.ax, -f.az); fx.dust(u.x, f.y, u.z, 0xcfcfca, 8, 1.6); } return; }
   if (u.st === 'land') { u.spd = Math.max(5, u.spd - dt * 9); u.vy = 0; u.bank = 0; go(u, dt); u.pa = 0; u.y = f.y + GEAR; if (u.spd <= 6 || (u.x - f.x) * f.ax + (u.z - f.z) * f.az > f.L * .4) u.st = 'in'; return; }
-  if (G.possess === u) return; u.eg = Math.max(0, (u.eg || 0) - dt); const w = ground(u), empty = !u.w.some(q => left(u, q)), rtb = o.k === 'rtb' || empty || (o.k === 'attack' && !w && !u.w.some(q => q.d.aaOnly && left(u, q))) || u.hp < t.hp * .35;
+  if (G.possess === u && nav.auto !== 'home') return; u.eg = Math.max(0, (u.eg || 0) - dt); const w = ground(u), empty = !u.w.some(q => left(u, q)), rtb = o.k === 'rtb' || empty || (o.k === 'attack' && !w && !u.w.some(q => q.d.aaOnly && left(u, q))) || u.hp < t.hp * .35;
   if (rtb) {
     if (o.k !== 'rtb') { u.order = { k: 'rtb' }; if (u.side === 0) G.say(0, `${u.call}: ${u.hp < t.hp * .35 ? 'damaged' : 'weapons gone'}, returning to base`, 'info', u); }
     if (!f) { const z = u.side ? -760 : 760; steer(u, dt, u.x * .9, z, alt, t.speed); if (Math.abs(u.z) > 430 && Math.sign(u.z) === Math.sign(z)) { u.st = 'away'; u.wait = 28; u.z = z; } return; }
@@ -57,9 +59,9 @@ G.flyFixed = (u, dt) => {
 };
 function release(u, w, aim) {
   const n = w.d.stick || 1, fxn = -Math.sin(u.yaw), fz = -Math.cos(u.yaw); if (u.side === 0) G.say(0, `${u.call}: ${w.d.bomb ? 'bombs away' : 'rifle'}`, 'info', u);
-  for (let i = 0; i < n; i++) G.later(i * .13, () => { if (u.dead || !left(u, w)) return; if (!G.opts.infAmmo) u.ammo[w.d.ammo]--; const off = n > 1 ? (i - (n - 1) / 2) * 8 : 0, T = n > 1 ? (() => { const x = aim.x + fxn * off + rnd(-4, 4), z = aim.z + fz * off + rnd(-4, 4); return { x, z, y: height(x, z) - 1 }; })() : aim, X = u.x, Y = u.y - 2.5, Z = u.z, dx = T.x - X, dy = (T.isPiece ? T.y + 1 : T.y) - Y, dz = T.z - Z, l = hyp(dx, dy, dz) || 1; shoot(w.d, X, Y, Z, dx / l, dy / l, dz / l, { side: u.side, src: u, tgt: T, tr: 1 }); if (!w.d.bomb) G.audio?.shot('rocket', X, Y, Z); });
+  for (let i = 0; i < n; i++) G.later(i * .13, () => { if (u.dead || !left(u, w)) return; if (!G.opts.infAmmo) u.ammo[w.d.ammo]--; const off = n > 1 ? (i - (n - 1) / 2) * 8 : 0, T = n > 1 && !(aim.isPiece && i === n >> 1) ? (() => { const x = aim.x + fxn * off + rnd(-4, 4), z = aim.z + fz * off + rnd(-4, 4); return { x, z, y: height(x, z) - 1 }; })() : aim, X = u.x, Y = u.y - 2.5, Z = u.z, dx = T.x - X, dy = (T.isPiece ? T.y + 1 : T.y) - Y, dz = T.z - Z, l = hyp(dx, dy, dz) || 1; const pr = shoot(w.d, X, Y, Z, dx / l, dy / l, dz / l, { side: u.side, src: u, tgt: T, tr: 1 }); if (G.possess === u && !i) G.tvOn?.(pr); if (!w.d.bomb) G.audio?.shot('rocket', X, Y, Z); });
 }
-G.dropBomb = (u, w, p) => { release(u, w, { x: p.x, z: p.z, y: p.y - .5 }); w.next = w.d.stick ? 3 : 1 / w.d.rof; };
+G.dropBomb = (u, w, p) => { release(u, w, p.isPiece || p.t?.kind ? p : { x: p.x, z: p.z, y: p.y - .5 }); w.next = w.d.stick ? 3 : 1 / w.d.rof; };
 G.fightFixed = (u, dt) => {
   for (const w of u.w) { w.next -= dt; w.hot = Math.max(0, w.hot - dt * .1); } if (u.st !== 'air' || G.possess === u || G.truce > G.time || u.roe === 'hold') return; if ((u.scan = (u.scan || 0) - dt) > 0) return; u.scan = .25;
   const S = G.sides[u.side], m = u.w.find(w => w.d.aaOnly && left(u, w)), g = gun(u); let b = null, bd = 520;
@@ -69,7 +71,9 @@ G.fightFixed = (u, dt) => {
   if (u.order.k !== 'rtb' && !u.order.u && u.roe === 'free' && (u.type === 'reaper' || u.type === 'f35') && ground(u) && (!u.auto || u.auto.dead || u.auto.gone)) { u.auto = null; let s = 0; const cx = u.order.x ?? u.x, cz = u.order.z ?? u.z; for (const c of S.contacts.values()) { const v = c.u; if (v.dead || v.kind === 'air' || c.conf < .5 || c.err > 5) continue; const q = (v.kind === 'veh' ? 3 : v.kind === 'emp' ? 2 : u.type === 'f35' ? 0 : .6) / (60 + hyp(v.x - cx, v.z - cz)); if (hyp(v.x - cx, v.z - cz) < 240 && q > s && !units.some(z => z.side === u.side && !z.dead && z.kind !== 'air' && hyp(z.x - v.x, z.z - v.z) < 22)) { s = q; u.auto = v; } } }
 };
 G.driveFixed = (u, dt, L, kx, ky, up, zoom) => {
-  if (u.st !== 'air') { if (u.st === 'away') return; u.st = 'air'; u.spd = u.t.speed * .7; u.y += 14; } u.thr = clamp((u.thr ?? .8) + ky * dt * .5, .45, 1.25); u.spd = lerp(u.spd, u.t.speed * u.thr, dt); const da = angDiff(u.yaw, L.y), k = u.t.turn * 1.5 * dt; u.yaw += clamp(da - kx * .4, -k, k); u.bank = lerp(u.bank || 0, clamp(da * 1.6 - kx * .5, -1.1, 1.1), Math.min(1, dt * 3)); u.vy = lerp(u.vy || 0, Math.sin(clamp(L.p + up * .4, -.9, .7)) * u.spd, Math.min(1, dt * 1.6)); go(u, dt); const lim = 520; if (Math.abs(u.x) > lim || Math.abs(u.z) > lim) { L.y = Math.atan2(u.x, u.z); } u.y = Math.min(u.y, 320); const h = height(clamp(u.x, -239, 239), clamp(u.z, -239, 239)); if (u.y < h + 2) kill(u, 'flew into the ground');
+  // On the ground the plane taxis and rolls by itself; throttle up starts the take-off run.
+  if (u.st !== 'air' || nav.auto === 'home') { L.y += angDiff(L.y, u.yaw) * Math.min(1, dt * 2); L.p = lerp(L.p, -.05, dt * 2); if (nav.auto === 'home' && u.order.k !== 'rtb') nav.auto = 0; if (u.st === 'park' && !(u.wait > 0) && (ky > .3 || up > 0 || nav.auto)) { const f = field(u.side); if (f) { u.x = f.x - f.ax * (f.L / 2 - 10); u.z = f.z - f.az * (f.L / 2 - 10); u.yaw = Math.atan2(-f.ax, -f.az); u.y = f.y + GEAR; u.st = 'roll'; u.spd = 4; L.y = u.yaw; G.audio?.boom(u.x, u.y, u.z, 2, 'jet'); } else { u.st = 'air'; u.spd = u.t.speed * .7; u.y += 14; } } return; }
+  u.thr = clamp((u.thr ?? .8) + ky * dt * .5, .45, 1.25); u.spd = lerp(u.spd, u.t.speed * u.thr, dt); const T = u.t.turn * PT; L.y -= kx * dt * T; L.p = clamp(L.p + up * dt * .7, -1.1, 1.1); nav.edge = Math.max(Math.abs(u.x), Math.abs(u.z)) > 430 && (u.x * -Math.sin(u.yaw) + u.z * -Math.cos(u.yaw)) > 0; if (nav.edge) L.y = turnTo(L.y, Math.atan2(u.x, u.z), dt * T * 1.3); const da = angDiff(u.yaw, L.y); u.yaw += clamp(da * Math.min(1, dt * 5), -T * dt, T * dt); u.bank = lerp(u.bank || 0, clamp(da * 2.2, -1.15, 1.15), Math.min(1, dt * 5)); u.vy = lerp(u.vy || 0, Math.sin(clamp(L.p, -.9, .8)) * u.spd, Math.min(1, dt * 3.4)); go(u, dt); u.y = Math.min(u.y, 320); const h = height(clamp(u.x, -239, 239), clamp(u.z, -239, 239)); if (u.y < h + 2) kill(u, 'flew into the ground');
 };
 
 // ---------- Chinook ----------

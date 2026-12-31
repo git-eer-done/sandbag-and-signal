@@ -8,6 +8,9 @@ import { fx, part, addSmoke, addFire } from './fx.js';
 export const projs = G.projs = [];
 export const pressure = (kg, d) => { const Z = Math.max(.5, d / Math.cbrt(kg)); return 85 / Z + 300 / Z ** 2 + 800 / Z ** 3; };   // kPa, Sadovsky form
 
+// Extra damage when a shell or missile lands square on something. Full strength only for weapons a player is firing.
+const nav_ = () => G.locked?.();
+const direct = (p, q) => { const me = p.src && p.src === G.possess, m = (q.mass || 4e3) / 1000; return p.w.he * (me ? .3 : .1) / clamp(m, .4, me ? 6 : 1e9); };
 export function shoot(w, x, y, z, dx, dy, dz, o = {}) {
   const v = o.v || w.v, wv = windVec();
   const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < .3), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: G.opts.noWind ? 0 : w.indirect ? .055 : .012, wv };
@@ -39,13 +42,14 @@ function step(p, dt) {
   const w = p.w; p.t += dt; p.life -= dt; if (p.life < 0) return p.gone = true;
   if (w.guided && p.tgt && !p.soft && (p.t > .3)) { p.soft = 1; if (G.softKill?.(p)) { p.tgt = null; p.vx += rnd(-30, 30); p.vz += rnd(-30, 30); } }
   if (w.bomb && !p.tgt) p.vy -= 9 * dt;
-  if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + T.def.size[1] / 2 : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * 5); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
-  else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; }
+  if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + (T.def.deck > 1 ? T.def.deck - .2 : T.def.size[1] * (T.def.size[1] > 6 && T.def.size[0] < 4 ? .84 : .5)) : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * 5); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
+  else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } if (!(w.indirect && p.src && p.src === G.possess && nav_())) { p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; } }
   if (w.trail && Math.random() < .9) part(p.x, p.y, p.z, { l: rnd(.7, 1.6), s0: .16, s1: .8, c: 0xd8d4ca, a: .32, w: .5 });
   if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
   if (p.kind === 'flech' && p.vy < 0 && p.y < height(p.x, p.z) + 14) { G.flech(p); return p.gone = true; }
   // Spin drift and the turn of the earth: tiny for rifles, meters for long artillery flights.
-  if (!w.guided && !G.noSpin) { const a = ((w.indirect ? .09 : .02) + 1.03e-4 * hyp(p.vx, p.vz)) * dt, v = hyp(p.vx, p.vz) || 1, X0 = p.vx; p.vx += -p.vz / v * a; p.vz += X0 / v * a; }
+  if (!w.guided && !G.noSpin && !(w.indirect && p.src && p.src === G.possess && nav_())) { // a gun computer locked on a target corrects for drift
+    const a = ((w.indirect ? .09 : .02) + 1.03e-4 * hyp(p.vx, p.vz)) * dt, v = hyp(p.vx, p.vz) || 1, X0 = p.vx; p.vx += -p.vz / v * a; p.vz += X0 / v * a; }
   if (G.camera && !p.crk && p.t > .05) { const c = G.camera.position, v = hyp(p.vx, p.vy, p.vz); if (v > 360) { const ax = c.x - p.x, ay = c.y - p.y, az = c.z - p.z, s = (ax * p.vx + ay * p.vy + az * p.vz) / v; if (s > 0 && s < v * dt) { const m = Math.sqrt(Math.max(0, ax * ax + ay * ay + az * az - s * s)); p.crk = 1; if (m < 14) G.audio?.crack?.(m); } } }
   let left = hyp(p.vx, p.vy, p.vz) * dt;
   for (let g = 0; g < 7 && left > .001; g++) {
@@ -60,13 +64,13 @@ function step(p, dt) {
       if (s === 'bounce') { reflect(p, [-dx, rnd(.1, .6), -dz], .45); left *= .4; continue; } p.pen -= u.m ? 3 : 1e3; if (p.pen <= 0) return p.gone = true; X(.6); left -= u.t + .6; continue;
     }
     if (h) {
-      const m = MAT[h.p.mat], cage = h.p.def.cage, thin = h.p.def.thin; X(h.t); left -= h.t; G.audio?.hit(h.p.mat, p.x, p.y, p.z);
+      const m = MAT[h.p.mat], cage = h.p.def.cage, thin = h.p.def.thin; X(h.t); left -= h.t; G.audio?.hit(h.p.mat, p.x, p.y, p.z); if (p.src && p.src === G.possess && w.dmg >= 1.5 && w.dmg < 9 && !w.he_ && ['timber', 'fabric', 'brick', 'bags', 'steel'].includes(h.p.mat)) damage(h.p, w.dmg * .005 / clamp((h.p.mass || 4e3) / 1000, .8, 9), 'hit');
       if (cage && w.heat_) { boom(p.x, p.y, p.z, w.he, { side: p.side, src: p.src, nocrater: 1 }); G.stat?.('cage', h.p); jet(p.x, p.y, p.z, dx, dy, dz, p.pen * .28, p, h.p); return p.gone = true; }
       if (thin) { if (h.p.def.role === 'target') G.targetHit?.(h.p, p); damage(h.p, h.p.def.role === 'target' ? 0 : w.dmg * .002, 'shot'); p.skip = h.p; X(.05); continue; }
       const cos = Math.abs(dx * h.n[0] + dy * h.n[1] + dz * h.n[2]);
       if (!w.he && !w.heat_ && cos < .4 && !G.opts.noRico && Math.random() < m.rico * (1.25 - cos * 2.4)) { reflect(p, h.n, .6); p.hop++; fx.sparks(p.x, p.y, p.z, 7); log(p, h, 'ricochet', cos, 0); if (p.hop > 3) return p.gone = true; left *= .5; X(.05); continue; }
-      if (w.heat_) { boom(p.x - dx * .1, p.y, p.z - dz * .1, w.he, { side: p.side, src: p.src, nocrater: 1 }); jet(p.x, p.y, p.z, dx, dy, dz, p.pen, p); return p.gone = true; }
-      if (w.he && !w.delay) { impact(p, dx, dy, dz); return p.gone = true; }
+      if (w.heat_) { damage(h.p, Math.min(.5, direct(p, h.p)), 'blast'); boom(p.x - dx * .1, p.y, p.z - dz * .1, w.he, { side: p.side, src: p.src, nocrater: 1 }); jet(p.x, p.y, p.z, dx, dy, dz, p.pen, p); return p.gone = true; }
+      if (w.he && !w.delay) { if (w.dmg >= 9 && !w.bomb) damage(h.p, Math.min(.5, direct(p, h.p)), 'blast'); impact(p, dx, dy, dz); return p.gone = true; }
       const thick = Math.max(.01, (h.t1 - h.t) * (h.p.def.solid ? Math.min(1, h.p.def.solid * 2) : 1)), need = thick * m.rha * (.55 + .45 * h.p.integ); damage(h.p, w.dmg ** 2 * .0022 / Math.max(.25, h.p.vols) * (w.delay ? 1.2 : 1), 'shot'); G.markHit?.(p, h); if (w.dmg < 6 || Math.random() < .5) fx.dust(p.x, p.y, p.z, m.tint, w.dmg > 3 ? 7 : 2, w.dmg > 3 ? 1.6 : .7);
       if (p.pen > need) { const k = Math.sqrt((p.pen - need) / p.pen); log(p, h, 'penetrated', cos, need); p.pen -= need; const go = h.t1 - h.t + .02; X(go); left -= go; p.vx *= k; p.vy *= k; p.vz *= k; spall(p, dx, dy, dz, m.spall * Math.min(14, w.dmg * 2), h.p); if (w.delay && p.pen < 40) { impact(p, dx, dy, dz); return p.gone = true; } continue; }
       log(p, h, 'stopped', cos, need); if (w.delay) { X(thick * p.pen / need); impact(p, dx, dy, dz); } else if (need < p.pen * 1.35) spall({ ...p, x: p.x + dx * thick, y: p.y, z: p.z + dz * thick }, dx, dy, dz, m.spall * w.dmg, h.p); return p.gone = true;
@@ -99,6 +103,7 @@ function impact(p, dx, dy, dz, direct) {
   if (p.kind === 'gas') { G.gasAt(p.x, p.z); fx.dust(p.x, p.y, p.z, 0xc8cf9a, 8, 2); return; }
   if (p.kind === 'cluster') { G.cluster(p.x, p.z, p.side, p.src); return; }
   if (p.kind === 'smoke') { addSmoke(p.x, p.y + 2, p.z, 11, 45, p.ir); fx.dust(p.x, p.y, p.z, 0xdddddd, 8, 2); return; } if (p.kind === 'illum') return;
+  if (p.w.bomb && p.tgt?.isPiece && !p.tgt.gone && hyp(p.tgt.x - p.x, p.tgt.z - p.z) < p.tgt.rad + 2.5) damage(p.tgt, p.w.he / 220 / Math.max(1, Math.cbrt((p.tgt.mass || 0) / 6e4)), 'blast');
   if (direct) G.hitUnit(direct, { w: p.w, pen: p.w.indirect ? 90 : p.pen, face: 'top', cos: 1, side: p.side, src: p.src, dmg: p.w.dmg, m: direct.members?.find(m => m.st < 2) });
   boom(p.x - dx * .15, p.y - dy * .15, p.z - dz * .15, p.w.he || .3, { side: p.side, src: p.src, thermo: p.w.thermo, delay: p.w.delay }); if (p.onHit) p.onHit(p);
 }
@@ -115,7 +120,7 @@ export function boom(x, y, z, kg, o = {}) {
     const th = Math.max(.08, Math.min(s[0], s[1], s[2])) * (p.def.solid ? Math.max(.25, p.def.solid * 1.6) : 1); damage(p, P * r / 2.2 / (MAT[p.mat].str * th) * .85, 'blast');   // impulse grows with charge size
   }
   for (const u of [...G.units]) {
-    if (u.dead) continue; const D = hyp(u.x - x, u.y - y, u.z - z), R = 22 * r; if (D > R + 12) continue; if (u.side !== o.side || D < 20) G.suppress(u, clamp(.75 * (1 - D / (R + 6))) + (D < R * .3 ? .3 : 0));
+    if (u.dead || u.ug) continue; const D = hyp(u.x - x, u.y - y, u.z - z), R = 22 * r; if (D > R + 12) continue; if (u.side !== o.side || D < 20) G.suppress(u, clamp(.75 * (1 - D / (R + 6))) + (D < R * .3 ? .3 : 0));
     if (u.members) for (const m of u.members) {
       if (m.st === 2) continue; const d = Math.max(.4, hyp(m.x - x, m.y + .8 - y, m.z - z)); if (d > 16 * r) continue; const low = m.st || u.prone || u.supp > .55, open = clear(x, y + .35, z, m.x, m.y + (low ? .35 : 1.1), m.z, u.piece); let P = pressure(kg, d) * amp * (o.thermo ? 2.2 : 1); if (maze && Math.abs(m.y - floor) < 2.6) { const w = maze.at(m.x, m.z); P = w === null ? (open ? P : P * .1) : Math.max(open ? P : 0, pressure(kg, Math.max(.5, w * .85)) * amp * (o.thermo ? 2.2 : 1)); } else if (!open) P *= o.thermo ? .55 : .1;
       const f = open ? Math.min(.92, .5 * (6.5 * r / d) ** 2) * (low ? .3 : 1) : 0; if (P > 380 || Math.random() < f || P > 140 && Math.random() < .5) G.hitUnit(u, { m, w: { dmg: P > 380 ? 6 : 1.2, name: 'blast' }, dmg: P > 380 ? 6 : 1.2, pen: 99, side: o.side, src: o.src });

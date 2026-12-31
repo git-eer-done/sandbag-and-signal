@@ -18,7 +18,7 @@ export function contact(side, u, conf, src, err = 0) {
 }
 let lastRep = 0;
 function report(side, c) { if (side || c.told || Math.abs(G.time - lastRep) < 1.6) return; lastRep = G.time; c.told = 1; const b = G.base(0), n = c.u.members ? c.u.members.filter(m => m.st < 2).length : 1; G.say(0, `Contact ${bearing(c.x - b.x, c.z - b.z)}, ${Math.round(hyp(c.x - b.x, c.z - b.z) / 10) * 10} m: ${c.id ? c.u.t.name.toLowerCase() + (c.u.kind === 'inf' ? ', about ' + n : '') : 'unidentified, found by ' + c.src}`, 'contact', c); }
-export function sighting(u) { return u.side === 0 || G.opts.reveal || (() => { const c = G.sides[0].contacts.get(u.id); return c && c.conf > .5 && G.time - c.t < 1.6 && c.err < 6; })(); }
+export function sighting(u) { return u.ug && u.side ? !!G.ugView && (G.opts.reveal || G.units.some(v => v.ug && !v.side && !v.dead && hyp(v.x - u.x, v.z - u.z) < 26)) : u.side === 0 || G.opts.reveal || (() => { const c = G.sides[0].contacts.get(u.id); return c && c.conf > .5 && G.time - c.t < 1.6 && c.err < 6; })(); }
 
 function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
@@ -30,7 +30,7 @@ function visual(side, s, u) {
 }
 let cur = 0;
 function sensorsOf() {
-  const l = []; for (const u of G.units) if (!u.dead && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
+  const l = []; for (const u of G.units) if (!u.dead && !u.ug && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
   for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, relay: s.t === 'passive' && [...pieces.values()].some(q => q.def.role === 'relay' && hyp(q.x - p.x, q.z - p.z) < 160), piece: p, what: p.def.name.toLowerCase() }); } return l;
 }
 let list = [], sweepT = 0;
@@ -39,7 +39,7 @@ export function updateSensors(dt) {
   for (let q = 0; q < n && cur < list.length; q++, cur++) {
     const s = list[cur]; if (s.t === 'acoustic') continue; const S = G.sides[s.side];
     for (const u of G.units) {
-      if (u.side === s.side || u.dead) continue; const c = S.contacts.get(u.id); if (c && c.conf > .9 && G.time - c.t < .35) continue;
+      if (u.side === s.side || u.dead || u.ug) continue; const c = S.contacts.get(u.id); if (c && c.conf > .9 && G.time - c.t < .35) continue;
       const d = hyp(u.x - s.x, u.z - s.z), v = hyp(u.vx || 0, u.vz || 0);
       if (s.t === 'radar') { if (d < s.r * (u.t.rcs ? .25 + u.t.rcs * .75 : 1) && (u.kind === 'air' || u.kind === 'veh' && v > 1.5) && los(s.x, s.y, s.z, u.x, u.y + 1, u.z, { radar: 1 })) contact(s.side, u, u.t.drone ? .5 : .7, 'radar', u.kind === 'air' ? 2 : 6); }
       else if (s.t === 'passive') { if (d < s.r * (u.t.rcs ? .6 : 1) * (s.relay ? 1.4 : 1) && u.kind === 'air') contact(s.side, u, .6, 'passive radar', 5); }
