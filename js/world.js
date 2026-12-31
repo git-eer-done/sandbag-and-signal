@@ -26,7 +26,7 @@ const riverZ = x => 10 + 13 * Math.sin(x / 47) + 6 * Math.sin(x / 19 + 1);
 export const FORDS = [-120, 0, 130];
 
 export function generate(biome) {
-  const b = BIOME[biome]; W.biome = biome; W.b = b; W.craters = []; W.snowCover = b.cover || 0;
+  const b = BIOME[biome]; W.biome = biome; W.b = b; W.craters = []; W.cold = undefined; W.snowCover = b.cover || 0;
   W.hasWater = !!b.water; W.water = 0; W.scorch.fill(0); W.road.fill(0);
   const pad = [[BASE[0].x, BASE[0].z, 6], [BASE[1].x, BASE[1].z, 7]];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -294,7 +294,7 @@ export function updateWorld(dt, rdt, cam) {
   const w = WEATHER[wx.id], k = Math.min(1, dt * .25 + (G.snapWx ? 1 : 0)); G.snapWx = 0;
   for (const p of ['cloud', 'fog', 'wind']) wx[p] = lerp(wx[p], w[p], k); for (const p of ['rain', 'snow', 'dust']) wx[p] = lerp(wx[p], w[p] || 0, k);
   wx.windA += dt * .01 * Math.sin(G.time * .05); W.wet = clamp((W.wet || 0) + dt * (wx.rain > .2 ? .012 : -.004)); W.snowCover = clamp((W.snowCover || 0) + dt * (wx.snow > .3 ? .01 : -.003));
-  W.snowCover = Math.max(W.snowCover, W.b?.cover || 0); covT -= dt; if (covT < 0) { covT = 12; const s = (W.wet * 5 | 0) + (W.snowCover * 8 | 0) * 10; if (s !== W.cov) { W.cov = s; recolor(); } }
+  W.snowCover = Math.max(W.snowCover, W.cold ?? (W.b?.cover || 0)); covT -= dt; if (covT < 0) { covT = 12; const s = (W.wet * 5 | 0) + (W.snowCover * 8 | 0) * 10; if (s !== W.cov) { W.cov = s; recolor(); } }
   bolt = Math.max(0, bolt - rdt * 5); if (w.bolt) { boltT -= dt; if (boltT < 0) { boltT = rnd(5, 16); bolt = 1; if (G.audio) G.audio.boom(rnd(-900, 900), 300, rnd(-900, 900), 900, 'thunder'); } }
 
   let n = 0; for (const c of W.dirty) { chunkUpdate(c); W.dirty.delete(c); if (++n >= (G.booting ? 99 : 6)) break; }

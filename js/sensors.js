@@ -17,12 +17,12 @@ export function contact(side, u, conf, src, err = 0) {
   const was = c.conf; c.conf = Math.min(1, Math.max(c.conf, conf * .6) + conf * .25); if (err <= c.err + (G.time - c.t) * 2 + .5) { c.x = X; c.z = Z; c.y = u.y; c.err = err; c.t = G.time; c.src = src; } else c.t = Math.max(c.t, G.time - 3); if (c.conf > .6) c.id = true; if (was < .45 && c.conf >= .45) report(side, c); return c;
 }
 let lastRep = 0;
-function report(side, c) { if (side || c.told || G.time - lastRep < 1.6) return; lastRep = G.time; c.told = 1; const b = G.base(0), n = c.u.members ? c.u.members.filter(m => m.st < 2).length : 1; G.say(0, `Contact ${bearing(c.x - b.x, c.z - b.z)}, ${Math.round(hyp(c.x - b.x, c.z - b.z) / 10) * 10} m: ${c.id ? c.u.t.name.toLowerCase() + (c.u.kind === 'inf' ? ', about ' + n : '') : 'unidentified, found by ' + c.src}`, 'contact', c); }
+function report(side, c) { if (side || c.told || Math.abs(G.time - lastRep) < 1.6) return; lastRep = G.time; c.told = 1; const b = G.base(0), n = c.u.members ? c.u.members.filter(m => m.st < 2).length : 1; G.say(0, `Contact ${bearing(c.x - b.x, c.z - b.z)}, ${Math.round(hyp(c.x - b.x, c.z - b.z) / 10) * 10} m: ${c.id ? c.u.t.name.toLowerCase() + (c.u.kind === 'inf' ? ', about ' + n : '') : 'unidentified, found by ' + c.src}`, 'contact', c); }
 export function sighting(u) { return u.side === 0 || G.opts.reveal || (() => { const c = G.sides[0].contacts.get(u.id); return c && c.conf > .5 && G.time - c.t < 1.6 && c.err < 6; })(); }
 
 function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
-  const day = daylight(), lit = Math.max(G.lit(u.x, u.z), G.irl?.(u.x, u.z, side) ? .7 : 0), light = clamp(day + lit + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
+  const day = daylight(), lit = Math.max(G.lit(u.x, u.z), G.irl?.(u.x, u.z, side) ? .7 : 0), light = clamp(day + lit + (s.nv ? .35 : 0) + (u.nv && day < .3 && (s.nv || s.th) ? .5 : 0) + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
   let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
   const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
   const ir = th ? r * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
@@ -30,8 +30,8 @@ function visual(side, s, u) {
 }
 let cur = 0;
 function sensorsOf() {
-  const l = []; for (const u of G.units) if (!u.dead && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, r: u.t.sight * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
-  for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, piece: p, what: p.def.name.toLowerCase() }); } return l;
+  const l = []; for (const u of G.units) if (!u.dead && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
+  for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, relay: s.t === 'passive' && [...pieces.values()].some(q => q.def.role === 'relay' && hyp(q.x - p.x, q.z - p.z) < 160), piece: p, what: p.def.name.toLowerCase() }); } return l;
 }
 let list = [], sweepT = 0;
 export function updateSensors(dt) {
@@ -42,7 +42,7 @@ export function updateSensors(dt) {
       if (u.side === s.side || u.dead) continue; const c = S.contacts.get(u.id); if (c && c.conf > .9 && G.time - c.t < .35) continue;
       const d = hyp(u.x - s.x, u.z - s.z), v = hyp(u.vx || 0, u.vz || 0);
       if (s.t === 'radar') { if (d < s.r * (u.t.rcs ? .25 + u.t.rcs * .75 : 1) && (u.kind === 'air' || u.kind === 'veh' && v > 1.5) && los(s.x, s.y, s.z, u.x, u.y + 1, u.z, { radar: 1 })) contact(s.side, u, u.t.drone ? .5 : .7, 'radar', u.kind === 'air' ? 2 : 6); }
-      else if (s.t === 'passive') { if (d < s.r * (u.t.rcs ? .6 : 1) && u.kind === 'air') contact(s.side, u, .6, 'passive radar', 5); }
+      else if (s.t === 'passive') { if (d < s.r * (u.t.rcs ? .6 : 1) * (s.relay ? 1.4 : 1) && u.kind === 'air') contact(s.side, u, .6, 'passive radar', 5); }
       else if (s.t === 'seismic') { if (d < s.r && v > .5 && u.kind !== 'air') contact(s.side, u, u.kind === 'veh' ? .5 : .35, 'seismic sensor', 12); }
       else if (s.t === 'sigint') { if (d < s.r && (u.t.drone && !u.t.fiber || u.kind === 'veh') && Math.random() < .12) contact(s.side, u, .35, 'signals intercept', 22); }
       else { if (s.k9 && d < 42) { contact(s.side, u, .7, 'dog patrol', 2); continue; } const q = visual(s.side, s, u); if (q) contact(s.side, u, q, s.what, 0); }

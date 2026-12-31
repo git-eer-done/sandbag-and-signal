@@ -38,6 +38,7 @@ export function tintPiece(p) {
 const _qx = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), 1.2);
 // Raise or lower a drawbridge.
 export function lift(p) { p.up = !p.up; draw(p); navRect(p.x - p.rad - 3, p.z - p.rad - 3, p.x + p.rad + 3, p.z + p.rad + 3); }
+G.tintPiece = p => tintPiece(p);
 export function retint() { for (const p of pieces.values()) tintPiece(p); }
 
 // ---------- lifecycle ----------
@@ -95,7 +96,7 @@ export function remove(p) {
   if (p.b) { const l = p.b.list, e = l.pop(); if (e !== p) { l[p.i] = e; e.i = p.i; draw(e); } p.b.mesh.count = l.length; }
   if (p.obj) G.scene.remove(p.obj); if (p.unit) G.dropUnit?.(p.unit); if (p.def.posts) G.postLost?.(p); if (G.sel === p) G.select?.(null); navAround(p); B.dirty = true;
 }
-export function clearPieces() { for (const p of [...pieces.values()]) remove(p); for (const f of B.falls) G.scene?.remove(f.m); B.falls.length = 0; B.undo.length = B.redo.length = 0; }
+export function clearPieces() { for (const p of [...pieces.values()]) remove(p); for (const f of B.falls) G.scene?.remove(f.m); B.falls.length = 0; B.undo.length = B.redo.length = 0; B.branches = []; }
 export const near = (x, z, r, fn) => { const st = ++ray; for (let i = gi(x - r); i <= gi(x + r); i++) for (let j = gi(z - r); j <= gi(z + r); j++) { const l = grid.get(gk(i, j)); if (l) for (const p of l) if (p.st !== st) { p.st = st; if (hyp(p.x - x, p.z - z) < r + p.rad) fn(p); } } };
 
 // ---------- rays ----------
@@ -191,7 +192,10 @@ export function retrofit(p, mat) { const o = spec(p); o.mat = mat; o.integ = 1; 
 
 // ---------- specs, undo, blueprints ----------
 export const spec = p => ({ t: p.t, x: p.x, y: p.y, z: p.z, r: p.r, side: p.side, mat: p.mat, integ: p.integ, built: p.built, loaded: 1 });
-export function act(a) { B.undo.push(a); if (B.undo.length > 120) B.undo.shift(); B.redo.length = 0; }
+B.branches = [];
+export function act(a) { if (B.redo.length) { B.branches.push({ at: B.undo.length, redo: B.redo.slice() }); if (B.branches.length > 5) B.branches.shift(); } B.undo.push(a); if (B.undo.length > 120) { B.undo.shift(); B.branches = B.branches.filter(b => --b.at >= 0); } B.redo.length = 0; }
+// Step back to where the plan forked, keep this version, and replay the other one.
+export function branch(i = B.branches.length - 1) { const b = B.branches[i]; if (!b) return false; while (B.undo.length > b.at) undo(); const mine = B.redo.slice(); B.redo = b.redo.slice(); B.branches[i] = { at: b.at, redo: mine }; const n = B.redo.length; for (let k = 0; k < n; k++) redo(); return true; }
 const find = s => { let r = null; near(s.x, s.z, .1, p => { if (p.t === s.t && hyp(p.x - s.x, p.z - s.z) < .05 && Math.abs(p.y - s.y) < .05) r = p; }); return r; };
 function flip(a) { const n = { add: a.del || [], del: a.add || [] }; if (a.ter) n.ter = restore(a.ter); for (const s of a.add || []) { const p = find(s); if (p) remove(p); } for (const s of a.del || []) place(s); return n; }
 export function undo() { const a = B.undo.pop(); if (a) B.redo.push(flip(a)); return !!a; }
@@ -199,7 +203,7 @@ export function redo() { const a = B.redo.pop(); if (a) B.undo.push(flip(a)); re
 const mats = Object.keys(MAT);
 export function encode(list, cx, cz) { let y0 = 1e9; for (const p of list) y0 = Math.min(y0, p.y); return 'SS1.' + btoa(JSON.stringify(list.map(p => [p.t, +(p.x - cx).toFixed(2), +(p.y - y0).toFixed(2), +(p.z - cz).toFixed(2), +p.r.toFixed(3), mats.indexOf(p.mat)]))); }
 export function decode(code) {
-  const m = /^\s*SS1\.([A-Za-z0-9+/=]+)\s*$/.exec(code); if (!m) return null; let a; try { a = JSON.parse(atob(m[1])); } catch { return null; }
+  code = String(code).split('#')[0]; const m = /^\s*SS1\.([A-Za-z0-9+/=]+)\s*$/.exec(code); if (!m) return null; let a; try { a = JSON.parse(atob(m[1])); } catch { return null; }
   if (!Array.isArray(a) || a.length > 6000) return null; const out = []; for (const q of a) { if (!Array.isArray(q) || !defOf(q[0]) || !q.slice(1, 6).every(Number.isFinite)) return null; out.push({ t: q[0], dx: q[1], dy: q[2], dz: q[3], r: q[4], mat: mats[q[5]] || undefined }); } return out;
 }
 // Places a list of relative specs. Those with dy sit on one level base; the rest follow the ground.

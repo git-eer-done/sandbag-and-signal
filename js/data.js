@@ -28,6 +28,10 @@ export const WPN = {
   mortar:  { name: '120 mm mortar', ammo: 'm120', indirect: 1, he: 3, pen: 25, rof: .2, spread: 7, range: 900, supp: .5, dmg: 9, snd: 'mortar', g: 4.5 },
   how155:  { name: '155 mm howitzer', ammo: 'h155', indirect: 1, he: 10.8, pen: 60, rof: .1, spread: 8, range: 5000, supp: .7, dmg: 9, snd: 'howitzer', g: 9 },
   sam:     { name: 'Short-range air defense missile', ammo: 'sam', v: 420, pen: 30, he: 1.5, rof: .16, spread: 1, range: 480, k: 0, aaOnly: 1, aa: 1, guided: 1, dmg: 9, snd: 'rocket', trail: 1, supp: .1 },
+  nav76: { name: '76 mm naval gun', v: 900, k: .00018, pen: 90, dmg: 9, he: 1.4, rof: .8, range: 330, spread: 3, ammo: 'h155', snd: 'cannon', supp: .3 },
+  gun75: { name: '75 mm gun, 1944', v: 620, k: .0002, pen: 95, dmg: 9, he: .7, rof: .25, range: 220, spread: 1.6, ammo: 'a120', snd: 'tank', supp: .3 },
+  gun88: { name: '88 mm gun, 1944', v: 800, k: .0002, pen: 160, dmg: 9.5, he: .9, rof: .16, range: 300, spread: 1.1, ammo: 'a120', snd: 'tank', supp: .35 },
+  garand: { name: 'Semi-automatic rifle, 1944', v: 850, k: .0011, pen: 9, dmg: 1.1, rof: 3, range: 240, spread: 2.4, ammo: 'a762', snd: 'rifle', supp: .05 },
   how800:  { name: '800 mm gun', ammo: 'h155', indirect: 1, he: 700, pen: 900, rof: .03, spread: 12, range: 5000, supp: 1, dmg: 40, snd: 'howitzer', g: 11, delay: 0 },
   rail:    { name: 'Railgun', ammo: 'batt', v: 3000, pen: 3200, rof: .25, spread: .15, range: 700, k: 0, supp: .8, dmg: 20, snd: 'rail', trail: 1 },
   bomb:    { name: '500 lb bomb', v: 220, pen: 180, he: 90, spread: 3, dmg: 20, supp: 1, snd: 'none', k: 0 },
@@ -124,6 +128,19 @@ export const PIECE = {
   lzRange:  { cat: 'Lasers', name: 'Laser rangefinder', mat: 'steel', size: [1.2, 1.9, 1.2], parts: [[0, 0, 0, .1, 1.3, .1, DK], [-.3, 0, .3, .08, 1.2, .08, DK], [.3, 0, .3, .08, 1.2, .08, DK], [0, 1.3, 0, .8, .22, .3, OL]], solid: .2, role: 'range', power: 1, req: 6, tip: 'Guns within 40 m shoot a third tighter' },
   lzScan:   { cat: 'Lasers', name: 'LiDAR scanner mast', mat: 'steel', size: [1.4, 7, 1.4], parts: [[0, 0, 0, 1.2, .5, 1.2, OL], [0, .5, 0, .16, 5.6, .16, DK], [0, 6.1, 0, .6, .7, .6, 0xd8d6c8]], solid: .15, role: 'lidar', scan: 95, power: 6, req: 12, tip: 'Finds traps, camouflage and hidden pieces within 95 m' },
   lzLight:  { cat: 'Lasers', name: 'Infrared illuminator', mat: 'steel', size: [1.2, 3, 1.2], parts: [[0, 0, 0, .8, .4, .8, OL], [0, .4, 0, .12, 2, .12, DK], [0, 2.3, 0, .5, .5, .5, DK]], solid: .15, role: 'irl', power: 3, req: 4, tip: 'Lights the night within 60 m for your side only' },
+
+  // Lines you join end to end
+  track:    { cat: 'Utilities', name: 'Railway track', mat: 'steel', size: [2.6, .3, 12], parts: [[-.72, .15, 0, .1, .16, 12, DK], [.72, .15, 0, .1, .16, 12, DK], ...[-5, -3, -1, 1, 3, 5].map(z => [0, 0, z, 2.4, .15, .4, 0x5a4a38])], solid: .2, pass: 1, role: 'track', tip: 'Join sections end to end. From the map edge to your base it brings supply trains' },
+  pipe:     { cat: 'Utilities', name: 'Fuel and water pipe', mat: 'steel', size: [9, .4, .5], parts: [[0, .12, 0, 9, .2, .2, 0x7d8478], [-3, 0, 0, .15, .15, .5, DK], [3, 0, 0, .15, .15, .5, DK]], solid: .1, pass: 1, role: 'pipe', tip: 'Needed only when the pipe rule is on in the Lab' },
+  drain:    { cat: 'Utilities', name: 'Drain channel', mat: 'concrete', size: [6, .2, 1], parts: [[0, 0, -.42, 6, .2, .16], [0, 0, .42, 6, .2, .16], [0, 0, 0, 6, .05, .7, 0x3f4d4a]], pass: 1, role: 'drain', tip: 'Run it downhill or into water to keep nearby trenches dry' },
+  conv:     { cat: 'Utilities', name: 'Ammunition conveyor', mat: 'steel', size: [8, 1.1, 1], parts: [[0, .7, 0, 8, .16, .9, DK], [-3.6, 0, 0, .14, .7, .8, OL], [3.6, 0, 0, .14, .7, .8, OL]], solid: .15, power: 2, role: 'conv', tip: 'Start it at an ammunition store: guns within 10 m of the line stay supplied' },
+  vent:     { cat: 'Utilities', name: 'Exhaust vent and muffler', mat: 'steel', size: [1, 5, 1], parts: [[0, 0, 0, .8, .8, .8, OL], [0, .8, 0, .3, 3.8, .3, 0x8b907c], [0, 4.6, 0, .6, .2, .6, DK]], solid: .15, role: 'vent', tip: 'Clears generator fumes within 9 m and hides their heat' },
+  hoist:    { cat: 'Access', name: 'Personnel hoist', mat: 'steel', size: [2, 9, 2], parts: [...legs(1.9, 8.6, .14), [0, 8.5, 0, 2, .2, 2, DK], [0, .1, 0, 1.6, .15, 1.6, YL], [0, 1.2, -.75, 1.6, .06, .06, YL]], solid: .15, power: 3, role: 'hoist', tip: 'Troops within 8 m go up walls and towers in a second' },
+  mast:     { cat: 'Sensors', name: 'Radio relay mast', mat: 'steel', size: [3, 16, 3], parts: [[0, 0, 0, 2.4, .4, 2.4, DK], [0, .4, 0, .3, 14, .3, 0xb5432c], [0, 5, 0, .32, 2, .32, W_], [0, 10, 0, .32, 2, .32, W_], [0, 13, .5, 1.6, 1.6, .2, W_]], solid: .15, power: 2, role: 'relay', tip: 'Speeds up orders to units far from the command post and widens passive radar' },
+  target:   { cat: 'Support', name: 'Pop-up target', mat: 'timber', size: [.9, 1.9, .2], parts: [[0, 0, 0, .1, .8, .1, 0x5a4a38], [0, .7, 0, .7, 1.1, .06, 0xc2a35a]], thin: 1, pass: 1, role: 'target', tip: 'Take control of a unit and shoot it. Hits are counted' },
+
+  vHouse:   { cat: 'None', name: 'Village house', mat: 'brick', size: [8, 5.4, 6.5], parts: [[0, 0, -3.1, 8, 3, .3], [0, 0, 3.1, 8, 3, .3], [-3.85, 0, 0, .3, 3, 6], [3.85, 0, 0, .3, 3, 6], [0, 3, 0, 8.6, .3, 7.1, 0x7a3f2c], [0, 3.3, 0, 8.4, .7, 4.8, 0x7a3f2c], [0, 4, 0, 8.2, .7, 2.6, 0x7a3f2c], [2, 3.4, 1, .6, 1.9, .6, 0x6a4a3c], [-1, 0, 3.28, 1, 2.1, .05, 0x4a3524], [2, 1, 3.28, 1.2, 1.1, .05, 0x6c8b94]] },
+  vShop:    { cat: 'None', name: 'Village market', mat: 'timber', size: [8, 3.6, 6], parts: [...legs(6, 2.8, .2), [0, 2.8, 0, 8, .2, 6, 0xb5432c], [0, 0, -1.5, 5, .9, .8, 0x7a5a38], [0, .9, -1.5, 4.6, .25, .6, 0xc9a43b]] },
 
   // Countermeasures against an attack
   cmFlare:  { cat: 'Countermeasures', name: 'Flare and chaff launcher', mat: 'steel', size: [1.8, 1.3, 1.4], parts: [[0, 0, 0, 1.6, .5, 1.2, OL], ...[-.5, 0, .5].map(x => [x, .5, 0, .35, .7, .8, DK])], solid: .2, role: 'cm', cmf: 90, shots: 12, req: 9, tip: 'Lures guided missiles and bombs away within 90 m' },
@@ -331,6 +348,17 @@ export const UNIT = {
   b2:     { name: 'B-2 Spirit stealth bomber', short: 'B-2', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['mk82'], speed: 72, alt: 150, req: 190, ammo: { mk82: 48 }, sight: 200, hp: 14, batt: 9999, heat: .4, dim: [52, 4, 21], stealth: .15, rcs: .03, turn: .38, info: 'Carpets a line with 12 bombs a pass' },
   chinook:{ name: 'CH-47 Chinook', short: 'Chinook', cat: 'Aircraft', kind: 'air', pilot: 1, wpn: [], speed: 32, alt: 34, req: 40, ammo: {}, sight: 200, hp: 10, batt: 1500, thermal: 1, heat: 1, dim: [4, 5, 16], flares: 4, lift: 33, info: 'Lifts 33 troops or a light vehicle' },
   mcp:    { name: 'Mobile command post', short: 'Cmd', cat: 'Vehicles', kind: 'veh', wpn: ['mg'], speed: 12, req: 30, ammo: { a762: 1200 }, sight: 180, arm: [40, 30, 20, 15], dim: [2.8, 3, 6.4], crew: 4, mass: 18, burn: .3, heat: .8, cp: 1, info: 'Keeps orders flowing if the command post falls' },
+  officer: { name: 'Command team', short: 'Lead', cat: 'Infantry', kind: 'inf', n: 3, wpn: ['rifle'], speed: 2.6, req: 9, ammo: { a556: 500 }, sight: 210, leads: 35, info: 'Steadies everyone within 35 m' },
+  dtank:  { name: 'Moving decoy tank', short: 'Decoy', cat: 'Vehicles', hull: 'mbt', kind: 'veh', wpn: [], speed: 6, req: 5, ammo: {}, sight: 60, arm: [4, 4, 4, 2], dim: [3.6, 2.4, 7.6], crew: 1, mass: 3, burn: .3, heat: .9, track: 1, info: 'Looks, sounds and heats up like a real one' },
+  railg:  { name: 'Railway gun, 800 mm', short: 'Rail gun', cat: 'Vehicles', hull: 'mbt', big: 3, kind: 'veh', wpn: ['how800'], speed: 4, req: 90, ammo: { h155: 14 }, sight: 120, arm: [60, 40, 40, 20], dim: [8, 7, 20], crew: 8, mass: 900, burn: .3, heat: .9, rail: 1, info: 'Drives only on laid track' },
+  train:  { name: 'Supply train', short: 'Train', cat: 'None', hull: 'supply', big: 1.7, kind: 'veh', wpn: [], speed: 14, req: 20, ammo: {}, sight: 90, arm: [20, 14, 14, 8], dim: [4, 5, 13], crew: 3, mass: 80, burn: .2, heat: .7, rail: 1, supply: 1 },
+  lcraft: { name: 'Landing craft', short: 'Lander', cat: 'Vehicles', hull: 'boat', big: 1.8, kind: 'veh', wpn: ['mg'], speed: 8, req: 18, ammo: { a762: 1500 }, sight: 200, arm: [14, 10, 10, 4], dim: [5.4, 4, 16], crew: 4, mass: 60, burn: .3, heat: .6, boat: 1, lift: 34, info: 'Carries 34 troops and a light vehicle by water' },
+  corv:   { name: 'Corvette', short: 'Ship', cat: 'Vehicles', hull: 'boat', big: 3.6, kind: 'veh', wpn: ['nav76', 'hmg'], speed: 7, req: 80, ammo: { h155: 60, a127: 2000 }, sight: 320, arm: [40, 30, 30, 20], dim: [11, 8, 32], crew: 24, mass: 900, burn: .3, heat: .8, boat: 1, aps: 6, info: '76 mm naval gun. Deep water only' },
+  gi44:   { name: 'Rifle squad, 1944', short: 'Rifle', cat: 'World War II', kind: 'inf', n: 10, wpn: ['garand'], speed: 2.7, req: 6, ammo: { a762: 1000 }, sight: 170 },
+  mg44:   { name: 'Machine-gun team, 1944', short: 'MG', cat: 'World War II', kind: 'inf', n: 3, wpn: ['mg'], speed: 2.1, req: 7, ammo: { a762: 1400 }, sight: 180 },
+  med44:  { name: 'Medium tank, 1944', short: 'Tank', cat: 'World War II', hull: 'mbt', big: .82, kind: 'veh', wpn: ['gun75', 'mg'], speed: 10, req: 16, ammo: { a120: 70, a762: 4000 }, sight: 200, arm: [88, 40, 38, 19], dim: [2.7, 2.6, 6], crew: 5, mass: 31, burn: .7, heat: .8, track: 1, info: '75 mm gun, thin sides' },
+  hvy44:  { name: 'Heavy tank, 1944', short: 'Heavy', cat: 'World War II', hull: 'mbt', kind: 'veh', wpn: ['gun88', 'mg'], speed: 8, req: 26, ammo: { a120: 60, a762: 4000 }, sight: 220, arm: [150, 82, 80, 25], dim: [3.6, 2.6, 7.4], crew: 5, mass: 56, burn: .6, heat: .9, track: 1, info: '88 mm gun, slow' },
+  ht44:   { name: 'Half-track, 1944', short: 'Half-track', cat: 'World War II', hull: 'supply', kind: 'veh', wpn: ['hmg'], speed: 12, req: 8, ammo: { a127: 1500 }, sight: 190, arm: [13, 7, 7, 0], dim: [2.3, 2.4, 6.2], crew: 3, mass: 9, burn: .5, heat: .7, track: 1, info: '12.7 mm gun' },
   boat:   { name: 'Patrol boat', short: 'Boat', cat: 'Vehicles', kind: 'veh', wpn: ['hmg'], speed: 12, req: 14, ammo: { a127: 900 }, sight: 220, arm: [10, 8, 8, 4], dim: [3, 2.4, 9], crew: 4, mass: 9, burn: .3, heat: .6, boat: 1, info: 'Rivers and coast only' },
   diver:  { name: 'Combat divers', short: 'Divers', cat: 'Infantry', kind: 'inf', n: 4, wpn: ['rifle'], speed: 2.2, req: 14, ammo: { a556: 600 }, sight: 150, stealth: .45, dive: 1, info: 'Swim unseen, then plant charges' },
   pilot:  { name: 'Downed pilot', short: 'Pilot', cat: 'None', kind: 'inf', n: 1, wpn: ['rifle'], speed: 2.4, req: 0, ammo: { a556: 40 }, sight: 90, stealth: .4 },
@@ -346,6 +374,7 @@ export const FIRES = {
   prec:  { name: 'Precision round', n: 1 },
 };
 export const STRIKES = {
+  tanker: { name: 'Aerial tanker, 4 min', req: 14, delay: 10 },
   cas:    { name: 'Air strike, 500 lb', req: 25, delay: 9 },
   buster: { name: 'Bunker buster', req: 45, delay: 11 },
   naval:  { name: 'Naval gunfire, 6 rounds', req: 35, delay: 12 },

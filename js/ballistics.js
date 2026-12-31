@@ -10,7 +10,7 @@ export const pressure = (kg, d) => { const Z = Math.max(.5, d / Math.cbrt(kg)); 
 
 export function shoot(w, x, y, z, dx, dy, dz, o = {}) {
   const v = o.v || w.v, wv = windVec();
-  const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < .3), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: w.indirect ? .055 : .012, wv };
+  const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < .3), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: G.opts.noWind ? 0 : w.indirect ? .055 : .012, wv };
   projs.push(p); if (projs.length > 900) projs.shift(); return p;
 }
 // Lob a shell so that it lands on a point after the weapon's flight time. Uncorrected wind makes it miss.
@@ -43,6 +43,10 @@ function step(p, dt) {
   else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; }
   if (w.trail && Math.random() < .9) part(p.x, p.y, p.z, { l: rnd(.7, 1.6), s0: .16, s1: .8, c: 0xd8d4ca, a: .32, w: .5 });
   if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
+  if (p.kind === 'flech' && p.vy < 0 && p.y < height(p.x, p.z) + 14) { G.flech(p); return p.gone = true; }
+  // Spin drift and the turn of the earth: tiny for rifles, meters for long artillery flights.
+  if (!w.guided && !G.noSpin) { const a = ((w.indirect ? .09 : .02) + 1.03e-4 * hyp(p.vx, p.vz)) * dt, v = hyp(p.vx, p.vz) || 1, X0 = p.vx; p.vx += -p.vz / v * a; p.vz += X0 / v * a; }
+  if (G.camera && !p.crk && p.t > .05) { const c = G.camera.position, v = hyp(p.vx, p.vy, p.vz); if (v > 360) { const ax = c.x - p.x, ay = c.y - p.y, az = c.z - p.z, s = (ax * p.vx + ay * p.vy + az * p.vz) / v; if (s > 0 && s < v * dt) { const m = Math.sqrt(Math.max(0, ax * ax + ay * ay + az * az - s * s)); p.crk = 1; if (m < 14) G.audio?.crack?.(m); } } }
   let left = hyp(p.vx, p.vy, p.vz) * dt;
   for (let g = 0; g < 7 && left > .001; g++) {
     const v = hyp(p.vx, p.vy, p.vz), dx = p.vx / v, dy = p.vy / v, dz = p.vz / v, own = p.t < .12 && (p.src?.piece || p.src?.post);
@@ -58,12 +62,12 @@ function step(p, dt) {
     if (h) {
       const m = MAT[h.p.mat], cage = h.p.def.cage, thin = h.p.def.thin; X(h.t); left -= h.t; G.audio?.hit(h.p.mat, p.x, p.y, p.z);
       if (cage && w.heat_) { boom(p.x, p.y, p.z, w.he, { side: p.side, src: p.src, nocrater: 1 }); G.stat?.('cage', h.p); jet(p.x, p.y, p.z, dx, dy, dz, p.pen * .28, p, h.p); return p.gone = true; }
-      if (thin) { damage(h.p, w.dmg * .002, 'shot'); p.skip = h.p; X(.05); continue; }
+      if (thin) { if (h.p.def.role === 'target') G.targetHit?.(h.p, p); damage(h.p, h.p.def.role === 'target' ? 0 : w.dmg * .002, 'shot'); p.skip = h.p; X(.05); continue; }
       const cos = Math.abs(dx * h.n[0] + dy * h.n[1] + dz * h.n[2]);
-      if (!w.he && !w.heat_ && cos < .4 && Math.random() < m.rico * (1.25 - cos * 2.4)) { reflect(p, h.n, .6); p.hop++; fx.sparks(p.x, p.y, p.z, 7); log(p, h, 'ricochet', cos, 0); if (p.hop > 3) return p.gone = true; left *= .5; X(.05); continue; }
+      if (!w.he && !w.heat_ && cos < .4 && !G.opts.noRico && Math.random() < m.rico * (1.25 - cos * 2.4)) { reflect(p, h.n, .6); p.hop++; fx.sparks(p.x, p.y, p.z, 7); log(p, h, 'ricochet', cos, 0); if (p.hop > 3) return p.gone = true; left *= .5; X(.05); continue; }
       if (w.heat_) { boom(p.x - dx * .1, p.y, p.z - dz * .1, w.he, { side: p.side, src: p.src, nocrater: 1 }); jet(p.x, p.y, p.z, dx, dy, dz, p.pen, p); return p.gone = true; }
       if (w.he && !w.delay) { impact(p, dx, dy, dz); return p.gone = true; }
-      const thick = Math.max(.01, (h.t1 - h.t) * (h.p.def.solid ? Math.min(1, h.p.def.solid * 2) : 1)), need = thick * m.rha * (.55 + .45 * h.p.integ); damage(h.p, w.dmg ** 2 * .0022 / Math.max(.25, h.p.vols) * (w.delay ? 1.2 : 1), 'shot'); if (w.dmg < 6 || Math.random() < .5) fx.dust(p.x, p.y, p.z, m.tint, w.dmg > 3 ? 7 : 2, w.dmg > 3 ? 1.6 : .7);
+      const thick = Math.max(.01, (h.t1 - h.t) * (h.p.def.solid ? Math.min(1, h.p.def.solid * 2) : 1)), need = thick * m.rha * (.55 + .45 * h.p.integ); damage(h.p, w.dmg ** 2 * .0022 / Math.max(.25, h.p.vols) * (w.delay ? 1.2 : 1), 'shot'); G.markHit?.(p, h); if (w.dmg < 6 || Math.random() < .5) fx.dust(p.x, p.y, p.z, m.tint, w.dmg > 3 ? 7 : 2, w.dmg > 3 ? 1.6 : .7);
       if (p.pen > need) { const k = Math.sqrt((p.pen - need) / p.pen); log(p, h, 'penetrated', cos, need); p.pen -= need; const go = h.t1 - h.t + .02; X(go); left -= go; p.vx *= k; p.vy *= k; p.vz *= k; spall(p, dx, dy, dz, m.spall * Math.min(14, w.dmg * 2), h.p); if (w.delay && p.pen < 40) { impact(p, dx, dy, dz); return p.gone = true; } continue; }
       log(p, h, 'stopped', cos, need); if (w.delay) { X(thick * p.pen / need); impact(p, dx, dy, dz); } else if (need < p.pen * 1.35) spall({ ...p, x: p.x + dx * thick, y: p.y, z: p.z + dz * thick }, dx, dy, dz, m.spall * w.dmg, h.p); return p.gone = true;
     }
@@ -75,11 +79,11 @@ function step(p, dt) {
     X(left); left = 0;
   }
 }
-function log(p, h, res, cos, need) { if (G.hitlog) { G.hitlog.unshift({ w: p.w.name, mat: MAT[h.p.mat].name, res, ang: Math.round(Math.acos(clamp(cos)) * 57.3), pen: Math.round(p.pen), need: Math.round(need), x: p.x, y: p.y, z: p.z }); G.hitlog.length = Math.min(40, G.hitlog.length); } }
+function log(p, h, res, cos, need) { if (G.hitlog) { G.hitlog.unshift({ w: p.w.name, mat: MAT[h.p.mat].name, res, ang: Math.round(Math.acos(clamp(cos)) * 57.3), pen: Math.round(p.pen), need: Math.round(need), x: p.x, y: p.y, z: p.z, t: G.time, d: (l => [p.vx / l, p.vy / l, p.vz / l])(hyp(p.vx, p.vy, p.vz) || 1) }); G.hitlog.length = Math.min(40, G.hitlog.length); } }
 function reflect(p, n, k) { const d = p.vx * n[0] + p.vy * n[1] + p.vz * n[2]; p.vx = (p.vx - 2 * d * n[0] + rnd(-20, 20)) * k; p.vy = (p.vy - 2 * d * n[1]) * k; p.vz = (p.vz - 2 * d * n[2] + rnd(-20, 20)) * k; p.pen *= .5; }
 // Interior fragments thrown off the far face of whatever was hit.
 function spall(p, dx, dy, dz, n, from) {
-  if (n < 1) return; fx.dust(p.x, p.y, p.z, MAT[from.mat].tint, 3, 1);
+  if (from.liner) n *= .2; if (n < 1) return; fx.dust(p.x, p.y, p.z, MAT[from.mat].tint, 3, 1);
   for (const u of G.units) { if (u.dead || !u.members || hyp(u.x - p.x, u.z - p.z) > 14) continue; for (const m of u.members) { if (m.st) continue; const ax = m.x - p.x, ay = m.y + 1 - p.y, az = m.z - p.z, l = hyp(ax, ay, az); if (l > 4.5 || l < .01) continue; if ((ax * dx + ay * dy + az * dz) / l > .75 && Math.random() < n * .05 * (1 - l / 5)) G.hitUnit(u, { m, w: { dmg: .8, name: 'spall' }, side: p.side, src: p.src, dmg: .8, pen: 5 }); } }
 }
 // Shaped-charge jet: punches on through whatever is behind the first surface.
@@ -100,9 +104,9 @@ function impact(p, dx, dy, dz, direct) {
 }
 const clear = (ax, ay, az, bx, by, bz, skip, skip2) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz); if (l < .6) return true; const h = rayPieces(ax, ay, az, dx / l, dy / l, dz / l, l - .25, q => q === skip || q === skip2 || q.def.thin); return !h && rayTerrain(ax, ay, az, dx / l, dy / l, dz / l, l - .4) === Infinity; };
 export function boom(x, y, z, kg, o = {}) {
-  const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
+  kg *= G.opts.blast ?? 1; G.villageHit?.(x, z, 6 * Math.cbrt(kg), o.side); const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
   if (!o.nocrater && y - gy < r * .8 && floor < gy + .12 && kg > .4) crater(x, z, r * .95, r * (o.delay ? .75 : .42));
-  const roof = rayPieces(x, y + .1, z, 0, 1, 0, 6, q => q.def.thin), amp = roof ? 1.7 : 1;   // pressure reflects inside a room
+  const roof = rayPieces(x, y + .1, z, 0, 1, 0, 6, q => q.def.thin), amp = roof ? 1.7 : 1, maze = roof && G.flood_ ? G.flood_(x, floor, z, Math.min(18, 5 + r * 4)) : null;   // pressure reflects inside a room
   const hits = []; near(x, z, r * 5 + 1, p => { if (!p.gone) hits.push(p); });
   for (const p of hits) {
     const [lx, lz] = local(p, x, z), ly = y - p.y, s = p.def.size, ex = Math.max(0, Math.abs(lx) - s[0] / 2), ez = Math.max(0, Math.abs(lz) - s[2] / 2), ey = Math.max(0, -ly, ly - s[1]), d = Math.max(.35, hyp(ex, ey, ez)); if (d > r * 5) continue;
@@ -113,7 +117,7 @@ export function boom(x, y, z, kg, o = {}) {
   for (const u of [...G.units]) {
     if (u.dead) continue; const D = hyp(u.x - x, u.y - y, u.z - z), R = 22 * r; if (D > R + 12) continue; if (u.side !== o.side || D < 20) G.suppress(u, clamp(.75 * (1 - D / (R + 6))) + (D < R * .3 ? .3 : 0));
     if (u.members) for (const m of u.members) {
-      if (m.st === 2) continue; const d = Math.max(.4, hyp(m.x - x, m.y + .8 - y, m.z - z)); if (d > 16 * r) continue; const low = m.st || u.prone || u.supp > .55, open = clear(x, y + .35, z, m.x, m.y + (low ? .35 : 1.1), m.z, u.piece); let P = pressure(kg, d) * amp * (o.thermo ? 2.2 : 1); if (!open) P *= o.thermo ? .55 : .1;
+      if (m.st === 2) continue; const d = Math.max(.4, hyp(m.x - x, m.y + .8 - y, m.z - z)); if (d > 16 * r) continue; const low = m.st || u.prone || u.supp > .55, open = clear(x, y + .35, z, m.x, m.y + (low ? .35 : 1.1), m.z, u.piece); let P = pressure(kg, d) * amp * (o.thermo ? 2.2 : 1); if (maze && Math.abs(m.y - floor) < 2.6) { const w = maze.at(m.x, m.z); P = w === null ? (open ? P : P * .1) : Math.max(open ? P : 0, pressure(kg, Math.max(.5, w * .85)) * amp * (o.thermo ? 2.2 : 1)); } else if (!open) P *= o.thermo ? .55 : .1;
       const f = open ? Math.min(.92, .5 * (6.5 * r / d) ** 2) * (low ? .3 : 1) : 0; if (P > 380 || Math.random() < f || P > 140 && Math.random() < .5) G.hitUnit(u, { m, w: { dmg: P > 380 ? 6 : 1.2, name: 'blast' }, dmg: P > 380 ? 6 : 1.2, pen: 99, side: o.side, src: o.src });
     } else { const d = Math.max(.5, D - (u.t.dim ? u.t.dim[2] / 2 : 0)); if (d < 9 * r) { const pen = 62 * r / d; if (u.kind === 'air' ? Math.random() < 5 * r / d / (u.t.hp || 1) : true) G.hitUnit(u, { w: { dmg: 4, name: 'blast', blast: 1 }, dmg: 4, pen: Math.min(pen, 70 * r), face: 'side', cos: 1, side: o.side, src: o.src }); } }
   }

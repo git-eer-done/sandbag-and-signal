@@ -1,12 +1,15 @@
 // Start-up, the frame loop and the night-vision and thermal picture.
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp } from './util.js';
-import { initWorld, updateWorld, L, W } from './world.js';
+import { initWorld, updateWorld, L, W, height } from './world.js';
 import { initTextures, MATS } from './models.js';
 import { initFx, updateFx, Sound } from './fx.js';
 import { initUnits, drawUnits } from './units.js';
 import { tick } from './game.js';
 import { drawBeams } from './systems.js';
+import { drawScene } from './scene.js';
+import './extras.js';
+import './net.js';
 import { drawDefense } from './defense.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
 import { initUI, updateUI, title, enter, toast, mem, autosave, snapshot } from './ui.js';
@@ -19,6 +22,11 @@ G.wake = () => { try { Sound.start(); } catch { } };
 function size() { const w = innerWidth, h = innerHeight, cap = [1, 1.5, 2][G.quality]; G.viewH = h * Math.min(devicePixelRatio, cap) * dyn; R.setPixelRatio(Math.min(devicePixelRatio, cap) * dyn); R.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const d = R.getDrawingBufferSize(new T.Vector2()); rt.setSize(d.x, d.y); }
 G.setQuality = q => { G.quality = q; dyn = 1; R.shadowMap.enabled = true; L.sun.castShadow = q > 0; size(); };
 
+// A still picture looking straight down, for before-and-after photographs.
+let pr = null, pc = null; G.photo = (x, z, r = 34) => {
+  const n = 256; pr ||= new T.WebGLRenderTarget(n, n); pc ||= new T.PerspectiveCamera(30, 1, 1, 2000); const y = height(clamp(x, -238, 238), clamp(z, -238, 238)); pc.position.set(x, y + r / Math.tan(Math.PI / 12), z + .1); pc.up.set(0, 0, -1); pc.lookAt(x, y, z); R.setRenderTarget(pr); R.render(scene, pc); const b = new Uint8Array(n * n * 4); R.readRenderTargetPixels(pr, 0, 0, n, n, b); R.setRenderTarget(null);
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ((n - 1 - j) * n + i) * 4, k = (j * n + i) * 4; for (let q = 0; q < 3; q++) im.data[k + q] = 255 * Math.min(1, b[a + q] / 255 * 1.25) ** .4545; im.data[k + 3] = 255; } g.putImageData(im, 0, 0); return c.toDataURL('image/jpeg', .8);
+};
 function boot() {
   const t0 = performance.now(), T_ = G.bootMs = {}, mk = k => { T_[k] = Math.round(performance.now() - t0); };
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: !iphone, powerPreference: 'high-performance' }); } catch { return fail('This browser cannot show 3D graphics. Try a current version of Safari, Chrome or Edge.'); }
@@ -43,7 +51,7 @@ function frame(now) {
 }
 export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; let left = sdt, n = 0; while (left > 1e-5 && n++ < 8) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
-  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
+  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
   if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
   R.shadowMap.needsUpdate = (odd = !odd) || !!G.possess;
