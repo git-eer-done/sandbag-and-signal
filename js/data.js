@@ -63,6 +63,16 @@ const TOP = 2.6, tw = (w, k, d) => ({ cat: 'Towers', size: [w, k + TOP, w], deck
 // Long wall with a fighting walkway: l length, k walkway height, d depth. Foundations go 1.5 m into the ground.
 const rampart = (l, k, d) => [[0, -1.5, 0, l, k + 1.5, d], [0, k, -d / 2 + .2, l, .55, .4], ...Array.from({ length: Math.round(l / 2) }, (_, i) => [-l / 2 + 1 + i * 2, k + .55, -d / 2 + .2, 1.25, .6, .4])];
 const W_ = 0xe6e2d4;
+// Hollow building you can enter through the +z door, with firing slits and a fighting roof.
+const hut = (w, d, h, o = {}) => {
+  const t = o.t || .45, c = o.c, F = o.fl || 1, fh = h / F, out = [], X = w / 2 - t / 2, Z = d / 2 - t / 2, n = l => Math.max(2, Math.round(l / 2.4));
+  for (let f = 0; f < F; f++) { const y = f * fh, lo = f ? 1.15 : 2.35, y0 = f ? y : -1.2, up = y + 1.6, uh = fh - 1.6;
+    for (const s of [-1, 1]) { out.push([s * X, y0, 0, t, lo, d - 2 * t, c], [s * X, up, 0, t, uh, d - 2 * t, c]); const k = n(d); for (let i = 0; i <= k; i++) out.push([s * X, y + 1.15, (i / k - .5) * (d - 2 * t - .8), t, .45, .8, c]); }
+    out.push([0, y0, -Z, w, lo, t, c], [0, up, -Z, w, uh, t, c]); const k = n(w); for (let i = 0; i <= k; i++) { const x = (i / k - .5) * (w - .9); out.push([x, y + 1.15, -Z, .9, .45, t, c]); if (f || Math.abs(x) > 1.4) out.push([x, y + 1.15, Z, .9, .45, t, c]); }
+    if (f) out.push([0, y0, Z, w, lo, t, c], [0, up, Z, w, uh, t, c], [0, y - .25, 0, w - 2 * t, .25, d - 2 * t, c]); else { const q = (w - 1.7) / 2; for (const s of [-1, 1]) out.push([s * (.85 + q / 2), y0, Z, q, lo, t, c], [s * (.85 + q / 2), up, Z, q, uh, t, c]); out.push([0, 2.2, Z, 1.7, fh - 2.2, t, c]); } }
+  out.push([0, h - .35, 0, w + .3, .4, d + .3, o.r || c]); if (o.flat !== 1) out.push([0, h, -d / 2, w + .3, 1, .3, c], [0, h, d / 2, w + .3, 1, .3, c], [-w / 2, h, 0, .3, 1, d, c], [w / 2, h, 0, .3, 1, d, c]); return [...out, ...(o.add || [])];
+};
+const bd = (w, d, h, o) => ({ cat: 'Buildings', size: [w, h + 1, d], deck: h + .05, tower: 1, bldg: 1, look: 'plain', solid: .3, ...o });
 
 export const PIECE = {
   // Ready-made wall sections
@@ -76,6 +86,54 @@ export const PIECE = {
   wsBrick:  { cat: 'Walls', name: 'Brick compound wall, 12 m', mat: 'brick', size: [12, 3, .5], parts: [[0, -1.2, 0, 12, 4.05, .35], [0, 2.85, 0, 12, .15, .5], ...[-5.8, -1.95, 1.95, 5.8].map(x => [x, -1.2, 0, .4, 4.05, .5])], wall: 1 },
   wsStair:  { cat: 'Walls', name: 'Stairs to a walkway', mat: 'concrete', size: [2, 3.5, 5], parts: Array.from({ length: 10 }, (_, i) => [0, -.5, 2.25 - i * .5, 2, .5 + (i + 1) * .35, .5]), climb: 1 },
   gateH:    { cat: 'Walls', name: 'Gatehouse, 14 m', mat: 'concrete', size: [14, 7.6, 4.4], parts: [[-5, -1.4, 0, 4, 7.4, 4.4], [5, -1.4, 0, 4, 7.4, 4.4], [0, 4.6, 0, 6, 1.4, 4.4], [0, 0, 0, 6, 4.6, .3, 0x6a5b3a], [0, 6, -2.05, 14, 1.05, .3], [0, 6, 2.05, 14, 1.05, .3], [-6.85, 6, 0, .3, 1.05, 4.4], [6.85, 6, 0, .3, 1.05, 4.4]], role: 'gate', wide: 3, deck: 6, posts: 10, tower: 1, power: 4, req: 8, tip: 'Gate between two towers; post troops on top' },
+
+  // Fortified buildings: placed like towers, with a manned roof
+  bBarr:    bd(14, 7, 3.4, { name: 'Fortified barracks', mat: 'concrete', parts: hut(14, 7, 3.4), role: 'rest', beds: 40, posts: 14, power: 3, req: 10, tip: 'Rests 40 troops; 14 can fight from the roof' }),
+  bHouse:   bd(9, 7, 6.2, { name: 'Housing block, 2 floors', mat: 'brick', parts: hut(9, 7, 6.2, { fl: 2, t: .35 }), role: 'rest', beds: 30, posts: 10, power: 3, req: 7, tip: 'Homes for troops or refugees, slits on both floors' }),
+  bTower3:  bd(12, 9, 9.6, { name: 'Garrison block, 3 floors', mat: 'concrete', parts: hut(12, 9, 9.6, { fl: 3, t: .5 }), role: 'rest', beds: 80, posts: 16, power: 6, req: 18, tip: 'A whole company under one roof' }),
+  bBunk:    bd(10, 6, 2.8, { name: 'Earth-covered bunkhouse', mat: 'earth', parts: [...hut(10, 6, 2.8, { t: 1, flat: 1 }), [0, 2.85, 0, 9, .7, 5, 0x5f6a3c], [-5.6, -.6, 0, 1.4, 2.4, 6], [5.6, -.6, 0, 1.4, 2.4, 6]], deck: 3.55, role: 'rest', beds: 20, camo: 3, posts: 6, req: 6, tip: 'Hard to spot and shrugs off shells' }),
+  bCp:      bd(11, 9, 4, { name: 'Command bunker', mat: 'concrete', parts: hut(11, 9, 4, { t: 1.2, add: [[3, 4, -2, .1, 5, .1, D], [-3, 4, -2, .1, 4, .1, D]] }), role: 'cp', posts: 12, power: 6, req: 30, sensor: { t: 'eo', r: 150, h: 5 }, tip: '1.2 m walls around your command post' }),
+  bHosp:    bd(12, 8, 3.6, { name: 'Fortified hospital', mat: 'concrete', parts: hut(12, 8, 3.6, { add: [[0, 2.3, 4.02, 1.4, .4, .04, 0xc23a2c], [0, 1.8, 4.02, .4, 1.4, .04, 0xc23a2c]] }), role: 'aid', posts: 10, power: 6, req: 16, tip: 'An aid station behind concrete' }),
+  bArm:     bd(9, 7, 3.4, { name: 'Armory', mat: 'concrete', parts: hut(9, 7, 3.4, { t: .8 }), role: 'ammo', posts: 8, req: 12, boom: 30, tip: 'Protected magazine: rearms troops within 70 m' }),
+  bMess:    bd(12, 7, 3.2, { name: 'Fortified mess hall', mat: 'brick', parts: hut(12, 7, 3.2, { t: .35 }), role: 'food', posts: 10, power: 3, heat: .4, req: 7, tip: 'Feeds the garrison and saves rations' }),
+  bPill:    bd(5, 5, 2.5, { name: 'Pillbox', mat: 'concrete', deck: 0, parts: hut(5, 5, 2.5, { t: .9, flat: 1 }), role: 'gun', wpn: ['hmg'], crew: 3, muz: 1.4, barrel: 2.9, head: .5, req: 13, tip: 'Heavy machine gun behind 90 cm of concrete' }),
+  bBlock:   bd(8, 8, 6.4, { name: 'Blockhouse', mat: 'concrete', parts: hut(8, 8, 6.4, { fl: 2, t: .7, add: [[0, 6.4, 0, 1.6, .9, 1.6, OL]] }), role: 'gun', wpn: ['hmg'], crew: 3, muz: 7.8, barrel: 1.7, posts: 12, req: 22, tip: 'Two floors of slits and a roof gun' }),
+  bCase:    bd(8, 8, 3.6, { name: 'Anti-tank casemate', mat: 'concrete', parts: hut(8, 8, 3.6, { t: 1.2, add: [[0, 3.6, 0, 2, .8, 2, OL]] }), role: 'gun', wpn: ['ac30', 'atgm'], crew: 4, muz: 5, barrel: 2.6, head: 1, posts: 8, power: 3, req: 32, tip: 'Cannon and missiles on a hardened base' }),
+  bSafe:    bd(8, 5, 2.4, { name: 'Bomb shelter', mat: 'concrete', parts: hut(8, 5, 2.4, { t: 1, flat: 1, add: [[0, 2.4, 0, 9, 1, 6, 0x5f6a3c]] }), deck: 3.4, role: 'rest', beds: 24, posts: 6, camo: 2, req: 8, tip: 'Troops inside survive near misses' }),
+  bGuard:   bd(4.5, 4.5, 3, { name: 'Guardhouse', mat: 'brick', parts: hut(4.5, 4.5, 3, { t: .35 }), role: 'rest', beds: 6, posts: 6, req: 3, sensor: { t: 'eo', r: 160, h: 4 }, tip: 'Watch post for a gate or road' }),
+  bLab:     bd(11, 8, 3.8, { name: 'Fortified workshop', mat: 'steel', parts: hut(11, 8, 3.8, { t: .35 }), solid: .05, role: 'shop', posts: 10, power: 6, req: 18, tip: 'Repairs vehicles parked within 14 m' }),
+
+  // Traps
+  trFlare:  { cat: 'Traps', name: 'Trip-wire flare', mat: 'steel', size: [8, .5, .3], parts: [[-3.9, -.2, 0, .06, .65, .06, DK], [3.9, -.2, 0, .06, .65, .06, DK], [0, .28, 0, 7.8, .012, .012, 0x6d6f66]], thin: 1, trap: 'flare', left: 1, req: 1, tip: 'Lights up and marks whoever crosses' },
+  trNade:   { cat: 'Traps', name: 'Trip-wire grenade', mat: 'steel', size: [8, .5, .3], parts: [[-3.9, -.2, 0, .06, .65, .06, DK], [3.9, -.2, 0, .06, .65, .06, DK], [3.9, .2, 0, .14, .22, .14, OL], [0, .22, 0, 7.8, .012, .012, 0x6d6f66]], thin: 1, trap: 'nade', he: .35, left: 1, req: 2, tip: 'Bursts at the feet of whoever crosses' },
+  trBell:   { cat: 'Traps', name: 'Trip-wire alarm', mat: 'steel', size: [12, .6, .3], parts: [[-5.9, -.2, 0, .06, .75, .06, DK], [5.9, -.2, 0, .06, .75, .06, DK], [5.9, .4, 0, .2, .2, .2, 0xc9a33a], [0, .28, 0, 11.8, .012, .012, 0x6d6f66]], thin: 1, trap: 'bell', left: 99, req: 1, tip: 'Reusable. Reports every crossing' },
+  trClay:   { cat: 'Traps', name: 'Claymore, trip-wired', mat: 'steel', size: [4, .5, .5], parts: [[0, .1, 0, .34, .22, .06, OL], [-.1, 0, 0, .02, .12, .02, DK], [.1, 0, 0, .02, .12, .02, DK], [0, .14, -.6, 4, .01, .01, 0x6d6f66]], thin: 1, trap: 'clay', cone: 28, left: 1, req: 3, tip: 'Fires a 60 degree fan of steel balls to 28 m' },
+  minesBO:  { cat: 'Traps', name: 'Bounding mines', mat: 'steel', size: [5, .12, 5], look: 'mines', parts: [], role: 'mine', mine: { he: .6, veh: 0, n: 4, hop: 1 }, req: 4, tip: 'Jump to waist height, 9 m reach' },
+  minesEM:  { cat: 'Traps', name: 'EMP mine', mat: 'steel', size: [1.6, .3, 1.6], parts: [[0, 0, 0, 1, .22, 1, 0x3f7fb0]], thin: 1, trap: 'emp', veh: 1, left: 1, req: 8, tip: 'Stops engines and electronics for 30 seconds' },
+  minesSea: { cat: 'Traps', name: 'River mine', mat: 'steel', size: [1.6, 1.6, 1.6], look: 'ball', parts: [[0, 0, 0, 1.2, 1.2, 1.2, DK]], thin: 1, trap: 'sea', he: 40, left: 1, req: 5, tip: 'Floats in deep water and sinks boats and divers' },
+  trCharge: { cat: 'Traps', name: 'Remote charge', mat: 'steel', size: [1, .5, .7], parts: [[0, 0, 0, .8, .35, .5, OL], [.2, .35, 0, .02, .4, .02, DK]], thin: 1, trap: 'remote', he: 18, left: 1, req: 4, tip: 'Select it and press Set off' },
+  trPit:    { cat: 'Traps', name: 'Covered pit', mat: 'timber', size: [4, .12, 4], parts: [[0, 0, 0, 4, .08, 4, 0x6a6138]], thin: 1, trap: 'pit', left: 1, req: 1, tip: 'Hidden pit that stops a vehicle or drops a squad' },
+
+  // Lasers
+  lzTrip:   { cat: 'Lasers', name: 'Laser trip beam', mat: 'steel', size: [16, 1.1, .3], parts: [[-7.9, -.2, 0, .16, 1.2, .16, OL], [7.9, -.2, 0, .16, 1.2, .16, OL]], thin: 1, trap: 'beam', beam: 1, power: 1, left: 99, req: 3, tip: 'Unseen 16 m alarm beam; also starts your trip rules' },
+  lzMine:   { cat: 'Lasers', name: 'Laser-triggered charge', mat: 'steel', size: [12, 1.1, .4], parts: [[-5.9, -.2, 0, .16, 1.1, .16, OL], [5.9, -.2, 0, .16, 1.1, .16, OL], [0, 0, .5, .5, .3, .2, OL]], thin: 1, trap: 'clay', beam: 1, cone: 32, left: 3, power: 1, req: 6, tip: 'Three claymores behind one invisible beam' },
+  lzFence:  { cat: 'Lasers', name: 'Laser fence', mat: 'steel', size: [10, 2.6, .4], parts: [[-4.85, -.4, 0, .3, 3, .3, DK], [4.85, -.4, 0, .3, 3, .3, DK]], thin: 1, trap: 'fence', beam: 6, power: 14, left: 9999, req: 14, tip: 'Burns whatever crosses while powered' },
+  lzCuas:   { cat: 'Lasers', name: 'Anti-drone laser', mat: 'steel', size: [2.4, 3.2, 2.4], parts: [[0, 0, 0, 2.2, 1.2, 2.2, OL], [0, 1.2, 0, .8, .5, .8, DK], [0, 1.7, 0, 1.1, 1.1, 1, 0xd8d6c8], [0, 2, -.52, .5, .5, .06, GL]], solid: .2, role: 'laser', sensor: { t: 'thermal', r: 210, h: 3 }, laser: { r: 170, kw: 1, drone: 1, shell: 1 }, power: 24, heat: .4, req: 26, tip: '50 kW. Burns down drones and shells within 170 m. Fog and smoke weaken it' },
+  lzHeavy:  { cat: 'Lasers', name: 'Heavy laser cannon', mat: 'steel', size: [4, 4.4, 4], parts: [[0, 0, 0, 3.8, 1.6, 3.8, OL], [0, 1.6, 0, 1.4, .6, 1.4, DK], [0, 2.2, 0, 1.9, 1.9, 2, 0xd8d6c8], [0, 2.7, -1.03, .9, .9, .08, GL]], solid: .25, role: 'laser', sensor: { t: 'thermal', r: 300, h: 3 }, laser: { r: 260, kw: 3.2, drone: 1, shell: 1, air: 1, veh: 1 }, power: 60, heat: .8, req: 60, tip: '300 kW. Also burns aircraft, trucks and armor' },
+  lzDes:    { cat: 'Lasers', name: 'Laser designator post', mat: 'steel', size: [1.4, 2, 1.4], parts: [[0, 0, 0, .1, 1.3, .1, DK], [-.3, 0, .3, .08, 1.2, .08, DK], [.3, 0, .3, .08, 1.2, .08, DK], [0, 1.25, 0, .5, .35, .7, OL], [0, 1.32, -.36, .2, .2, .04, 0xc23a2c]], solid: .2, role: 'desig', desig: 300, power: 2, req: 9, sensor: { t: 'eo', r: 220, h: 1.7 }, tip: 'Marks vehicles and guns so your shells land closer' },
+  lzRange:  { cat: 'Lasers', name: 'Laser rangefinder', mat: 'steel', size: [1.2, 1.9, 1.2], parts: [[0, 0, 0, .1, 1.3, .1, DK], [-.3, 0, .3, .08, 1.2, .08, DK], [.3, 0, .3, .08, 1.2, .08, DK], [0, 1.3, 0, .8, .22, .3, OL]], solid: .2, role: 'range', power: 1, req: 6, tip: 'Guns within 40 m shoot a third tighter' },
+  lzScan:   { cat: 'Lasers', name: 'LiDAR scanner mast', mat: 'steel', size: [1.4, 7, 1.4], parts: [[0, 0, 0, 1.2, .5, 1.2, OL], [0, .5, 0, .16, 5.6, .16, DK], [0, 6.1, 0, .6, .7, .6, 0xd8d6c8]], solid: .15, role: 'lidar', scan: 95, power: 6, req: 12, tip: 'Finds traps, camouflage and hidden pieces within 95 m' },
+  lzLight:  { cat: 'Lasers', name: 'Infrared illuminator', mat: 'steel', size: [1.2, 3, 1.2], parts: [[0, 0, 0, .8, .4, .8, OL], [0, .4, 0, .12, 2, .12, DK], [0, 2.3, 0, .5, .5, .5, DK]], solid: .15, role: 'irl', power: 3, req: 4, tip: 'Lights the night within 60 m for your side only' },
+
+  // Countermeasures against an attack
+  cmFlare:  { cat: 'Countermeasures', name: 'Flare and chaff launcher', mat: 'steel', size: [1.8, 1.3, 1.4], parts: [[0, 0, 0, 1.6, .5, 1.2, OL], ...[-.5, 0, .5].map(x => [x, .5, 0, .35, .7, .8, DK])], solid: .2, role: 'cm', cmf: 90, shots: 12, req: 9, tip: 'Lures guided missiles and bombs away within 90 m' },
+  cmSmoke:  { cat: 'Countermeasures', name: 'Laser-warning smoke launcher', mat: 'steel', size: [1.6, 1.2, 1.2], parts: [[0, 0, 0, 1.4, .5, 1, OL], ...[-.45, -.15, .15, .45].map(x => [x, .5, 0, .2, .6, .3, DK])], solid: .2, role: 'cm', cms: 60, shots: 6, req: 6, tip: 'Puts up blocking smoke when a guided missile comes in' },
+  cmSweep:  { cat: 'Countermeasures', name: 'Mine-detection radar', mat: 'steel', size: [2, 2.2, 1.6], parts: [[0, 0, 0, 1.8, .8, 1.4, OL], [0, .8, 0, .12, 1, .12, DK], [0, 1.6, -.2, 1.6, .5, .12, 0x8b907c]], solid: .2, role: 'sweep', sweep: 80, power: 4, req: 8, tip: 'Shows enemy mines, wires and beams within 80 m' },
+  cmCage:   { cat: 'Countermeasures', name: 'EMP shield mast', mat: 'steel', size: [2, 8, 2], parts: [[0, 0, 0, 1.6, .4, 1.6, DK], [0, .4, 0, .2, 7, .2, 0xb08a4a], [0, 7.3, 0, 1.8, .1, 1.8, 0xb08a4a]], solid: .15, role: 'faraday', faraday: 45, req: 10, tip: 'Protects electronics within 45 m from EMP and cyber attack' },
+  cmFire:   { cat: 'Countermeasures', name: 'Fire suppression tank', mat: 'steel', size: [2, 2.4, 2], parts: [[0, 0, 0, 1.6, 2, 1.6, 0xb03a2a], [0, 2, 0, .3, .35, .3, DK]], solid: .15, role: 'spray', spray: 28, req: 5, tip: 'Puts out fires within 28 m' },
+  cmGas:    { cat: 'Countermeasures', name: 'Decontamination airlock', mat: 'steel', size: [4, 2.8, 5], parts: [[-1.85, 0, 0, .25, 2.5, 5, 0xc9c9bd], [1.85, 0, 0, .25, 2.5, 5, 0xc9c9bd], [0, 2.5, 0, 4, .2, 5, 0xc9c9bd]], solid: .3, role: 'decon', decon: 30, power: 4, pass: 1, req: 7, tip: 'Clears riot gas and treats troops within 30 m' },
+  cmAlarm:  { cat: 'Countermeasures', name: 'Attack alarm siren', mat: 'steel', size: [1.4, 6, 1.4], parts: [[0, 0, 0, .16, 5, .16, DK], [-.4, 5, 0, .7, .5, .5, 0xc9a33a], [.4, 5, 0, .7, .5, .5, 0xc9a33a]], solid: .15, role: 'siren', power: 2, req: 4, tip: 'Troops take cover seconds before shells land' },
+  cmDozer:  { cat: 'Countermeasures', name: 'Counter-tunnel charge', mat: 'steel', size: [1.4, .4, 1.4], parts: [[0, 0, 0, 1.2, .3, 1.2, DK]], solid: .4, role: 'ctun', ctun: 60, req: 6, tip: 'Collapses enemy tunnel mines within 60 m' },
 
   // Towers: drop one on a wall and the wall closes up around it
   twGuard:  tw(3.4, 5, { name: 'Guard tower', mat: 'timber', parts: twr(3.4, 5, { open: 1 }), posts: 4, pass: 1, req: 3, sensor: { t: 'eo', r: 230, h: 6.5 }, tip: 'Room for 4 of your troops' }),
@@ -133,10 +191,10 @@ export const PIECE = {
   teeth:    { cat: 'Obstacles', name: "Dragon's teeth", mat: 'concrete', size: [4, 1.1, 2.4], look: 'teeth', parts: [[-1.4, 0, -.6, .9, 1, .9], [0, 0, .6, .9, 1, .9], [1.4, 0, -.6, .9, 1, .9]], at: 1 },
   hedge:    { cat: 'Obstacles', name: 'Czech hedgehog', mat: 'steel', size: [1.5, 1.3, 1.5], look: 'hedge', parts: [[0, 0, 0, 1, 1.1, 1]], solid: .08, at: 1, thin: 1 },
   jersey:   { cat: 'Obstacles', name: 'Jersey barrier', mat: 'concrete', size: [3.8, .82, .6], parts: [[0, 0, 0, 3.8, .3, .6], [0, .3, 0, 3.8, .52, .28]], at: 1 },
-  minesAT:  { cat: 'Obstacles', name: 'Anti-tank mines', mat: 'steel', size: [4, .12, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 9, veh: 1, n: 4 }, req: 2 },
-  minesTR:  { cat: 'Obstacles', name: 'Tilt-rod mines', mat: 'steel', size: [4, .8, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 14, veh: 1, n: 4, rod: 1 }, req: 3, tip: 'Go off under the belly, where armor is thin' },
-  minesSM:  { cat: 'Obstacles', name: 'Smart mine', mat: 'steel', size: [1.4, .7, 1.4], parts: [[0, 0, 0, .8, .35, .8, OL], [0, .35, 0, .3, .25, .3, DK]], solid: .2, role: 'smart', smart: 16, thin: 1, req: 7, tip: 'Listens for vehicles and fires at the roof within 16 m' },
-  minesAP:  { cat: 'Obstacles', name: 'Anti-personnel mines', mat: 'steel', size: [4, .1, 4], look: 'mines', parts: [], role: 'mine', mine: { he: .25, veh: 0, n: 6 }, req: 2 },
+  minesAT:  { cat: 'Traps', name: 'Anti-tank mines', mat: 'steel', size: [4, .12, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 9, veh: 1, n: 4 }, req: 2 },
+  minesTR:  { cat: 'Traps', name: 'Tilt-rod mines', mat: 'steel', size: [4, .8, 4], look: 'mines', parts: [], role: 'mine', mine: { he: 14, veh: 1, n: 4, rod: 1 }, req: 3, tip: 'Go off under the belly, where armor is thin' },
+  minesSM:  { cat: 'Traps', name: 'Smart mine', mat: 'steel', size: [1.4, .7, 1.4], parts: [[0, 0, 0, .8, .35, .8, OL], [0, .35, 0, .3, .25, .3, DK]], solid: .2, role: 'smart', smart: 16, thin: 1, req: 7, tip: 'Listens for vehicles and fires at the roof within 16 m' },
+  minesAP:  { cat: 'Traps', name: 'Anti-personnel mines', mat: 'steel', size: [4, .1, 4], look: 'mines', parts: [], role: 'mine', mine: { he: .25, veh: 0, n: 6 }, req: 2 },
   cage:     { cat: 'Obstacles', name: 'Slat screen', mat: 'mesh', size: [4, 3, .15], look: 'slat', parts: [[0, 0, 0, 4, 3, .1]], thin: 1, cage: 1, tip: 'Sets off RPGs and missiles early' },
   net:      { cat: 'Obstacles', name: 'Drone-cage roof', mat: 'mesh', size: [6, 3, 6], look: 'net', parts: [[0, 2.85, 0, 6, .08, 6], ...legs(6, 2.85, .1)], thin: 1, cage: 1, tip: 'Stops FPV drones before they reach the pit', pass: 1 },
 
@@ -189,7 +247,7 @@ export const PIECE = {
   jam:      { cat: 'Sensors', name: 'Drone jammer', mat: 'steel', size: [1.4, 3.6, 1.4], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .2, 1.6, .2], [-.35, 2.4, 0, .18, 1.1, .18, DK], [0, 2.4, 0, .18, 1.1, .18, DK], [.35, 2.4, 0, .18, 1.1, .18, DK]], solid: .15, role: 'jam', jam: 110, power: 14, emit: 1, req: 14, tip: 'Cuts radio drones within 110 m. Fiber drones ignore it' },
 
   spoof:    { cat: 'Sensors', name: 'GPS spoofer', mat: 'steel', size: [1.4, 3.4, 1.4], parts: [[0, 0, 0, 1.4, 1, 1.4, OL], [0, 1, 0, .14, 1.6, .14], [0, 2.6, 0, .9, .5, .9, 0xd8d6c8]], solid: .15, role: 'spoof', spoof: 170, power: 10, emit: 1, req: 14, tip: 'Pulls enemy drones and bombs off course within 170 m' },
-  dazz:     { cat: 'Sensors', name: 'Laser dazzler', mat: 'steel', size: [1.3, 2.2, 1.3], parts: [[0, 0, 0, 1.3, .9, 1.3, OL], [0, .9, 0, .7, .7, .9, DK], [0, 1.1, -.46, .35, .35, .05, 0x9fe08a]], solid: .2, role: 'dazz', dazz: 130, power: 9, req: 16, tip: 'Blinds missile seekers and optics within 130 m' },
+  dazz:     { cat: 'Lasers', name: 'Laser dazzler', mat: 'steel', size: [1.3, 2.2, 1.3], parts: [[0, 0, 0, 1.3, .9, 1.3, OL], [0, .9, 0, .7, .7, .9, DK], [0, 1.1, -.46, .35, .35, .05, 0x9fe08a]], solid: .2, role: 'dazz', dazz: 130, power: 9, req: 16, tip: 'Blinds missile seekers and optics within 130 m' },
   // Deception
   camo:     { cat: 'Deception', name: 'Camouflage net', mat: 'fabric', size: [8, 3.6, 8], look: 'camo', parts: [...legs(8, 3.2, .08)], role: 'camo', camo: 8, pass: 1, thin: 1, req: 1 },
   tcamo:    { cat: 'Deception', name: 'Thermal blanket net', mat: 'fabric', size: [8, 3.6, 8], look: 'camo', parts: [...legs(8, 3.2, .08)], role: 'camo', camo: 8, thermal: 1, pass: 1, thin: 1, req: 4 },
@@ -217,12 +275,13 @@ export const PIECE = {
   float:    { cat: 'Megastructure', name: 'Sky-fort platform', mat: 'steel', size: [16, 2, 16], parts: [[0, .8, 0, 16, 1.2, 16], [0, 0, 0, 10, .8, 10, D], [-6, 0, -6, 2, .8, 2, 0x5fc4d6], [6, 0, -6, 2, .8, 2, 0x5fc4d6], [-6, 0, 6, 2, .8, 2, 0x5fc4d6], [6, 0, 6, 2, .8, 2, 0x5fc4d6]], sand: 1, floats: 1, lift: 30, tip: 'Hangs 30 m up, or stacks on another piece' },
   eRail:    { cat: 'Megastructure', name: 'Railgun bastion', mat: 'composite', size: [8, 4, 8], parts: [[0, 0, 0, 8, 2.4, 8], [0, 2.4, 0, 5, .8, 5, D]], role: 'gun', wpn: ['rail'], crew: 0, muz: 4.2, barrel: 9, fat: .5, head: 2.4, sand: 1 },
 };
-export const CATS = ['Walls', 'Towers', 'Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Airfield', 'Sensors', 'Deception', 'Weapons', 'Megastructure'];
+export const CATS = ['Walls', 'Towers', 'Buildings', 'Traps', 'Lasers', 'Countermeasures', 'Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Airfield', 'Sensors', 'Deception', 'Weapons', 'Megastructure'];
 
 // Working out derived values once.
 PIECE.fdoor = { ...PIECE.gate, name: 'Fire door', mat: 'steel', fire: 1, tip: 'Stays shut while anything burns nearby' };
 function derive(id, d) {
   d.id = id;
+  if (d.trap) d.pass = 1;
   if (d.wall && d.mat === 'concrete' || d.tower && d.mat === 'concrete') d.solid ??= .6;
   let vol = 0; for (const p of d.parts) vol += p[3] * p[4] * p[5];
   d.vol = vol * (d.solid || (d.thin ? .1 : 1));

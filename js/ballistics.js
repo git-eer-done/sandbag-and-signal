@@ -92,6 +92,7 @@ function jet(x, y, z, dx, dy, dz, pen, p, skip) {
   }
 }
 function impact(p, dx, dy, dz, direct) {
+  if (p.kind === 'gas') { G.gasAt(p.x, p.z); fx.dust(p.x, p.y, p.z, 0xc8cf9a, 8, 2); return; }
   if (p.kind === 'cluster') { G.cluster(p.x, p.z, p.side, p.src); return; }
   if (p.kind === 'smoke') { addSmoke(p.x, p.y + 2, p.z, 11, 45, p.ir); fx.dust(p.x, p.y, p.z, 0xdddddd, 8, 2); return; } if (p.kind === 'illum') return;
   if (direct) G.hitUnit(direct, { w: p.w, pen: p.w.indirect ? 90 : p.pen, face: 'top', cos: 1, side: p.side, src: p.src, dmg: p.w.dmg, m: direct.members?.find(m => m.st < 2) });

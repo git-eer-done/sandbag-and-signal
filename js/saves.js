@@ -1,0 +1,14 @@
+// Saved games. Named saves live in this browser's own database; the automatic save is a small copy beside it.
+const DB = 'sandbag-signal', ST = 'saves'; let db = null, broken = false;
+const open = () => db ? Promise.resolve(db) : new Promise((ok, no) => { if (broken || typeof indexedDB === 'undefined') return no(new Error('no database')); const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'id' }); r.onsuccess = () => { db = r.result; db.onversionchange = () => { db.close(); db = null; }; ok(db); }; r.onerror = r.onblocked = () => { broken = true; no(r.error || new Error('blocked')); }; });
+const run = (mode, f) => open().then(d => new Promise((ok, no) => { const t = d.transaction(ST, mode), q = f(t.objectStore(ST)); t.oncomplete = () => ok(q?.result); t.onerror = t.onabort = () => no(t.error || new Error('write failed')); }));
+// If the database is blocked (some private windows), fall back to the page's simple storage.
+const lsKey = 'ss.slots', ls = { all() { try { return JSON.parse(localStorage.getItem(lsKey)) || []; } catch { return []; } }, put(s) { const l = ls.all().filter(q => q.id !== s.id); l.push(s); localStorage.setItem(lsKey, JSON.stringify(l)); }, del(id) { localStorage.setItem(lsKey, JSON.stringify(ls.all().filter(q => q.id !== id))); } };
+const list = [];
+export const saves = () => list;
+export async function refreshSaves() { let l; try { l = await run('readonly', s => s.getAll()); } catch { l = ls.all(); } list.length = 0; list.push(...(l || []).sort((a, b) => b.at - a.at)); return list; }
+export async function putSave(name, data, id) { const s = { id: id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: String(name).slice(0, 40), at: Date.now(), mode: data.mode, biome: data.biome, n: data.p.length, u: data.u.length, size: JSON.stringify(data).length, data }; try { await run('readwrite', q => q.put(s)); } catch { ls.put(s); } await refreshSaves(); if (!list.some(q => q.id === s.id)) throw new Error('not stored'); navigator.storage?.persist?.().catch(() => { }); return s; }
+export async function delSave(id) { try { await run('readwrite', q => q.delete(id)); } catch { } try { ls.del(id); } catch { } await refreshSaves(); }
+export const fileOf = s => JSON.stringify({ game: 'Sandbag & Signal', format: 1, name: s.name, at: s.at, data: s.data });
+export function readFile(text) { let q; try { q = JSON.parse(text); } catch { return null; } const d = q?.data; return q?.game === 'Sandbag & Signal' && d?.v === 1 && Array.isArray(d.p) && Array.isArray(d.u) && Array.isArray(d.ter) && Array.isArray(d.cmd) && Array.isArray(d.stock) ? { name: String(q.name || 'Imported').slice(0, 40), data: d } : null; }
+export async function room() { try { const e = await navigator.storage.estimate(), p = await navigator.storage.persisted?.(); return { used: e.usage, quota: e.quota, persisted: !!p }; } catch { return null; } }

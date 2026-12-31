@@ -5,10 +5,11 @@ import { initWorld, updateWorld, L, W } from './world.js';
 import { initTextures, MATS } from './models.js';
 import { initFx, updateFx, Sound } from './fx.js';
 import { initUnits, drawUnits } from './units.js';
-import { tick, save } from './game.js';
+import { tick } from './game.js';
 import { drawBeams } from './systems.js';
+import { drawDefense } from './defense.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
-import { initUI, updateUI, title, enter, toast, mem } from './ui.js';
+import { initUI, updateUI, title, enter, toast, mem, autosave, snapshot } from './ui.js';
 
 const cv = document.getElementById('view'), fail = m => { document.getElementById('load').textContent = m; };
 let R, scene, camera, rt, quad, qcam, qscene, plane, last = 0, acc = 0, ft = 16, tuned = 0, dyn = 1, odd = false;
@@ -30,8 +31,8 @@ function boot() {
     else{l=1.-exp(-l*1.5);l=pow(l,.9)+(n-.5)*.035;c=vec3(l)*(1.-dot(q,q)*.6);}
     gl_FragColor=vec4(pow(max(c,0.),vec3(.4545)),1.);}` })); quad.frustumCulled = false; qscene.add(quad);
   plane = new T.Plane(new T.Vector3(0, 0, -1), 0); initTextures(); mk('tex'); initWorld(scene); mk('world'); initFx(scene); initUnits(scene); mk('units'); initControl(camera, cv); initUI(); G.setQuality(G.quality); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Graphics were reset by the device. Reload to continue'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!G.title && G.mode && !G.over) mem.set('auto', save()); } else last = 0; });
-  title(); mk('title'); const hot = window.claude?.hot; if (hot?.snapshot) { hot.snapshot(() => G.title ? {} : { save: save() }); hot.ready?.(d => { if (d?.save) enter(null, { load: d.save }); }); }
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Graphics were reset by the device. Reload to continue'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { autosave(); } else last = 0; });
+  title(); mk('title'); const hot = window.claude?.hot; if (hot?.snapshot) { hot.snapshot(() => G.title ? {} : { save: snapshot() }); hot.ready?.(d => { if (d?.save) enter(null, { load: d.save }); }); }
   if ('serviceWorker' in navigator && !window.claude && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); requestAnimationFrame(frame);
 }
 function frame(now) {
@@ -42,7 +43,7 @@ function frame(now) {
 }
 export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; let left = sdt, n = 0; while (left > 1e-5 && n++ < 8) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
-  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
+  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); updateFx(sdt, rdt); updateUI(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
   if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
   R.shadowMap.needsUpdate = (odd = !odd) || !!G.possess;

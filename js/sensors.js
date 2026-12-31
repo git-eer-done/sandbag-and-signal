@@ -22,7 +22,7 @@ export function sighting(u) { return u.side === 0 || G.opts.reveal || (() => { c
 
 function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
-  const day = daylight(), lit = G.lit(u.x, u.z), light = clamp(day + lit + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
+  const day = daylight(), lit = Math.max(G.lit(u.x, u.z), G.irl?.(u.x, u.z, side) ? .7 : 0), light = clamp(day + lit + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
   let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
   const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
   const ir = th ? r * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
@@ -47,7 +47,7 @@ export function updateSensors(dt) {
       else if (s.t === 'sigint') { if (d < s.r && (u.t.drone && !u.t.fiber || u.kind === 'veh') && Math.random() < .12) contact(s.side, u, .35, 'signals intercept', 22); }
       else { if (s.k9 && d < 42) { contact(s.side, u, .7, 'dog patrol', 2); continue; } const q = visual(s.side, s, u); if (q) contact(s.side, u, q, s.what, 0); }
     }
-    if (s.t === 'eo' || s.t === 'thermal') near(s.x, s.z, Math.min(s.r, 1.9 / wx.fog), p => { if (p.side !== s.side && !p['k' + s.side] && Math.random() < .3 && !(p.def.camo) && los(s.x, s.y, s.z, p.x, p.top + .3, p.z, { skip: s.piece, skip2: p }) > .25) { p['k' + s.side] = 1; S.known++; } });
+    if (s.t === 'eo' || s.t === 'thermal') near(s.x, s.z, Math.min(s.r, 1.9 / wx.fog), p => { if (p.side !== s.side && !p['k' + s.side] && Math.random() < (p.def.trap ? 0 : .3) && !(p.def.camo) && los(s.x, s.y, s.z, p.x, p.top + .3, p.z, { skip: s.piece, skip2: p }) > .25) { p['k' + s.side] = 1; S.known++; } });
     if (s.t === 'sigint') for (const p of pieces.values()) if (p.side !== s.side && (p.def.emit || p.def.role === 'cp') && p.on && !p['k' + s.side] && hyp(p.x - s.x, p.z - s.z) < s.r && Math.random() < .1) { p['k' + s.side] = 1; G.say(s.side, `Signals intercept: ${p.def.emit ? 'emitter' : 'command radio'} located ${bearing(p.x - s.x, p.z - s.z)}`, 'intel', p); }
   }
   if ((sweepT -= dt) < 0) { sweepT = .5; for (const S of G.sides) for (const [k, c] of S.contacts) { const age = G.time - c.t; if (c.u.dead) { if (age > 1) S.contacts.delete(k); continue; } if (age > 2) { c.conf -= .5 * (S.cp ? .025 : .06); c.err = Math.min(60, c.err + .5 * (hyp(c.u.vx || 0, c.u.vz || 0) > .3 ? 1.6 : .4)); } if (c.conf < .08) S.contacts.delete(k); } }
