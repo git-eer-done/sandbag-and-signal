@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sandbag &amp; Signal</title>
+<meta name="claude:search" content="Sandbag & Signal, a playable 3D fortress-building and combined-arms tactics game. Pour concrete, stack sandbags and Hesco, dig trenches, place sensors and guns, then scout, defend or assault with infantry, armour, drones and artillery. Includes a creative sandbox with free building, disasters and sieges. Muddy field-engineer look. Plays with mouse and keyboard, or with touch controls on iPhone and iPad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#23251c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sandbag">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Battlefield"></canvas>
+<div id="scope" hidden></div>
+<div id="band" hidden></div>
+
+<header id="top" class="hud">
+  <div id="goal"><p><b id="goalT"></b><span id="goalS"></span></p><button id="ready" data-a="ready" hidden>Start now</button></div>
+  <div id="stock" aria-label="Stockpile"></div>
+  <div id="time"><span id="clock"></span><div id="speeds" role="group" aria-label="Game speed"></div></div>
+</header>
+<nav id="rail" class="hud" aria-label="Main tools"></nav>
+<section id="panel" class="hud" hidden><header><h2 id="panelT"></h2><button class="x" data-a="close" aria-label="Close panel"></button></header><div id="panelB"></div></section>
+<section id="card" class="hud" hidden></section>
+<section id="place" class="hud" hidden></section>
+<aside id="side" class="hud"><canvas id="mini" width="184" height="184" data-a="map" aria-label="Staff map, small"></canvas><div id="log" aria-live="polite"></div></aside>
+<div id="pad" class="hud" hidden><button data-a="camL" aria-label="Turn camera left"></button><button data-a="tilt" aria-label="Change camera tilt"></button><button data-a="camR" aria-label="Turn camera right"></button></div>
+
+<div id="fp" hidden>
+  <div id="ret"><i></i><i></i><i></i><i></i></div>
+  <div id="fpInfo"></div>
+  <div id="fpBar"><button data-a="weapon">Weapon</button><button data-a="vision">Vision</button><button data-a="cam3">Camera</button><button data-a="leave">Leave control</button></div>
+  <div id="stickL" class="t"><i></i></div>
+  <button id="bFire" class="t">Fire</button><button id="bZoom" class="t">Zoom</button><button id="bUp" class="t">Up</button><button id="bDn" class="t">Down</button>
+</div>
+
+<section id="map" hidden><canvas id="big"></canvas><div id="mapBar"></div></section>
+<section id="sheet" hidden></section>
+<div id="toast" role="status"></div>
+
+<main id="title">
+  <div id="poster">
+    <h1>Sandbag <span>&amp;</span> Signal</h1>
+    <p id="lead">Build the fortress. Find the enemy first. Then hold on.</p>
+    <div id="modes"><p id="load">Loading the valley…</p></div>
+    <div id="also"></div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
