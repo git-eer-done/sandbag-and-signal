@@ -6,6 +6,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/data.js` holds every material, piece, weapon and unit value.
 - `js/features.js` holds the status of the 205 design features.
 - `sw.js` stores the game for offline play. Change `V` whenever files change.
+- Keep the old icon file names (`icons/icon-*.png`, `apple-touch-icon.png`) when the icon changes: pages already open on a phone still ask for them.
 - `js/air.js` flies the aircraft; `js/systems.js` holds tunnels, extra strikes, local people, trigger rules and the campaign.
 - `js/defense.js` runs traps, lasers and countermeasures; `js/craft.js` food, watches, pipes, rails and squad jobs; `js/village.js` the village; `js/scene.js` visual detail; `js/extras.js` extra panels; `js/net.js` play for up to four over direct connections.
 - `js/nav.js` finds targets, locks and flies the autopilot; `js/hud.js` draws the cockpit display; `js/under.js` galleries and sappers; `js/graph.js` the script editor; `js/more.js` missions, leases, inspections and viaducts; `js/library.js` their screens and the community library.
