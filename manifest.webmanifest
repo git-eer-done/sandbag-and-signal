@@ -3,11 +3,7 @@
  "short_name": "Sandbag",
  "start_url": "./",
  "scope": "./",
- "display": "fullscreen",
- "display_override": [
-  "fullscreen",
-  "standalone"
- ],
+ "display": "standalone",
  "orientation": "any",
  "background_color": "#23251c",
  "theme_color": "#23251c",
