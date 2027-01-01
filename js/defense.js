@@ -56,13 +56,13 @@ function trapTick(d) {
 // ---------- lasers that burn ----------
 const shots = []; const clearAir = () => clamp(1 - wx.rain * .45 - wx.snow * .35 - wx.dust * .5 - Math.max(0, wx.fog - .002) * 45, .12, 1);
 function burn(p, d) {
-  const L = p.def.laser, y = p.y + p.def.size[1] - .9, sky = clearAir(); if (G.truce > G.time) return; let b = null, bs = 1e9;
+  const L = p.def.laser, y = p.y + p.def.size[1] - .9, sky = clearAir(); if (G.truce > G.time) return; if (L.cool) { p.temp = Math.max(0, (p.temp || 0) - d * .05); if (p.hotT) { if (p.temp < .25) p.hotT = 0; else { p.lt = null; return; } } } let b = null, bs = 1e9;
   if (p.lt && !(p.lt.dead || p.lt.gone) && hyp(p.lt.x - p.x, p.lt.z - p.z) < L.r) b = p.lt;
   if (!b) { p.lh = 0; if (L.shell) for (const q of projs) if (q.side !== p.side && !q.gone && (q.w.indirect || q.w.guided || q.w.bomb)) { const s = hyp(q.x - p.x, q.y - y, q.z - p.z); if (s < L.r * .8 && s < bs) { bs = s; b = q; } }
     for (const u of units) { if (u.dead || u.side === p.side) continue; const dr = u.t.drone && L.drone, ai = u.kind === 'air' && !u.t.drone && L.air, ve = u.kind === 'veh' && L.veh; if (!dr && !ai && !ve) continue; const s = hyp(u.x - p.x, u.y - y, u.z - p.z) + (ve ? 120 : ai ? 40 : 0); if (s < Math.min(bs, L.r + (ve ? 40 : 0)) && (G.sides[p.side].contacts.has(u.id) || s < 60)) { bs = s; b = u; } } }
   p.lt = b; if (!b) return; const ty = b.y + (b.kind === 'veh' ? 1.4 : 0), dd = hyp(b.x - p.x, ty - y, b.z - p.z);
   if (!losClear(p.x, y, p.z, b.x, ty, b.z, p) || smokeBlocks(p.x, y, p.z, b.x, ty, b.z)) { p.lt = null; return; }
-  shots.push([p.x, y, p.z, b.x, ty, b.z, p.side]); if (Math.random() < .5) part(b.x, ty, b.z, { vy: 1.5, l: .5, s0: .3, s1: 1, c: 0xfff0c0, add: 1, a: .8 }); p.lh = (p.lh || 0) + d * L.kw * sky / (1 + dd / L.r);
+  shots.push([p.x, y, p.z, b.x, ty, b.z, p.side]); if (Math.random() < .5) part(b.x, ty, b.z, { vy: 1.5, l: .5, s0: .3, s1: 1, c: 0xfff0c0, add: 1, a: .8 }); if (L.cool && (p.temp += d * .5) > 1) { p.hotT = 1; if (!(p.said2 > G.time - 30)) { p.said2 = G.time; G.say(p.side, `${p.def.name} overheated and is cooling down`, 'warn', p); } } p.lh = (p.lh || 0) + d * L.kw * sky / (1 + dd / L.r);
   if (!b.kind || b.w && !b.t?.name) { if (p.lh > .32) { b.gone = true; fx.explode(b.x, b.y, b.z, .4); projs.splice(projs.indexOf(b), 1); p.lt = null; G.stat?.('aps', b); if (!(p.said > G.time - 20)) { p.said = G.time; G.say(p.side, 'Laser burned an incoming round out of the air', 'good', p); } } }
   else if (b.t.drone) { if (p.lh > .9) { kill(b, 'burned down by a laser'); p.lt = null; } }
   else if (b.kind === 'air') { b.hp -= d * .3 * L.kw * sky; if (b.hp <= 0) { kill(b, 'burned down by a laser'); p.lt = null; } }

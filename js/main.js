@@ -16,6 +16,8 @@ import './mapset.js';
 import './tags.js';
 import './clarity.js';
 import './mapui.js';
+import './arsenal.js';
+import './arsenalui.js';
 import './advisor.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';

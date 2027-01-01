@@ -1,7 +1,7 @@
 // Projectiles, penetration, ricochet, spall, shaped charges, blast and craters.
 import { G, clamp, rnd, gauss, hyp } from './util.js';
 import { MAT, WPN, PIECE } from './data.js';
-import { W, height, rayTerrain, crater, windVec, depthAt, treesNear } from './world.js';
+import { W, H2, height, rayTerrain, crater, windVec, depthAt, treesNear } from './world.js';
 import { rayPieces, damage, near, local, floorAt } from './build.js';
 import { fx, part, addSmoke, addFire } from './fx.js';
 
@@ -41,8 +41,8 @@ export function intercept(x, y, z, side) {
 function step(p, dt) {
   const w = p.w; p.t += dt; p.life -= dt; if (p.life < 0) return p.gone = true;
   if (w.guided && p.tgt && !p.soft && (p.t > .3)) { p.soft = 1; if (G.softKill?.(p)) { p.tgt = null; p.vx += rnd(-30, 30); p.vz += rnd(-30, 30); } }
-  if (w.bomb && !p.tgt) p.vy -= 9 * dt;
-  if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + (T.def.deck > 1 ? T.def.deck - .2 : T.def.size[1] * (T.def.size[1] > 6 && T.def.size[0] < 4 ? .84 : .5)) : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * 5); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
+  if (w.bomb && !p.tgt) p.vy -= 9 * dt; if (w.torp) { p.y = W.water + .05; p.vy = 0; if (p.t > 1.6 && depthAt(p.x, p.z) < .4) { impact(p, 0, 0, 0); return p.gone = true; } }
+  if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + (T.def.deck > 1 ? T.def.deck - .2 : T.def.size[1] * (T.def.size[1] > 6 && T.def.size[0] < 4 ? .84 : .5)) : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, lv = w.top && !p.dive, fl = hyp(dx, tz - p.z), dz = tz - p.z; if (lv && fl < 40) p.dive = 1; const dy = w.torp ? 0 : ty - p.y + (lv ? Math.min(70, 12 + fl * .5) : 0), l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * (p.dive ? 20 : 5)); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
   else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } if (!(w.indirect && p.src && p.src === G.possess && nav_())) { p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; } }
   if (w.trail && Math.random() < .9) part(p.x, p.y, p.z, { l: rnd(.7, 1.6), s0: .16, s1: .8, c: 0xd8d4ca, a: .32, w: .5 });
   if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
@@ -51,7 +51,7 @@ function step(p, dt) {
   if (!w.guided && !G.noSpin && !(w.indirect && p.src && p.src === G.possess && nav_())) { // a gun computer locked on a target corrects for drift
     const a = ((w.indirect ? .09 : .02) + 1.03e-4 * hyp(p.vx, p.vz)) * dt, v = hyp(p.vx, p.vz) || 1, X0 = p.vx; p.vx += -p.vz / v * a; p.vz += X0 / v * a; }
   if (G.camera && !p.crk && p.t > .05) { const c = G.camera.position, v = hyp(p.vx, p.vy, p.vz); if (v > 360) { const ax = c.x - p.x, ay = c.y - p.y, az = c.z - p.z, s = (ax * p.vx + ay * p.vy + az * p.vz) / v; if (s > 0 && s < v * dt) { const m = Math.sqrt(Math.max(0, ax * ax + ay * ay + az * az - s * s)); p.crk = 1; if (m < 14) G.audio?.crack?.(m); } } }
-  let left = hyp(p.vx, p.vy, p.vz) * dt;
+  let left = hyp(p.vx, p.vy, p.vz) * dt; const pop = p.fuse !== undefined && p.t >= p.fuse; if (pop) left *= clamp((p.fuse - p.t + dt) / dt);
   for (let g = 0; g < 7 && left > .001; g++) {
     const v = hyp(p.vx, p.vy, p.vz), dx = p.vx / v, dy = p.vy / v, dz = p.vz / v, own = p.t < .12 && (p.src?.piece || p.src?.post);
     if (w.trail && intercept(p.x, p.y, p.z, p.side)) return p.gone = true;
@@ -82,6 +82,7 @@ function step(p, dt) {
     }
     X(left); left = 0;
   }
+  if (pop && !p.gone) { impact(p, 0, 0, 0); p.gone = true; }
 }
 function log(p, h, res, cos, need) { if (G.hitlog) { G.hitlog.unshift({ w: p.w.name, mat: MAT[h.p.mat].name, res, ang: Math.round(Math.acos(clamp(cos)) * 57.3), pen: Math.round(p.pen), need: Math.round(need), x: p.x, y: p.y, z: p.z, t: G.time, d: (l => [p.vx / l, p.vy / l, p.vz / l])(hyp(p.vx, p.vy, p.vz) || 1) }); G.hitlog.length = Math.min(40, G.hitlog.length); } }
 function reflect(p, n, k) { const d = p.vx * n[0] + p.vy * n[1] + p.vz * n[2]; p.vx = (p.vx - 2 * d * n[0] + rnd(-20, 20)) * k; p.vy = (p.vy - 2 * d * n[1]) * k; p.vz = (p.vz - 2 * d * n[2] + rnd(-20, 20)) * k; p.pen *= .5; }
@@ -100,6 +101,7 @@ function jet(x, y, z, dx, dy, dz, pen, p, skip) {
   }
 }
 function impact(p, dx, dy, dz, direct) {
+  if (G.special?.(p, direct)) return;
   if (p.kind === 'gas') { G.gasAt(p.x, p.z); fx.dust(p.x, p.y, p.z, 0xc8cf9a, 8, 2); return; }
   if (p.kind === 'cluster') { G.cluster(p.x, p.z, p.side, p.src); return; }
   if (p.kind === 'smoke') { addSmoke(p.x, p.y + 2, p.z, 11, 45, p.ir); fx.dust(p.x, p.y, p.z, 0xdddddd, 8, 2); return; } if (p.kind === 'illum') return;
@@ -130,5 +132,5 @@ export function boom(x, y, z, kg, o = {}) {
 }
 let remove1 = () => { }; export const setRemove = f => { remove1 = f; };
 G.boom = boom;
-export function updateProjs(dt) { for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; step(p, dt); if (p.gone || Math.abs(p.x) > 900 || Math.abs(p.z) > 900) { const e = projs.pop(); if (e !== p) projs[projs.indexOf(p)] = e; } } }
+export function updateProjs(dt) { for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; step(p, dt); if (p.gone || Math.abs(p.x) > H2 + 700 || Math.abs(p.z) > H2 + 700) { const e = projs.pop(); if (e !== p) projs[projs.indexOf(p)] = e; } } }
 export { clear as losClear, WPN, PIECE, depthAt };

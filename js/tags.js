@@ -16,7 +16,7 @@ export const tagOpts = G.tags = { badge: 'on', weak: false, rings: true, blue: f
 export const proj = (a, b, c) => { V.set(a, b, c).applyMatrix4(M); return V.z > 1 || V.z < -1 ? null : [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h]; };
 // Role picture for a unit: friend in a rectangle, enemy in a diamond, others in a square.
 export function glyph(u) {
-  const t = u.t, k = u.type; if (t.civ) return 'civ'; if (t.cp || t.leads) return 'hq'; if (t.medic) return 'med'; if (t.build) return 'eng'; if (t.supply) return 'sup'; if (u.kind === 'emp') return u.w[0]?.d.indirect ? 'arty' : u.w[0]?.d.aaOnly || u.w[0]?.d.aa && u.w[0]?.d.rof > 9 ? 'aa' : u.w[0]?.d.guided ? 'at' : 'mg';
+  const t = u.t, k = u.type; if (t.civ) return 'civ'; if (t.gl) return t.gl; if (t.cp || t.leads) return 'hq'; if (t.medic) return 'med'; if (t.build) return 'eng'; if (t.supply) return 'sup'; if (u.kind === 'emp') return u.w[0]?.d.indirect ? 'arty' : u.w[0]?.d.aaOnly || u.w[0]?.d.aa && u.w[0]?.d.rof > 9 ? 'aa' : u.w[0]?.d.guided ? 'at' : 'mg';
   if (u.kind === 'air') return t.drone ? 'drone' : t.fixed ? 'jet' : 'heli'; if (t.boat) return 'ship'; if (u.w.some(w => w.d.aaOnly)) return 'aa'; if (u.indirect) return 'arty'; if (u.kind === 'veh') return t.robot ? 'bot' : t.arm[0] > 400 || k === 'dtank' ? 'tank' : t.arm[0] > 90 ? 'mech' : 'truck';
   if (k === 'atgm') return 'at'; if (k.startsWith('mg')) return 'mg'; if (k === 'scout' || k === 'k9' || k === 'diver') return 'recon'; if (t.pilots) return 'pilot'; return 'rifle';
 }
