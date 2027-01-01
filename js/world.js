@@ -302,6 +302,7 @@ function navCell(i, j, P, k) {
   const ri = idx(Math.min(N - 1, Math.round((x + H2) / C)), Math.min(N - 1, Math.round((z + H2) / C))); return P.c[k] = (1 + sl * 14 + dp * 2.2 + (W.wet || 0) * .5) * (W.road[ri] > .5 ? .55 : 1);
 }
 export const navAt = (i, j) => { const p = page(i, j), k = (j & 63) * PG + (i & 63), c = p.c[k]; return c < 0 ? navCell(i, j, p, k) : c; };
+G.NAV = () => NAV;
 const pieceAt = (i, j) => { const p = page(i, j), k = (j & 63) * PG + (i & 63); if (p.c[k] < 0) navCell(i, j, p, k); return p.b[k]; };
 const nf = v => clamp(Math.floor((v + H2) / NC3), 0, NAV - 1);
 export function navRect(x0, z0, x1, z1) { for (let j = nf(z0); j <= nf(z1); j++) for (let i = nf(x0); i <= nf(x1); i++) { const p = pages.get((j >> 6) * 4096 + (i >> 6)); if (p) p.c[(j & 63) * PG + (i & 63)] = -1; else i |= 63; } }

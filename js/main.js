@@ -20,6 +20,9 @@ import './arsenal.js';
 import './arsenalui.js';
 import './theater.js';
 import './theaterui.js';
+import './levels.js';
+import './gear.js';
+import './levelsui.js';
 import './advisor.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';
@@ -27,6 +30,7 @@ import { drawHud } from './hud.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
 import { initUI, updateUI, title, enter, toast, mem, autosave, snapshot } from './ui.js';
 
+let cutOn = false; const level = new T.Plane(new T.Vector3(0, -1, 0), 0);
 const cv = document.getElementById('view'), fail = m => { document.getElementById('load').textContent = m; };
 let probe = 0, stuck = 0; let R, scene, camera, rt, quad, qcam, qscene, plane, last = 0, acc = 0, ft = 16, tuned = 0, dyn = 1, odd = false;
 G.quality = mem.get('q') ?? (ios || touch ? 1 : 2); G.lite = touch || G.quality === 0; G.audio = null;
@@ -66,7 +70,8 @@ export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; let left = sdt, n = 0; while (left > 1e-5 && n++ < 16) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
   updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; drawUnits(sdt); drawBeams(); drawDefense(); drawUnder(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); for (const f of G.frames) f(sdt, rdt); R.toneMappingExposure = G.day?.glare ? 1.02 : 1.28; updateFx(sdt, rdt); updateUI(rdt); if (G.possess) drawHud(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
-  if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
+  if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length || cutOn ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
+  const cut = G.floorCut != null && !G.possess && !G.title; level.constant = G.floorCut ?? 0; if (cut !== cutOn) { cutOn = cut; R.localClippingEnabled = cut; for (const m of [...Object.values(MATS), ...(G.figMats || [])]) { m.clippingPlanes = cut ? [level] : null; m.userData.side ??= m.side; m.side = cut ? T.DoubleSide : m.userData.side; m.needsUpdate = true; } }
   R.shadowMap.needsUpdate = (odd = !odd) || !!G.possess;
   if (v === 'day') { R.setRenderTarget(null); R.render(scene, camera); } else { const u = quad.material.uniforms; u.m.value = v === 'nvg' ? 1 : 2; u.s.value = acc % 7; u.px.value.set(rt.width, rt.height); R.setRenderTarget(rt); R.render(scene, camera); R.setRenderTarget(null); const c = R.clippingPlanes; R.clippingPlanes = []; R.render(qscene, qcam); R.clippingPlanes = c; } G.tvDraw?.(R, scene, rdt);
 }

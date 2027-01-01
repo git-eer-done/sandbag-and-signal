@@ -22,6 +22,10 @@ const ARMS = {
   binos: () => [cyl(-.045, 1.47, -.26, .035, .03, .17, BK, 7, H), cyl(.045, 1.47, -.26, .035, .03, .17, BK, 7, H)],
   aid: () => [bx(.1, .78, -.36, .34, .22, .2, 0x6b2f27), bx(.1, .84, -.468, .05, .12, .01, WH), bx(.1, .875, -.468, .12, .05, .01, WH)],
   shell: () => [cyl(0, 1.1, -.36, .075, .075, .46, 0x8a7a3a, 8, 0, H), cyl(-.3, 1.1, -.36, .0, .075, .16, 0x4b4c36, 8, 0, H)],
+  reload: () => [bx(.1, 1.16, -.34, .05, .1, .5, BK, .55), bar(.1, 1.5, -.66, .014, .36, BK, H * .65), bx(.1, .98, -.04, .045, .13, .2, BK, .55), bx(-.14, .92, -.3, .04, .19, .07, BK, .3)],
+  rpgLoad: () => [cyl(.16, 1.12, -.28, .05, .05, 1.15, 0x4f5a3a, 8, H * .55), bx(.16, 1.0, -.2, .04, .16, .05, WOOD), cyl(-.14, 1.3, -.5, .1, .03, .34, 0x5d6b3d, 8, -H * .5)],
+  missing: () => [],
+  toss: () => [bx(.27, 1.3, .02, .11, .46, .12, C, 0, 0, -.12), bx(.3, 1.74, .02, .1, .1, .1, SK), ball(.3, 1.88, .02, .05, 0x2d3426), bx(-.05, .95, -.3, .05, .1, .5, BK, .9)],
   hammer: () => [bar(.2, 1.02, -.42, .016, .46, WOOD, H * .7), bx(.2, .87, -.66, .06, .07, .18, STEEL)],
   shovel: () => [bar(.12, .86, -.46, .016, 1.05, WOOD, H * .55), bx(.12, .42, -.85, .2, .03, .26, STEEL, -.5)],
   torch: () => [bar(.12, 1.0, -.48, .02, .44, STEEL, H * .75), bx(.12, .9, -.68, .05, .05, .08, 0xffd27a)],
@@ -45,20 +49,27 @@ const R = {
   rifle: ['rifle', 'pack', 'helmet'], rifle1: ['rifle', 'light', 'goggles', 0x71704c], rifle2: ['rifle', 'ruck', 'cover', 0x626647], rpg: ['rpg', 'pack', 'helmet'], mg: ['mg', 'belts', 'helmet'], mgB: ['rifle', 'belts', 'cover'], atgm: ['tube', 'light', 'helmet'], atgmB: ['rifle', 'missile', 'helmet'], eng: ['rifle', 'tools', 'hard', 0x7a6f48, 0x6e5a35], engHammer: ['hammer', 'tools', 'hard', 0x7a6f48, 0x6e5a35], engDig: ['shovel', 'light', 'hard', 0x7a6f48, 0x6e5a35], engWeld: ['torch', 'tools', 'mask', 0x7a6f48, 0x6e5a35],
   medic: ['aid', 'medic', 'medic'], scout: ['sniper', 'ghillie', 'hood', 0x59642f, 0x59642f], spotter: ['binos', 'ghillie', 'hood', 0x59642f, 0x59642f], officer: ['rifle', 'case', 'cap'], radio: ['rifle', 'radio', 'helmet'], k9: ['lead', 'light', 'cap'], crew: ['shell', 'light', 'tanker'], mortar: ['shell', 'mortar', 'helmet'], diver: ['rifle', 'tank', 'hood', 0x22282b, 0x1b2022], drone: ['tablet', 'drone', 'visor'], aa: ['manpad', 'pack', 'helmet'], pilot: ['pistol', 'light', 'pilot', 0x77805c], civ: ['none', 'none', 'hair', 0x6a6f7a, 0x8a5a45], gi: ['long', 'pack', 'helmet', 0x7a7450, 0x6b6742], spent: ['pistol', 'light', 'helmet'],
 };
-export const ROLES = Object.keys(R);
+export const ROLES = Object.keys(R), ROLE_ARM = Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v[0]]));
+// The pose each weapon takes while it is being loaded, and the roles whose vest shows what is left.
+export const SWAP = { rifle: 'reload', long: 'reload', rpg: 'rpgLoad', tube: 'missing' }, KIT = new Set(['rifle', 'rifle1', 'rifle2', 'rpg', 'mgB', 'atgmB', 'eng', 'radio', 'gi', 'spent', 'officer', 'medic']);
+export function kitGeo(n, g, r, kneel) {
+  const o = []; for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .1; o.push(i < n ? bx(x, .93, -.18, .082, .19, .11, 0x9a8a5c) : bx(x, 1.04, -.145, .082, .07, .035, 0x6e6444)); if (i < n) o.push(bx(x, 1.11, -.18, .05, .05, .06, BK), bx(x, 1.05, -.238, .05, .03, .01, 0x5c5236)); }
+  for (let i = 0; i < g; i++) o.push(ball(i ? .17 : -.17, 1.24, -.16, .05, 0x2f3a22), bx(i ? .17 : -.17, 1.27, -.16, .02, .05, .03, STEEL)); for (let i = 0; i < r; i++) { const x = (i - 1) * .11; o.push(cyl(x, 1.25, .34, .03, .03, .6, 0x5d6b3d, 7), cyl(x, 1.62, .34, .02, .055, .24, 0x5d6b3d, 7)); }
+  if (kneel) for (const q of o) q.translate(0, -.42, 0); return merge(o.map(uvless));
+}
 const HEAD = {
   helmet: v => [ball(0, 1.59, .01, .17, v, 1, .85, 1.12)], goggles: v => [ball(0, 1.59, .01, .17, v, 1, .85, 1.12), bx(0, 1.58, -.18, .22, .07, .05, 0x22262a)], cover: v => [ball(0, 1.59, .01, .185, 0x6f6c49, 1, .84, 1.1), bx(.17, 1.52, 0, .05, .13, .12, BK), bx(0, 1.68, -.14, .06, .08, .07, BK)], hard: () => [ball(0, 1.59, .01, .175, 0xc9a43b, 1, .85, 1.1), cyl(0, 1.58, -.02, .22, .22, .02, 0xc9a43b, 12)], medic: v => [ball(0, 1.59, .01, .17, v, 1, .85, 1.12), bx(0, 1.6, -.19, .1, .1, .02, WH), bx(0, 1.63, -.2, .08, .03, .02, RD), bx(0, 1.605, -.2, .03, .08, .02, RD)],
   hood: v => [ball(0, 1.56, .02, .2, v, 1, 1, 1.05)], cap: () => [cyl(0, 1.66, .01, .15, .15, .1, 0x565a3a, 10), bx(0, 1.62, -.19, .2, .02, .13, 0x3c402a)], tanker: () => [ball(0, 1.57, .01, .165, 0x2b2d28, 1, .95, 1.05), bx(0, 1.57, 0, .38, .1, .08, 0x1a1c18)], mask: () => [ball(0, 1.59, .01, .17, 0xc9a43b, 1, .85, 1.1), bx(0, 1.38, -.15, .22, .27, .05, 0x15171a), bx(0, 1.5, -.18, .15, .06, .02, 0x3a6b3f)], visor: v => [ball(0, 1.59, .01, .165, v, 1, .85, 1.1), bx(0, 1.44, -.16, .24, .13, .12, 0x15171a), bx(0, 1.48, -.225, .16, .04, .01, 0x8fd0e6)], pilot: () => [ball(0, 1.57, 0, .185, 0xd8d8d0, 1, 1, 1.1), bx(0, 1.5, -.16, .2, .1, .07, 0x2a3540)], hair: () => [ball(0, 1.56, .03, .13, 0x3a2b20, 1, .9, 1.1)],
 };
 export function soldierGeo(role = 'rifle', kneel = false) {
-  const [arm, load, head, c = C, v = V] = R[role] || R.rifle, lo = [], up = [], drop = [], k = kneel ? .42 : 0, big = kneel && (arm === 'tube' || arm === 'mg'), bare = role === 'rifle1' ? SK : c;
+  const sw = role.at(-1), kind = '~^'.includes(sw) ? role.slice(0, -1) : role, def = R[kind] || R.rifle, arm = sw === '~' ? SWAP[def[0]] || def[0] : sw === '^' ? 'toss' : def[0]; role = kind; const [, load, head, c = C, v = V] = def, lo = [], up = [], drop = [], k = kneel ? .42 : 0, big = kneel && ['tube', 'mg', 'missing'].includes(arm), bare = role === 'rifle1' ? SK : c;
   if (kneel) lo.push(bx(-.1, 0, -.3, .14, .44, .16, c), bx(-.1, .36, -.14, .15, .16, .42, c), bx(-.1, 0, -.36, .15, .1, .29, 0x3a3226), bx(.1, .02, .22, .14, .14, .46, c), bx(.1, .05, .02, .15, .44, .17, c), bx(.1, .02, .46, .15, .22, .1, 0x3a3226));
   else lo.push(bx(-.1, 0, 0, .15, .82, .18, c), bx(.1, 0, 0, .15, .82, .18, c), bx(-.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(-.1, .36, -.1, .13, .12, .04, 0x33362a), bx(.1, .36, -.1, .13, .12, .04, 0x33362a));
-  up.push(bx(0, .8, 0, .4, .56, .26, v), bx(0, .78, 0, .42, .07, .28, 0x33362a)); if (role !== 'civ') for (const x of [-.13, 0, .13]) up.push(bx(x, .95, -.17, .1, .16, .08, 0x5c5a3e));
-  const high = ['rpg', 'tube', 'manpad', 'binos'].includes(arm) && !big; up.push(bx(.25, 0, 0, .11, .42, .12, c, high ? 2 : .9).translate(-.02, high ? 1.24 : 1.02, -.08), bx(-.25, 0, 0, .11, .42, .12, c, high ? 1.8 : 1.1).translate(.05, high ? 1.2 : 1.02, -.14), bx(.2, 1.06, high ? -.3 : -.32, .1, .1, .12, SK), bx(-.16, 1.06, -.4, .1, .1, .12, SK)); if (bare === SK) up.push(bx(.25, 0, 0, .115, .24, .125, SK, .9).translate(-.06, 1.0, -.2));
+  up.push(bx(0, .8, 0, .4, .56, .26, v), bx(0, .78, 0, .42, .07, .28, 0x33362a)); if (role !== 'civ' && !KIT.has(role)) for (const x of [-.13, 0, .13]) up.push(bx(x, .95, -.17, .1, .16, .08, 0x5c5a3e));
+  const high = ['rpg', 'tube', 'manpad', 'binos'].includes(arm) && !big; up.push(bx(.25, 0, 0, .11, .42, .12, c, high ? 2 : .9).translate(-.02, high ? 1.24 : 1.02, -.08), bx(-.25, 0, 0, .11, .42, .12, c, high ? 1.8 : 1.1).translate(.05, high ? 1.2 : 1.02, -.14), bx(.2, 1.06, high ? -.3 : -.32, .1, .1, .12, SK), bx(-.16, 1.06, -.4, .1, .1, .12, SK)); if (arm === 'toss') { up.splice(-2, 1); up.splice(-3, 1); } if (bare === SK && arm !== 'toss') up.push(bx(.25, 0, 0, .115, .24, .125, SK, .9).translate(-.06, 1.0, -.2));
   up.push(bx(0, 1.38, 0, .16, .2, .19, SK), ...HEAD[head](v), ...LOAD[load]());
-  if (big && arm === 'tube') { // a launcher on its tripod
-    drop.push(cyl(.1, .88, -.62, .09, .09, 1.35, 0x56603e, 10, H), cyl(.1, .88, -1.3, .12, .12, .1, BK, 10, H), cyl(.1, .88, .08, .13, .1, .12, BK, 10, H), bx(-.06, .74, -.5, .16, .26, .3, 0x2b2f2b), cyl(.1, .6, -.6, .05, .07, .4, BK, 8)); for (const a of [0, 2.1, 4.2]) drop.push(bx(0, 0, 0, .05, .82, .05, BK, .75, 0, 0).rotateY(a).translate(.1 + Math.sin(a) * -.55 * 0, .0, -.6));
+  if (big && arm !== 'mg') { // a launcher on its tripod, empty while the next missile is fetched
+    if (arm === 'tube') drop.push(cyl(.1, .88, -.62, .09, .09, 1.35, 0x56603e, 10, H), cyl(.1, .88, -1.3, .12, .12, .1, BK, 10, H), cyl(.1, .88, .08, .13, .1, .12, BK, 10, H)); drop.push(bx(-.06, .74, -.5, .16, .26, .3, 0x2b2f2b), cyl(.1, .6, -.6, .05, .07, .4, BK, 8)); for (const a of [0, 2.1, 4.2]) drop.push(bx(0, 0, 0, .05, .82, .05, BK, .75, 0, 0).rotateY(a).translate(.1 + Math.sin(a) * -.55 * 0, .0, -.6));
   } else if (big) drop.push(...ARMS.mg().map(g => g.translate(0, -.42, -.1)), bx(-.14, .1, -.42, .22, .22, .24, 0x55603c));
   else up.push(...ARMS[arm]());
   for (const g of up) g.translate(0, -k, 0); return merge([...lo, ...up, ...drop].map(uvless));

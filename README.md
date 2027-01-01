@@ -12,6 +12,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/nav.js` finds targets, locks and flies the autopilot; `js/hud.js` draws the cockpit display; `js/under.js` galleries and sappers; `js/graph.js` the script editor; `js/more.js` missions, leases, inspections and viaducts; `js/library.js` their screens and the community library.
 - `js/world.js` makes the ground at any size from 0.5 to 16 km; `js/maps.js` shapes the 25 newer maps, `js/mapset.js` their scenery and rules, `js/mapui.js` the New battle screen.
 - `js/arsenal.js` holds special weapon effects and cruise missile routes; `js/theater.js` runs several enemy bases and factions; `js/theaterui.js` their folders and placement.
+- `js/levels.js` finds ways across floors and stairs and builds the rail hub's station; `js/levelsui.js` shows one floor at a time; `js/gear.js` tracks magazines, grenades and dropped gear.
 - `js/time.js`, `js/intel.js`, `js/tags.js`, `js/clarity.js`, `js/manual.js`, `js/advisor.js` and `js/puzzles.js` hold pausing, scouting reports, badges, search, the field manual, Cpl. Patch and the lessons.
 - `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded.
 - The real-terrain tool in the Lab fetches public elevation tiles only when the player asks.
