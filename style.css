@@ -123,3 +123,8 @@ button.go small,.items button.go small{color:#3a1406}
 @media(max-width:620px){#patch{right:112px}.say{width:min(330px,calc(100vw - 180px))}}
 
 .maps{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:10px}.maps canvas{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:3px;background:#15160f}.maps button{padding:6px}.go1{margin:10px 0;position:sticky;top:-4px;z-index:2}.go1 button{flex:1}.go2{border-color:var(--canvas)}#sheet label.f select{width:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px}.dos{width:100%;margin:2px 0 6px;font-size:14px}.dos td{padding:3px 6px 3px 0;vertical-align:top}.dos td:first-child{color:var(--dim);white-space:nowrap}
+@media(min-width:1181px){body:has(#panel:not([hidden])) #pausebar{left:382px;transform:none;max-width:calc(100% - 520px)}}
+@media(min-width:621px){body:has(#place:not([hidden])) #patch{bottom:calc(74px + var(--sa-b))}}
+@media(max-width:620px){#pausebar>div:last-child{display:flex;flex-wrap:wrap;gap:6px}#pausebar button{flex:1 1 auto}}
+@media(min-width:900px) and (max-width:1180px) and (min-height:521px){body:has(#panel:not([hidden])) #pausebar{left:424px;transform:none;max-width:calc(100% - 590px);flex-wrap:wrap}}

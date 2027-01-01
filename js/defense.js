@@ -17,7 +17,7 @@ export function resetDefense() { traps = []; gear = []; listT = 0; W.gas = []; s
 
 // ---------- traps ----------
 function fan(p, x, z, dx, dz, R, side) { // a fan of steel balls, 60 degrees wide
-  fx.muzzle(x, height(x, z) + .5, z, dx, .1, dz, 3); G.audio?.boom(x, 1, z, 1.2); G.noise(x, z, 260, 1 - side, null);
+  fx.muzzle(x, height(x, z) + .5, z, dx, .1, dz, 3); G.audio?.boom(x, 1, z, 1.2); G.noise(x, z, 260, G.vs(side), null);
   for (let i = 0; i < 16; i++) part(x, height(x, z) + .5, z, { vx: dx * 45 + rnd(-14, 14), vy: rnd(0, 4), vz: dz * 45 + rnd(-14, 14), l: .3, s0: .1, s1: .05, c: 0xffd080, add: 1, a: 1.4 });
   for (const u of [...units]) { if (u.dead || !u.members || u.side === side || u.post) continue; for (const m of u.members) { if (m.st) continue; const ax = m.x - x, az = m.z - z, d = hyp(ax, az); if (d > R || (ax * dx + az * dz) / (d || 1) < .82) continue; if (Math.random() < .85 * (1 - d / R * .7) * (u.prone ? .5 : 1) && losClear(x, height(x, z) + .5, z, m.x, m.y + .8, m.z, p)) G.hitUnit(u, { m, w: { name: 'claymore', dmg: 1.6 }, dmg: 1.6, pen: 6, side }); } if (!u.dead) G.suppress(u, .5); }
 }

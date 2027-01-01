@@ -37,7 +37,7 @@ let list = [], sweepT = 0;
 export function updateSensors(dt) {
   if (cur >= list.length) { list = sensorsOf(); cur = 0; } const n = Math.max(1, Math.ceil(list.length * dt / .45));
   for (let q = 0; q < n && cur < list.length; q++, cur++) {
-    const s = list[cur]; if (s.t === 'acoustic') continue; const S = G.sides[s.side];
+    const s = list[cur]; if (s.t === 'acoustic') continue; const S = G.sides[s.side]; if (!S) continue;
     for (const u of G.units) {
       if (u.side === s.side || u.dead || u.ug) continue; const c = S.contacts.get(u.id); if (c && c.conf > .9 && G.time - c.t < .35) continue;
       const d = hyp(u.x - s.x, u.z - s.z), v = hyp(u.vx || 0, u.vz || 0);

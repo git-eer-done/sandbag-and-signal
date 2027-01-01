@@ -247,6 +247,8 @@ export const PIECE = {
   gen:      { cat: 'Utilities', name: 'Diesel generator', mat: 'steel', size: [2.4, 1.6, 1.2], parts: [[0, .2, 0, 2.4, 1.3, 1.2, OL], [0, 0, 0, 2.2, .2, 1, DK], [.8, 1.5, 0, .15, .5, .15, DK], [-.6, .6, .61, .8, .5, .02, DK]], solid: .15, role: 'gen', gen: 60, heat: .9, req: 6, noise: 1 },
   fuel:     { cat: 'Utilities', name: 'Fuel bladder', mat: 'fabric', size: [4, 1, 3], look: 'bladder', parts: [[0, 0, 0, 4, .9, 3]], role: 'fuel', fuel: 1500, boom: 14, req: 4 },
   water:    { cat: 'Utilities', name: 'Water tank', mat: 'steel', size: [2.2, 2.4, 2.2], look: 'tank', parts: [[0, 0, 0, 2.2, 2.4, 2.2]], solid: .1, role: 'water', req: 3, tip: 'Rested, watered troops tire more slowly' },
+  tent:     { cat: 'Buildings', name: 'Troop tent', mat: 'fabric', size: [5, 2.6, 4], parts: [[0, 0, 0, 5, 1.5, 4, 0x77754f], [0, 1.5, 0, 5, .6, 2.6, 0x77754f], [0, 2.1, 0, 5, .5, 1.1, 0x77754f]], solid: .06, role: 'rest', req: 1, tip: 'Quick shelter. Stops rain, not bullets' },
+  comm:     { cat: 'Utilities', name: 'Radio mast', mat: 'steel', size: [1.6, 13, 1.6], parts: [[0, 0, 0, 1.4, 1.1, 1.4, OL], [0, 1.1, 0, .22, 11.4, .22, 0x9a3a2e], [0, 9.6, 0, 1.2, .9, .5, 0xd8d6c8], [0, 7.4, .3, .9, .7, .3, 0xd8d6c8]], solid: .3, role: 'comm', power: 2, req: 8, tip: 'Links bases. Without it an enemy base fights alone' },
   cable:    { cat: 'Utilities', name: 'Power pole', mat: 'timber', size: [1.6, 6, .3], parts: [[0, -.8, 0, .24, 6.8, .24], [0, 5.3, 0, 1.6, .14, .14]], solid: .8, role: 'pole', tip: 'With the cable rule on, power only reaches 30 m from a pole or generator' },
   refinery: { cat: 'Utilities', name: 'Fuel refinery', mat: 'steel', size: [5, 6, 4], parts: [[0, 0, 0, 5, .3, 4, 0x9c988c], [-1.5, .3, 0, 1.6, 5.4, 1.6, 0x8a9688], [.6, .3, -1, 1, 3.4, 1, 0x8a9688], [1.8, .3, .8, 1.2, 2.2, 1.2, 0x7f8a7c], [0, 2.4, 0, 3.4, .15, .15, DK]], solid: .12, role: 'refine', power: 10, boom: 20, heat: .8, req: 14, tip: 'Makes 4 L of fuel a second' },
   latrine:  { cat: 'Utilities', name: 'Latrine block', mat: 'timber', size: [3, 2.4, 1.6], parts: [[0, 0, .7, 3, 2.2, .12], [-1.45, 0, 0, .12, 2.2, 1.5], [1.45, 0, 0, .12, 2.2, 1.5], [0, 0, 0, .1, 2.2, 1.4], [0, 2.2, 0, 3.2, .12, 1.8, D]], role: 'san', req: 1, tip: 'Without one, a big garrison gets sick and tires' },
@@ -469,7 +471,7 @@ export const STRIKES = {
   mlrs:   { name: 'Rocket ripple, 18 rockets', req: 36, delay: 9, exp: 'Best against a whole camp or a column at once. Avoid it within 60 m of your own troops.' },
   barrel: { name: 'Barrel bombs from a helicopter', req: 14, delay: 11, exp: 'Best against wire, timber and troops in the open. Avoid it while the enemy has working air defenses.' },
   empw:   { name: 'EMP warhead', req: 34, delay: 8, exp: 'Best for switching off a whole base for 45 seconds just before an assault. Avoid it against shielded sites.' },
-  rods:   { name: 'Orbital rods', req: 0, delay: 12, free: 1, exp: 'Best against anything buried, in the Creative sandbox only. Avoid standing within 80 m.' },
+  rods:   { name: 'Orbital rods', req: 0, delay: 12, free: 1, exp: 'Best against anything buried, in the Creative sandbox only. Avoid calling it within 80 m of your own base.' },
 };
 
 export const BIOME = {

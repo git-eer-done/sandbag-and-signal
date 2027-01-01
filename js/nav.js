@@ -18,7 +18,7 @@ const fits = (o, k, w) => { const a = isAir(o); return k === 'aam' ? a : a ? k =
 const seen = (o, s) => s !== 0 || G.opts.reveal || G.opts.free || (o.isPiece ? !!o.k0 : sighting(o));
 // Everything worth hitting that this side knows about, best first.
 export function scan(u) {
-  const w = u.w[u.wi], k = cls(u, w), f = u.side === 1 ? 0 : 1, l = [], near_ = k === 'gun' || k === 'msl' || k === 'aam';
+  const w = u.w[u.wi], k = cls(u, w), f = u.side > 0 ? 0 : 1, l = [], near_ = k === 'gun' || k === 'msl' || k === 'aam';
   const soft = k === 'gun' && w.d.pen < 150 && !(w.d.he > .5), add = (o, v) => { if (soft && o.isPiece) v *= .35; if (!fits(o, k, w) || !seen(o, u.side)) return; const d = hyp(o.x - u.x, o.z - u.z), a = Math.abs(angDiff(G.stickLook?.y ?? u.yaw, Math.atan2(-(o.x - u.x), -(o.z - u.z)))); l.push({ o, d, s: near_ ? v * .5 - d * .25 - a * 18 : v - d / 14 }); };
   for (const p of pieces.values()) if (p.side === f && p.built > .3) { const r = p.def.role, v = p.def.wpn ? (p.def.sam ? 82 : 62) : p.def.sensor?.t === 'radar' ? 66 : VAL[r] ?? (p.def.sensor ? 40 : p.def.bldg ? 28 : 0); if (v > 0) add(p, v); }
   for (const q of units) if (q.side === f && !q.dead && q.kind !== 'emp' && !q.t.civ && (q.alive || q.members?.some(m => m.st < 2))) add(q, q.kind === 'veh' ? 54 : q.kind === 'air' ? 50 : 22);
@@ -29,10 +29,10 @@ const clearTo = (u, o) => { const [x, y, z] = posOf(o), h = u.kind === 'emp' ? u
 const say = (t, s = 2.4) => { nav.note = t; nav.noteT = s; };
 export function setTarget(o, quiet) { if (nav.t !== o) { nav.lock = 0; nav.out = 0; nav.route = null; nav.armed = 0; nav.hid = 0; } nav.mine = !quiet; nav.t = o || null; if (o && G.possess) load(G.possess); if (o && !quiet) { G.audio?.click(900); say('Target: ' + nameOf(o)); } }
 export function cycle(n = 1) { const u = G.possess; if (!u) return; const l = scan(u); if (!l.length) { setTarget(null); return say(anyFoe(u) ? 'Nothing this weapon can hit has been found yet' : 'There is no enemy on this map', 4); } const i = l.indexOf(nav.t); setTarget(l[(i + n + l.length) % l.length]); }
-export const anyFoe = u => { const f = u.side === 1 ? 0 : 1; for (const p of pieces.values()) if (p.side === f) return true; return units.some(q => q.side === f && !q.dead); };
+export const anyFoe = u => { const f = u.side > 0 ? 0 : 1; for (const p of pieces.values()) if (p.side === f) return true; return units.some(q => q.side === f && !q.dead); };
 const hot = (u, o) => { const c = G.camera.position, [x, y, z] = posOf(o), L = G.stickLook, l = hyp(x - c.x, y - c.y, z - c.z) || 1, cp = Math.cos(L.p); return Math.acos(clamp(((x - c.x) * -Math.sin(L.y) * cp + (y - c.y) * Math.sin(L.p) + (z - c.z) * -Math.cos(L.y) * cp) / l, -1, 1)); };
 // Lock whatever is nearest the crosshair, or the ground there.
-export function lockAim(a) { const u = G.possess; if (!u) return; if (a?.unit?.side === (u.side === 1 ? 0 : 1)) return setTarget(a.unit); if (a?.piece?.side === (u.side === 1 ? 0 : 1)) return setTarget(a.piece); let b = null, bs = .22; for (const o of scan(u)) { const q = hot(u, o); if (q < bs) { bs = q; b = o; } } if (b) return setTarget(b); if (a && a.t < 495 && cls(u) !== 'aam') return setTarget({ pt: 1, n: 'Marked ground', x: a.x, y: a.y, z: a.z }); say('Nothing there to lock'); }
+export function lockAim(a) { const u = G.possess; if (!u) return; if (a?.unit?.side === (u.side > 0 ? 0 : 1)) return setTarget(a.unit); if (a?.piece?.side === (u.side > 0 ? 0 : 1)) return setTarget(a.piece); let b = null, bs = .22; for (const o of scan(u)) { const q = hot(u, o); if (q < bs) { bs = q; b = o; } } if (b) return setTarget(b); if (a && a.t < 495 && cls(u) !== 'aam') return setTarget({ pt: 1, n: 'Marked ground', x: a.x, y: a.y, z: a.z }); say('Nothing there to lock'); }
 export function waypoint(x, z) { nav.wp = { pt: 1, n: 'Waypoint', x, z, y: height(clamp(x, -(H2 - 2), H2 - 2), clamp(z, -(H2 - 2), H2 - 2)) }; nav.route = null; say('Waypoint set. Autopilot will go there', 3); }
 export function reset(u) { Object.assign(nav, { t: null, wp: null, lock: 0, auto: 0, track: 0, armed: 0, sol: null, route: null, out: 0, tv: null, los: 1, losT: 0, scanT: 0, was: null }); if (!u) return; const s = G.navWant; G.navWant = null; const l = scan(u); setTarget(okT(s) && l.includes(s) ? s : l[0] || null, 1); }
 
@@ -68,7 +68,7 @@ export function support() { const u = G.possess, o = nav.t; if (!u || !okT(o)) r
 
 // ---------- tracking and autopilot ----------
 G.locked = () => okT(nav.t) && !!nav.sol?.ok;
-export const goal = u => nav.auto === 'home' ? { pt: 1, n: 'Home', ...(({ x, z }) => ({ x: x + 14, z: z + 26, y: height(x, z) }))(G.base(u.side)) } : nav.wp || nav.t || { pt: 1, n: 'Enemy side', x: BASE[u.side === 1 ? 0 : 1].x, z: BASE[u.side === 1 ? 0 : 1].z, y: 7 };
+export const goal = u => nav.auto === 'home' ? { pt: 1, n: 'Home', ...(({ x, z }) => ({ x: x + 14, z: z + 26, y: height(x, z) }))(G.base(u.side)) } : nav.wp || nav.t || { pt: 1, n: 'Enemy side', x: BASE[u.side > 0 ? 0 : 1].x, z: BASE[u.side > 0 ? 0 : 1].z, y: 7 };
 export function setAuto(v) { const u = G.possess; if (!u || u.kind === 'emp') return say('This gun cannot move'); nav.auto = nav.auto === v ? 0 : v; nav.route = null; nav.out = 0; if (u.t.fixed) { if (v === 'home' && nav.auto) { u.leg = 0; u.order = { k: 'rtb' }; } else if (u.order.k === 'rtb') u.order = { k: 'hold' }; } say(!nav.auto ? 'You have control' : v === 'home' ? (u.t.fixed ? 'Autopilot: landing to rearm' : 'Autopilot: going home') : `Autopilot: ${u.kind === 'veh' ? 'driving' : u.kind === 'inf' ? 'walking' : 'flying'} to ${nameOf(goal(u)).toLowerCase()}`, 3); }
 export function look(u, dt, L) { // keep the crosshair on the target
   if (!nav.track || !okT(nav.t) || u.t.fixed) return; const c = G.camera.position, [x, y, z] = posOf(nav.t), d = hyp(x - c.x, z - c.z), k = Math.min(1, dt * 9); L.y += angDiff(L.y, Math.atan2(-(x - c.x), -(z - c.z))) * k; if (d > 2) L.p = clamp(lerp(L.p, Math.atan2(y - c.y, d), k), -1.5, 1.2);

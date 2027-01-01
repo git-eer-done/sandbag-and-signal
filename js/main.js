@@ -18,6 +18,8 @@ import './clarity.js';
 import './mapui.js';
 import './arsenal.js';
 import './arsenalui.js';
+import './theater.js';
+import './theaterui.js';
 import './advisor.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';
