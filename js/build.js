@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, rnd, hyp, Heap, TAU, mulberry } from './util.js';
 import { PIECE, MAT, defOf } from './data.js';
-import { W, height, sculpt, line, restore, navRect, depthAt, S, H2, clearTrees, L } from './world.js';
+import { W, height, sculpt, line, restore, navRect, depthAt, S, H2, C, clearTrees, L } from './world.js';
 import { pieceGeo, gunHead, MATS } from './models.js';
 import { fx, part, addFire } from './fx.js';
 
@@ -11,7 +11,7 @@ export const pieces = new Map(); G.pieces = pieces;
 export const B = { stressOn: false, dirty: false, falls: [], undo: [], redo: [], stats: { collapsed: 0 }, stackSaves: {} };
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _p = new T.Vector3(), _s = new T.Vector3(1, 1, 1), _c = new T.Color(), _Y = new T.Vector3(0, 1, 0);
 
-const gk = (i, j) => i * 4096 + j, gi = v => Math.floor((v + 2000) / CELL);
+const gk = (i, j) => i * 8192 + j, gi = v => Math.floor((v + 12000) / CELL);
 function eachCell(p, fn) { const e = p.ext; for (let i = gi(p.x - e[0]); i <= gi(p.x + e[0]); i++) for (let j = gi(p.z - e[1]); j <= gi(p.z + e[1]); j++) fn(gk(i, j)); }
 export const local = (p, x, z) => { const a = x - p.x, b = z - p.z; return [a * p.c - b * p.s, a * p.s + b * p.c]; };
 export const toWorld = (p, x, z) => [p.x + x * p.c + z * p.s, p.z - x * p.s + z * p.c];
@@ -48,7 +48,7 @@ export function groundY(def, x, z, r) {
   let y = lo + (hi - lo) * .3; if (def.role === 'bridge' && W.hasWater) y = Math.max(y, W.water + .25); if (def.lift) y = hi + def.lift; if (def.via) { y = height(x, z) + 14 - 61.2; let bd = 27; for (const p of pieces.values()) if (p.def.via && hyp(p.x - x, p.z - z) < bd) { bd = hyp(p.x - x, p.z - z); y = p.y; } } return y;
 }
 export function place(o) {
-  const def = defOf(o.t); if (!def || Math.abs(o.x) > (def.far ? 560 : H2 - 3) || Math.abs(o.z) > (def.far ? 560 : H2 - 3)) return null;
+  const def = defOf(o.t); if (!def || Math.abs(o.x) > (def.far ? H2 + 320 : H2 - 3) || Math.abs(o.z) > (def.far ? H2 + 320 : H2 - 3)) return null;
   const r = o.r || 0, p = { id: nid++, t: o.t, def, x: o.x, z: o.z, r, c: Math.cos(r), s: Math.sin(r), side: o.side || 0, mat: o.mat || def.mat, integ: o.integ ?? 1, built: o.built ?? 1, stress: 0, load: 0, on: true, isPiece: true };
   if (def.level && !o.loaded) { o.y ??= levelY(def, [o]); levelRect(o.x, o.z, r, def.size[0], def.size[2], o.y, o.rec); }
   if (o.y === undefined || o.y === null) { p.y = groundY(def, p.x, p.z, r); if (def.bury && !o.loaded) { p.y -= def.bury; dig(p, o.rec); } } else p.y = o.y;
@@ -62,10 +62,10 @@ export function place(o) {
   navAround(p); B.dirty = true; if (def.role === 'gun') G.crewPiece?.(p); return p;
 }
 function dig(p, rec) {
-  const [w, , d] = p.def.size, r = hyp(w, d) / 2 + 5, N = S / 1.5 + 1, base = p.y;
-  for (let a = -Math.ceil(r); a <= r; a++) for (let b = -Math.ceil(r); b <= r; b++) {
-    const i = Math.round((p.x + a * 1.5 + H2) / 1.5), j = Math.round((p.z + b * 1.5 + H2) / 1.5); if (i < 0 || j < 0 || i >= N || j >= N) continue;
-    const [lx, lz] = local(p, i * 1.5 - H2, j * 1.5 - H2), k = j * N + i; let t = null; const inX = Math.abs(lx) < w / 2 + .8, inZ = Math.abs(lz) < d / 2 + .8;
+  const [w, , d] = p.def.size, r = hyp(w, d) / 2 + 5, N = S / C + 1, base = p.y;
+  for (let a = -Math.ceil(r / C * 1.5); a <= r / C * 1.5; a++) for (let b = -Math.ceil(r / C * 1.5); b <= r / C * 1.5; b++) {
+    const i = Math.round((p.x + a * C + H2) / C), j = Math.round((p.z + b * C + H2) / C); if (i < 0 || j < 0 || i >= N || j >= N) continue;
+    const [lx, lz] = local(p, i * C - H2, j * C - H2), k = j * N + i; let t = null; const inX = Math.abs(lx) < w / 2 + .8, inZ = Math.abs(lz) < d / 2 + .8;
     if (inX && inZ) t = base - .05; else if (Math.abs(lx) < 1.7 && lz > 0 && lz < d / 2 + 5.5) t = base + p.def.bury * clamp((lz - d / 2 - 1) / 4.5);
     if (t !== null && W.h[k] > t) { if (rec && !rec.has(k)) rec.set(k, W.h[k]); W.h[k] = t; W.road[k] = Math.max(W.road[k], .6); }
   }
@@ -74,7 +74,7 @@ function dig(p, rec) {
 // Mean ground height under one or more level pieces, kept clear of the water.
 export function levelY(def, list) { let s = 0, n = 0; for (const q of list) for (const a of [-.4, 0, .4]) for (const b of [-.4, 0, .4]) { const c = Math.cos(q.r || 0), e = Math.sin(q.r || 0), x = a * def.size[0], z = b * def.size[2]; s += height(q.x + x * c + z * e, q.z - x * e + z * c); n++; } return Math.max(s / n, W.hasWater ? W.water + .8 : -99); }
 export function levelRect(x, z, r, w, d, y, rec, edge = 9) {
-  const c = Math.cos(r), s = Math.sin(r), R = hyp(w, d) / 2 + edge, N = S / 1.5 + 1; for (let a = -Math.ceil(R / 1.5); a <= R / 1.5; a++) for (let b = -Math.ceil(R / 1.5); b <= R / 1.5; b++) { const i = Math.round((x + a * 1.5 + H2) / 1.5), j = Math.round((z + b * 1.5 + H2) / 1.5); if (i < 0 || j < 0 || i >= N || j >= N) continue; const X = i * 1.5 - H2 - x, Z = j * 1.5 - H2 - z, lx = Math.abs(X * c - Z * s) - w / 2 - 1, lz = Math.abs(X * s + Z * c) - d / 2 - 1, e = Math.max(lx, lz), k = j * N + i; if (e > edge) continue; if (rec && !rec.has(k)) rec.set(k, W.h[k]); const f = e <= 0 ? 1 : (1 - e / edge) ** 1.5; W.h[k] += (y - .06 - W.h[k]) * f; }
+  const c = Math.cos(r), s = Math.sin(r), R = hyp(w, d) / 2 + edge, N = S / C + 1; for (let a = -Math.ceil(R / C); a <= R / C; a++) for (let b = -Math.ceil(R / C); b <= R / C; b++) { const i = Math.round((x + a * C + H2) / C), j = Math.round((z + b * C + H2) / C); if (i < 0 || j < 0 || i >= N || j >= N) continue; const X = i * C - H2 - x, Z = j * C - H2 - z, lx = Math.abs(X * c - Z * s) - w / 2 - 1, lz = Math.abs(X * s + Z * c) - d / 2 - 1, e = Math.max(lx, lz), k = j * N + i; if (e > edge) continue; if (rec && !rec.has(k)) rec.set(k, W.h[k]); const f = e <= 0 ? 1 : (1 - e / edge) ** 1.5; W.h[k] += (y - .06 - W.h[k]) * f; }
   for (const q of W.chunks) if (x + R > q.x0 - 2 && x - R < q.x1 + 2 && z + R > q.z0 - 2 && z - R < q.z1 + 2) W.dirty.add(q); navRect(x - R, z - R, x + R, z + R); G.onTerrain?.(x, z, R);
 }
 const longWall = p => p.def.size[0] >= 2.2 * p.def.size[2] && ['Structure', 'Walls', 'Earthworks', 'Obstacles'].includes(p.def.cat) && p.def.size[0] > 1.9 && !p.def.role;
@@ -112,8 +112,8 @@ function hitPiece(p, ox, oy, oz, dx, dy, dz, max) {
 }
 export function rayPieces(ox, oy, oz, dx, dy, dz, max, skip) {
   const st = ++ray; let best = null; let i = gi(ox), j = gi(oz); const si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1;
-  const nx = v => (v * CELL - 2000), tdx = dx ? Math.abs(CELL / dx) : 1e9, tdz = dz ? Math.abs(CELL / dz) : 1e9; let tx = dx ? (nx(i + (dx > 0 ? 1 : 0)) - ox) / dx : 1e9, tz = dz ? (nx(j + (dz > 0 ? 1 : 0)) - oz) / dz : 1e9, t = 0;
-  for (let g = 0; g < 400; g++) {
+  const nx = v => (v * CELL - 12000), tdx = dx ? Math.abs(CELL / dx) : 1e9, tdz = dz ? Math.abs(CELL / dz) : 1e9; let tx = dx ? (nx(i + (dx > 0 ? 1 : 0)) - ox) / dx : 1e9, tz = dz ? (nx(j + (dz > 0 ? 1 : 0)) - oz) / dz : 1e9, t = 0;
+  for (let g = 0; g < 2600; g++) {
     const l = grid.get(gk(i, j)); if (l) for (const p of l) { if (p.st === st) continue; p.st = st; if (skip && skip(p)) continue; const h = hitPiece(p, ox, oy, oz, dx, dy, dz, best ? best.t : max); if (h && h.t <= max && (!best || h.t < best.t)) best = h; }
     if (best && best.t < Math.min(tx, tz)) return best; if (tx < tz) { t = tx; tx += tdx; i += si; } else { t = tz; tz += tdz; j += sj; } if (t > max) return best;
   } return best;

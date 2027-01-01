@@ -1,7 +1,7 @@
 // Jets, bombers, the Reaper, the Chinook, airfields and EMP bursts.
 import { G, clamp, lerp, rnd, hyp, angDiff, turnTo, TAU } from './util.js';
 import { UNIT, AMMO } from './data.js';
-import { W, height, wx, clearTrees } from './world.js';
+import { W, height, wx, clearTrees, H2, S } from './world.js';
 import { pieces, near } from './build.js';
 import { units, order, kill, spawn, fireAt, layout } from './units.js';
 import { shoot, losClear } from './ballistics.js';
@@ -36,7 +36,7 @@ export function rearm(u) { const k = G.sides[u.side].stock; for (const a in u.t.
 
 // ---------- fixed-wing flight ----------
 G.flyFixed = (u, dt) => {
-  const o = u.order, t = u.t, f = field(u.side), base = G.base(u.side), alt = Math.max(height(clamp(u.x, -238, 238), clamp(u.z, -238, 238)), 0) + t.alt; if (!u.st) readyJet(u);
+  const o = u.order, t = u.t, f = field(u.side), base = G.base(u.side), alt = Math.max(height(clamp(u.x, -(H2 - 2), H2 - 2), clamp(u.z, -(H2 - 2), H2 - 2)), 0) + t.alt; if (!u.st) readyJet(u);
   if (u.st === 'air' && Math.random() < dt * 9 && t.speed > 60) for (const s of t.dim[0] > 20 ? [-9, 9] : [0]) { const c = Math.cos(u.yaw), q = Math.sin(u.yaw); part(u.x + s * c + q * 9, u.y, u.z - s * q + c * 9, { l: 2.6, s0: .7, s1: 1.9, c: 0xe8e8e8, a: .2 * (1 + wx.cloud) }); }
   if (u.st === 'park') { u.vx = u.vz = 0; u.bank = u.pa = 0; u.spd = 0; if (f) u.y = Math.max(f.y, height(u.x, u.z)) + GEAR; if (u.wait > 0) { u.wait -= dt * (f?.fast || .5); if (u.wait <= 0) { rearm(u); if (u.side === 0) G.say(0, `${u.call}: armed and ready`, 'good', u); } return; } if (f && ['move', 'attack', 'patrol'].includes(o.k) && !units.some(q => q !== u && q.side === u.side && ['taxi', 'roll', 'final', 'land'].includes(q.st) && !q.dead)) u.st = 'taxi'; return; }
   if (u.st === 'away') { if ((u.wait -= dt) < 0) { rearm(u); u.st = 'air'; const d = u.side ? -1 : 1; u.x = rnd(-60, 60); u.z = d * 420; u.yaw = u.side ? Math.PI : 0; u.spd = t.speed; if (o.k === 'rtb') u.order = { k: 'move', x: base.x, z: base.z }; } return; }
@@ -73,18 +73,18 @@ G.fightFixed = (u, dt) => {
 G.driveFixed = (u, dt, L, kx, ky, up, zoom) => {
   // On the ground the plane taxis and rolls by itself; throttle up starts the take-off run.
   if (u.st !== 'air' || nav.auto === 'home') { L.y += angDiff(L.y, u.yaw) * Math.min(1, dt * 2); L.p = lerp(L.p, -.05, dt * 2); if (nav.auto === 'home' && u.order.k !== 'rtb') nav.auto = 0; if (u.st === 'park' && !(u.wait > 0) && (ky > .3 || up > 0 || nav.auto)) { const f = field(u.side); if (f) { u.x = f.x - f.ax * (f.L / 2 - 10); u.z = f.z - f.az * (f.L / 2 - 10); u.yaw = Math.atan2(-f.ax, -f.az); u.y = f.y + GEAR; u.st = 'roll'; u.spd = 4; L.y = u.yaw; G.audio?.boom(u.x, u.y, u.z, 2, 'jet'); } else { u.st = 'air'; u.spd = u.t.speed * .7; u.y += 14; } } return; }
-  u.thr = clamp((u.thr ?? .8) + ky * dt * .5, .45, 1.25); u.spd = lerp(u.spd, u.t.speed * u.thr, dt); const T = u.t.turn * PT; L.y -= kx * dt * T; L.p = clamp(L.p + up * dt * .7, -1.1, 1.1); nav.edge = Math.max(Math.abs(u.x), Math.abs(u.z)) > 430 && (u.x * -Math.sin(u.yaw) + u.z * -Math.cos(u.yaw)) > 0; if (nav.edge) L.y = turnTo(L.y, Math.atan2(u.x, u.z), dt * T * 1.3); const da = angDiff(u.yaw, L.y); u.yaw += clamp(da * Math.min(1, dt * 5), -T * dt, T * dt); u.bank = lerp(u.bank || 0, clamp(da * 2.2, -1.15, 1.15), Math.min(1, dt * 5)); u.vy = lerp(u.vy || 0, Math.sin(clamp(L.p, -.9, .8)) * u.spd, Math.min(1, dt * 3.4)); go(u, dt); u.y = Math.min(u.y, 320); const h = height(clamp(u.x, -239, 239), clamp(u.z, -239, 239)); if (u.y < h + 2) kill(u, 'flew into the ground');
+  u.thr = clamp((u.thr ?? .8) + ky * dt * .5, .45, 1.25); u.spd = lerp(u.spd, u.t.speed * u.thr, dt); const T = u.t.turn * PT; L.y -= kx * dt * T; L.p = clamp(L.p + up * dt * .7, -1.1, 1.1); nav.edge = Math.max(Math.abs(u.x), Math.abs(u.z)) > 430 && (u.x * -Math.sin(u.yaw) + u.z * -Math.cos(u.yaw)) > 0; if (nav.edge) L.y = turnTo(L.y, Math.atan2(u.x, u.z), dt * T * 1.3); const da = angDiff(u.yaw, L.y); u.yaw += clamp(da * Math.min(1, dt * 5), -T * dt, T * dt); u.bank = lerp(u.bank || 0, clamp(da * 2.2, -1.15, 1.15), Math.min(1, dt * 5)); u.vy = lerp(u.vy || 0, Math.sin(clamp(L.p, -.9, .8)) * u.spd, Math.min(1, dt * 3.4)); go(u, dt); u.y = Math.min(u.y, 320); const h = height(clamp(u.x, -(H2 - 1), H2 - 1), clamp(u.z, -(H2 - 1), H2 - 1)); if (u.y < h + 2) kill(u, 'flew into the ground');
 };
 
 // ---------- Chinook ----------
 const mates = u => (u.hold_ ||= []);
 export function loadLift(u) {
-  if (u.y - height(u.x, u.z) > 7) return G.toast?.('Land or hover low first: order it to move, and it sets down there'); let room = u.t.lift - mates(u).reduce((a, q) => a + (q.members ? q.alive : 0), 0), n = 0;
+  if (u.y - height(u.x, u.z) > 7) return G.toast?.('Land or hover low first: order it to move, and it sets down there'); let room = Math.round(u.t.lift * (W.b.thin ? .5 : 1)) - mates(u).reduce((a, q) => a + (q.members ? q.alive : 0), 0), n = 0;
   for (const q of [...units]) if (q !== u && q.side === u.side && !q.dead && q.kind === 'inf' && !q.post && q.alive && q.alive <= room && hyp(q.x - u.x, q.z - u.z) < 38) { room -= q.alive; n++; stow(u, q); }
   if (!mates(u).some(q => q.kind === 'veh')) { const v = units.find(q => q.side === u.side && !q.dead && q.kind === 'veh' && q.t.mass <= 14 && !q.t.boat && hyp(q.x - u.x, q.z - u.z) < 30); if (v) { stow(u, v); n++; } } G.toast?.(n ? `${n} loaded. ${room} seats left` : 'No troops or light vehicles within 38 m');
 }
 const stow = (u, q) => { mates(u).push(q); units.splice(units.indexOf(q), 1); G.selection?.delete(q); if (q.m) q.m.visible = q.kind === 'veh'; };
-export function unloadLift(u) { const h = u.y - height(u.x, u.z), l = mates(u); if (!l.length) return; if (h > 24) return G.toast?.('Too high: fly lower than 24 m to drop troops by rope'); l.forEach((q, i) => { const a = i / l.length * TAU, r = 9 + (q.kind === 'veh' ? 5 : 0); q.x = clamp(u.x + Math.sin(a) * r, -236, 236); q.z = clamp(u.z + Math.cos(a) * r, -236, 236); q.y = height(q.x, q.z); q.order = { k: 'hold' }; q.path = null; if (q.members) { for (const m of q.members) if (m.st !== 2) { m.x = q.x; m.z = q.z; m.y = q.y; } layout(q, 99); } if (q.m) q.m.visible = true; units.push(q); if (h > 7 && q.members) q.wait = 3; }); u.hold_ = []; G.say(u.side, `${u.call}: ${l.length} units ${h > 7 ? 'down the ropes' : 'unloaded'}`, 'good', u); }
+export function unloadLift(u) { const h = u.y - height(u.x, u.z), l = mates(u); if (!l.length) return; if (h > 24) return G.toast?.('Too high: fly lower than 24 m to drop troops by rope'); l.forEach((q, i) => { const a = i / l.length * TAU, r = 9 + (q.kind === 'veh' ? 5 : 0); q.x = clamp(u.x + Math.sin(a) * r, -(H2 - 4), H2 - 4); q.z = clamp(u.z + Math.cos(a) * r, -(H2 - 4), H2 - 4); q.y = height(q.x, q.z); q.order = { k: 'hold' }; q.path = null; if (q.members) { for (const m of q.members) if (m.st !== 2) { m.x = q.x; m.z = q.z; m.y = q.y; } layout(q, 99); } if (q.m) q.m.visible = true; units.push(q); if (h > 7 && q.members) q.wait = 3; }); u.hold_ = []; G.say(u.side, `${u.call}: ${l.length} units ${h > 7 ? 'down the ropes' : 'unloaded'}`, 'good', u); }
 export function pickWounded(u) { let n = 0; for (const q of units) if (q.side === u.side && !q.dead && q.members && hyp(q.x - u.x, q.z - u.z) < 45) for (const m of q.members) if (m.st === 1 && (u.wia ||= []).length < 24) { m.st = 3; u.wia.push([q, m]); n++; } G.toast?.(n ? `${n} wounded aboard. Land near an aid station` : 'No wounded within 45 m'); }
 export function liftTick(dt) {
   for (const u of units) { if (u.dead || !u.t.lift) continue; const v = mates(u).find(q => q.kind === 'veh'); if (v?.m) { v.m.position.set(u.x, u.y - 9, u.z); v.m.rotation.set(0, u.yaw, 0); if (u.y - height(u.x, u.z) < 10) v.m.position.y = height(u.x, u.z); }
@@ -95,7 +95,7 @@ export function liftTick(dt) {
 // ---------- shot down, rescue, EMP ----------
 G.downed = u => {
   for (const q of u.hold_ || []) { q.dead = true; G.sides[u.side].lost++; if (q.m) G.scene?.remove(q.m); } for (const [q, m] of u.wia || []) { m.st = 2; void q; }
-  if (!u.t.pilot || Math.random() < .25) return; const x = clamp(u.x + rnd(-15, 15), -225, 225), z = clamp(u.z + rnd(-15, 15), -225, 225), p = spawn('pilot', x, z, u.side, { call: 'Pilot of ' + u.call }); p.roe = 'return'; p.sar = G.time; G.say(0, u.side ? 'Enemy pilot ejected. Capture them for intelligence' : `${u.call} is down but the pilot ejected. Send troops or a helicopter within 12 m`, u.side ? 'intel' : 'warn', p);
+  if (!u.t.pilot || Math.random() < .25) return; const x = clamp(u.x + rnd(-15, 15), -(H2 - 15), H2 - 15), z = clamp(u.z + rnd(-15, 15), -(H2 - 15), H2 - 15), p = spawn('pilot', x, z, u.side, { call: 'Pilot of ' + u.call }); p.roe = 'return'; p.sar = G.time; G.say(0, u.side ? 'Enemy pilot ejected. Capture them for intelligence' : `${u.call} is down but the pilot ejected. Send troops or a helicopter within 12 m`, u.side ? 'intel' : 'warn', p);
 };
 export function rescueTick() { for (const p of units) { if (p.type !== 'pilot' || p.dead) continue; const r = units.find(q => q !== p && !q.dead && q.type !== 'pilot' && q.alive > 0 && !q.t.fixed && !q.t.drone && q.kind !== 'emp' && hyp(q.x - p.x, q.z - p.z) < 12); if (!r) continue; p.dead = true; if (r.side === p.side) { G.sides[p.side].stock.req = (G.sides[p.side].stock.req || 0) + 12; G.say(p.side, `Pilot rescued by ${r.call}: 12 requisition returned`, 'good', r); } else { G.sides[r.side].pow++; G.say(0, r.side ? 'Our pilot was captured' : 'Enemy pilot captured', r.side ? 'loss' : 'good', p); if (!r.side) G.intel?.(); } } }
 G.empAt = (x, z, r, side) => {

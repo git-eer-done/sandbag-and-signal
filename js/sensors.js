@@ -23,14 +23,14 @@ export function sighting(u) { return u.ug && u.side ? !!G.ugView && (G.opts.reve
 function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
   const day = daylight(), lit = Math.max(G.lit(u.x, u.z), G.irl?.(u.x, u.z, side) ? .7 : 0), light = clamp(day + lit + (s.nv ? .35 : 0) + (u.nv && day < .3 && (s.nv || s.th) ? .5 : 0) + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
-  let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
-  const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (G.day?.on ? .9 : 1) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
-  const ir = th ? r * (G.day?.on ? .8 : 1) * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
+  const B = W.b; if (B.sight) r *= B.sight; let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
+  const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (G.day?.on ? .9 : 1) * (u.flashT > 0 ? 1.7 : 1) * (B.canopy && s.air && u.kind !== 'air' && treesNear(u.x, u.z)?.some(t => t.up && t.s) ? .2 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
+  const ir = th ? r * (G.day?.on ? .8 : 1) * (B.mirage && day > .5 ? .6 : 1) * (B.cold ? 1.15 : 1) * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
   const f = los(s.x, s.y, s.z, u.x, u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.1 : 1.6), u.z, { thermal: ir > eo, skip: s.piece || s.post, skip2: u.piece || u.post }); return f ? clamp((1.15 - d / e) * f * 1.3, .08, 1) : 0;
 }
 let cur = 0;
 function sensorsOf() {
-  const l = []; for (const u of G.units) if (!u.dead && !u.ug && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call });
+  const l = []; for (const u of G.units) if (!u.dead && !u.ug && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call, air: u.kind === 'air' });
   for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, relay: s.t === 'passive' && [...pieces.values()].some(q => q.def.role === 'relay' && hyp(q.x - p.x, q.z - p.z) < 160), piece: p, what: p.def.name.toLowerCase() }); } return l;
 }
 let list = [], sweepT = 0;

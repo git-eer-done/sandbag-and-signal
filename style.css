@@ -121,3 +121,5 @@ body.fp #pausebar{top:auto;bottom:calc(110px + var(--sa-b))}body.fp #patch{displ
 button.go small,.items button.go small{color:#3a1406}
 @media(max-height:520px){#patch{right:calc(138px + var(--sa-r))}.say{max-height:calc(100vh - 70px)}}
 @media(max-width:620px){#patch{right:112px}.say{width:min(330px,calc(100vw - 180px))}}
+
+.maps{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-top:10px}.maps canvas{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:3px;background:#15160f}.maps button{padding:6px}.go1{margin:10px 0;position:sticky;top:-4px;z-index:2}.go1 button{flex:1}.go2{border-color:var(--canvas)}#sheet label.f select{width:auto}

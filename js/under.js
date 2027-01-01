@@ -1,14 +1,14 @@
 // Underground: galleries the player digs, squads that move and fight in them, charges, and enemy sappers.
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, hyp, rnd, turnTo, angDiff } from './util.js';
-import { height, L } from './world.js';
+import { height, L, H2 } from './world.js';
 import { pieces } from './build.js';
 import { units, spawn, layout } from './units.js';
 import { boom } from './ballistics.js';
 import { part, fx } from './fx.js';
 
 export const DEEP = 6, dig = { segs: [], ch: [], foe: null, v: 0 };
-export const ugy = G.ugy = (x, z) => height(clamp(x, -238, 238), clamp(z, -238, 238)) - DEEP;
+export const ugy = G.ugy = (x, z) => height(clamp(x, -(H2 - 2), H2 - 2), clamp(z, -(H2 - 2), H2 - 2)) - DEEP;
 const seg = (ax, az, bx, bz, s, p) => ({ ax, az, bx, bz, s, p, L: hyp(bx - ax, bz - az), heard: s === 0 ? 1 : 0 });
 const on = (q, x, z) => { const dx = q.bx - q.ax, dz = q.bz - q.az, t = clamp(((x - q.ax) * dx + (z - q.az) * dz) / (q.L * q.L || 1)), X = q.ax + dx * t, Z = q.az + dz * t; return { t, x: X, z: Z, d: hyp(X - x, Z - z), q }; };
 export const nearest = (x, z, f = () => true) => { let b = null; for (const q of dig.segs) if (q.p >= 1 && f(q)) { const o = on(q, x, z); if (!b || o.d < b.d) b = o; } return b; };
@@ -51,7 +51,7 @@ G.ugUnit = (u, dt) => {
 };
 
 // ---------- enemy sappers ----------
-export function sappers(quiet) { if (dig.foe) return false; const b = G.base(0), a = rnd(-.6, .6), x = clamp(b.x + Math.sin(a) * 78, -225, 225), z = b.z - Math.cos(a) * 78, u = spawn('eng', x, z, 1, { call: 'Enemy sappers' }); u.ug = 1; const bend = { x: x + (b.x - x) * .5 + rnd(-14, 14), z: z + (b.z - z) * .5 }; dig.foe = { u, x, z, i: 0, pts: [bend, { x: b.x + rnd(-6, 6), z: b.z + rnd(-6, 2) }], from: { x, z }, hush: 0 }; dig.foe.q = digTo(dig.foe.from, bend, 1); if (!quiet) G.say(0, 'Something is digging in the north. Seismic sensors, or a gallery of your own, will place it', 'warn'); return true; }
+export function sappers(quiet) { if (dig.foe) return false; const b = G.base(0), a = rnd(-.6, .6), x = clamp(b.x + Math.sin(a) * 78, -(H2 - 15), H2 - 15), z = b.z - Math.cos(a) * 78, u = spawn('eng', x, z, 1, { call: 'Enemy sappers' }); u.ug = 1; const bend = { x: x + (b.x - x) * .5 + rnd(-14, 14), z: z + (b.z - z) * .5 }; dig.foe = { u, x, z, i: 0, pts: [bend, { x: b.x + rnd(-6, 6), z: b.z + rnd(-6, 2) }], from: { x, z }, hush: 0 }; dig.foe.q = digTo(dig.foe.from, bend, 1); if (!quiet) G.say(0, 'Something is digging in the north. Seismic sensors, or a gallery of your own, will place it', 'warn'); return true; }
 function foeTick(dt) {
   const f = dig.foe; if (!f) return; if (f.u.dead || !f.u.alive) return stopFoe('The enemy sappers were stopped underground'); const q = f.q;
   if (f.load !== undefined) { if ((f.load -= dt) <= 0) { const { x, z } = f; dig.foe = null; f.u.dead = true; f.u.diedAt = -999; collapse(x, z, 10); boom(x, height(x, z) - .5, z, 300, { side: 1, delay: 1 }); G.say(0, 'An enemy mine went off under the base', 'loss', { x, z }); } return; }

@@ -1,7 +1,7 @@
 // Start-up, the frame loop and the night-vision and thermal picture.
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp } from './util.js';
-import { initWorld, updateWorld, L, W, height } from './world.js';
+import { initWorld, updateWorld, L, W, height, H2, K } from './world.js';
 import { initTextures, MATS } from './models.js';
 import { initFx, updateFx, Sound } from './fx.js';
 import { initUnits, drawUnits } from './units.js';
@@ -12,8 +12,10 @@ import './extras.js';
 import './library.js';
 import './net.js';
 import './time.js';
+import './mapset.js';
 import './tags.js';
 import './clarity.js';
+import './mapui.js';
 import './advisor.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';
@@ -31,13 +33,13 @@ G.setQuality = q => { G.quality = q; dyn = 1; R.shadowMap.enabled = true; L.sun.
 
 // A still picture looking straight down, for before-and-after photographs.
 let pr = null, pc = null; G.photo = (x, z, r = 34) => {
-  const n = 256; pr ||= new T.WebGLRenderTarget(n, n); pc ||= new T.PerspectiveCamera(30, 1, 1, 2000); const y = height(clamp(x, -238, 238), clamp(z, -238, 238)); pc.position.set(x, y + r / Math.tan(Math.PI / 12), z + .1); pc.up.set(0, 0, -1); pc.lookAt(x, y, z); R.setRenderTarget(pr); R.render(scene, pc); const b = new Uint8Array(n * n * 4); R.readRenderTargetPixels(pr, 0, 0, n, n, b); R.setRenderTarget(null);
+  const n = 256; pr ||= new T.WebGLRenderTarget(n, n); pc ||= new T.PerspectiveCamera(30, 1, 1, 2000); const y = height(clamp(x, -(H2 - 2), H2 - 2), clamp(z, -(H2 - 2), H2 - 2)); pc.position.set(x, y + r / Math.tan(Math.PI / 12), z + .1); pc.up.set(0, 0, -1); pc.lookAt(x, y, z); R.setRenderTarget(pr); R.render(scene, pc); const b = new Uint8Array(n * n * 4); R.readRenderTargetPixels(pr, 0, 0, n, n, b); R.setRenderTarget(null);
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), im = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ((n - 1 - j) * n + i) * 4, k = (j * n + i) * 4; for (let q = 0; q < 3; q++) im.data[k + q] = 255 * Math.min(1, b[a + q] / 255 * 1.25) ** .4545; im.data[k + 3] = 255; } g.putImageData(im, 0, 0); return c.toDataURL('image/jpeg', .8);
 };
 function boot() {
   const t0 = performance.now(), T_ = G.bootMs = {}, mk = k => { T_[k] = Math.round(performance.now() - t0); };
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: !iphone, powerPreference: 'high-performance' }); } catch { return fail('This browser cannot show 3D graphics. Try a current version of Safari, Chrome or Edge.'); }
-  R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.28; scene = G.scene = new T.Scene(); camera = G.camera = new T.PerspectiveCamera(48, 1, .12, 3200); camera.position.set(0, 40, 200);
+  R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.shadowMap.type = T.PCFSoftShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.28; scene = G.scene = new T.Scene(); camera = G.camera = new T.PerspectiveCamera(48, 1, .12, 3200); camera.position.set(0, 40, 200); G.resized = () => { camera.far = Math.max(3200, K * 2100); };
   rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: iphone ? 0 : 2 }); qcam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); qscene = new T.Scene(); quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, uniforms: { t: { value: rt.texture }, m: { value: 0 }, s: { value: 0 }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float m,s;uniform vec2 px;
     float h(vec2 p){return fract(sin(dot(p+s,vec2(12.9898,78.233)))*43758.5453);}

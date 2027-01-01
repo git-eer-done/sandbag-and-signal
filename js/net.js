@@ -1,6 +1,6 @@
 // Up to four players, no game server: browsers connect directly with copied codes or links. The host runs the battle; guests see it and send orders.
 import { G, clamp, lerp, angDiff } from './util.js';
-import { W, height, wx, setWeather, recolor, rebuildNav } from './world.js';
+import { W, height, wx, setWeather, recolor, rebuildNav, H2, S } from './world.js';
 import { pieces, place, remove, spec } from './build.js';
 import { units, spawn, order } from './units.js';
 import { projs } from './ballistics.js';
@@ -34,7 +34,7 @@ export const goWide = v => { wide = !!v; };
 // ---------- host ----------
 function begin(P) {
   if (N.peers.length === 1) { if (N.pvp) { enter('war'); cmd[0] = cmd[1] = null; G.opts.reveal = false; for (const s of G.sides) { s.stock.req = 220; s.contacts.clear(); } G.say(0, 'Your base is in the south. Take the enemy command post', 'info'); } else if (G.title) enter('hold'); }
-  for (const p of projs) p.net = 1; send(P, { k: 'world', biome: W.biome, mode: G.mode, water: [W.hasWater, W.water], base: Array.from(W.base, r1), opts: { free: G.opts.free, infAmmo: G.opts.infAmmo }, pvp: N.pvp, side: P.side }); P.ter = W.base.slice(); N.t2 = 0; G.say(0, `A player joined ${P.side ? 'the other side' : 'your side'}`, 'info');
+  for (const p of projs) p.net = 1; send(P, { k: 'world', biome: W.biome, size: S, mode: G.mode, water: [W.hasWater, W.water], base: Array.from(W.base, r1), opts: { free: G.opts.free, infAmmo: G.opts.infAmmo }, pvp: N.pvp, side: P.side }); P.ter = W.base.slice(); N.t2 = 0; G.say(0, `A player joined ${P.side ? 'the other side' : 'your side'}`, 'info');
 }
 const mir = (s, me) => me === 1 && (s === 0 || s === 1) ? 1 - s : s; // each guest sees its own side as side 0
 const oldStat = G.stat; G.stat = (k, d) => { oldStat(k, d); if (N?.host && k === 'boom') for (const P of N.peers) if (P.booms.length < 40) P.booms.push([r1(d.x), r1(d.z), r2(d.kg)]); };
@@ -66,7 +66,7 @@ const send0 = o => send(N?.peers[0], o);
 function handle(P, m) {
   if (!N || !m) return; if (m.k === 'c') { if (N.host && Array.isArray(m.m)) run(m.m, P); return; } if (!N.guest) return; applying = true; try { if (m.k === 'world') world(m); else if (m.k === 's') snap(m); } finally { applying = false; }
 }
-function world(m) { const keep = G.net; enter('sandbox', { biome: m.biome, empty: 1 }); G.net = keep; for (const p of [...pieces.values()]) remove(p); for (const u of units) if (u.m) G.scene?.remove(u.m); units.length = 0; for (let i = 0; i < W.h.length; i++) W.h[i] = W.base[i] = m.base[i]; W.hasWater = m.water[0]; W.water = m.water[1]; recolor(); rebuildNav(); G.mode = m.mode; Object.assign(G.opts, m.opts, { reveal: true }); G.focusOn(m.side ? 0 : G.base(0).x, m.side ? -150 : G.base(0).z, 95); N.side = m.side ? 1 : 0; if (m.side) G.camYawSet?.(Math.PI); N.pid.clear(); N.ids.clear(); toast(m.side ? 'You command the northern base' : 'You share command of this base'); refresh(); }
+function world(m) { const keep = G.net; enter('sandbox', { biome: m.biome, size: m.size, empty: 1 }); G.net = keep; for (const p of [...pieces.values()]) remove(p); for (const u of units) if (u.m) G.scene?.remove(u.m); units.length = 0; for (let i = 0; i < W.h.length; i++) W.h[i] = W.base[i] = m.base[i]; W.hasWater = m.water[0]; W.water = m.water[1]; recolor(); rebuildNav(); G.mode = m.mode; Object.assign(G.opts, m.opts, { reveal: true }); G.focusOn(m.side ? 0 : G.base(0).x, m.side ? -150 : G.base(0).z, 95); N.side = m.side ? 1 : 0; if (m.side) G.camYawSet?.(Math.PI); N.pid.clear(); N.ids.clear(); toast(m.side ? 'You command the northern base' : 'You share command of this base'); refresh(); }
 function snap(m) {
   if (m.add) { for (const a of m.add) { const p = place({ t: a[1], x: a[2], y: a[3], z: a[4], r: a[5], side: a[6], mat: a[7], integ: a[8], built: a[9], loaded: 1 }); if (p) { p.hid = a[0]; N.pid.set(a[0], p); } } for (const id of m.del) { const p = N.pid.get(id); if (p) { remove(p); N.pid.delete(id); } } for (const h of m.hp) { const p = N.pid.get(h[0]); if (p) { p.integ = h[1]; p.built = h[2]; p.open = !!h[3]; G.tintPiece?.(p); } } if (m.ter.length) { for (let i = 0; i < m.ter.length; i += 2) W.h[m.ter[i]] = m.ter[i + 1]; recolor(); }
     G.sides[0].stock = m.st; G.sides[0].power = m.pw; if (wx.id !== m.wx) setWeather(m.wx); [objective.text, objective.sub, G.phase, G.buildLeft] = m.o; W.smoke.length = 0; for (const q of m.sm) W.smoke.push({ x: q[0], y: q[1], z: q[2], r: q[3], R: q[3], l: q[4], ir: q[5], t: 0 }); W.fires.length = 0; for (const q of m.fi) W.fires.push({ x: q[0], z: q[1], r: q[2], l: 9 }); G.flares.length = 0; for (const q of m.fl) G.flares.push({ x: q[0], y: q[1], z: q[2], l: q[3] }); if (m.ov && !G.over) { G.over = m.ov; G.onOver?.(); } }
@@ -77,7 +77,7 @@ function snap(m) {
   for (const b of m.b) fx.explode(b[0], height(b[0], b[1]) + .3, b[1], b[2]); for (const l of m.l) oldSay(0, l[0], l[1], l[2] === null ? undefined : { x: l[2], z: l[3] });
 }
 import { layout } from './units.js';
-function guestTick(dt) { G.time += dt; const k = Math.min(1, dt * 9); for (const u of units) { if (u.nx === undefined) continue; const x = lerp(u.x, u.nx, k), z = lerp(u.z, u.nz, k); u.vx = (x - u.x) / dt; u.vz = (z - u.z) / dt; u.spd = Math.hypot(u.vx, u.vz); u.x = x; u.z = z; u.y = lerp(u.y, u.ny, k); u.yaw += angDiff(u.yaw, u.nyaw) * k; u.tur += angDiff(u.tur, u.ntur) * k; if (u.members) layout(u, dt); } for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; p.t += dt; p.life -= dt; if (p.w.indirect) p.vy -= 9.81 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.life < 0 || Math.abs(p.x) < 239 && Math.abs(p.z) < 239 && p.y < height(p.x, p.z)) projs.splice(i, 1); } }
+function guestTick(dt) { G.time += dt; const k = Math.min(1, dt * 9); for (const u of units) { if (u.nx === undefined) continue; const x = lerp(u.x, u.nx, k), z = lerp(u.z, u.nz, k); u.vx = (x - u.x) / dt; u.vz = (z - u.z) / dt; u.spd = Math.hypot(u.vx, u.vz); u.x = x; u.z = z; u.y = lerp(u.y, u.ny, k); u.yaw += angDiff(u.yaw, u.nyaw) * k; u.tur += angDiff(u.tur, u.ntur) * k; if (u.members) layout(u, dt); } for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; p.t += dt; p.life -= dt; if (p.w.indirect) p.vy -= 9.81 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.life < 0 || Math.abs(p.x) < H2 - 1 && Math.abs(p.z) < H2 - 1 && p.y < height(p.x, p.z)) projs.splice(i, 1); } }
 // Returns true when the normal battle rules must not run here.
 G.netTick = dt => { if (!N) return false; if (N.guest) { guestTick(dt); return true; } return false; }; G.netAfter = dt => { if (N?.host) hostTick(dt); };
 

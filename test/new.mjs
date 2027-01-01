@@ -8,6 +8,7 @@ import { start, tick, save, load, callStrike, SCEN } from '../js/game.js';
 import { field, loadLift, unloadLift } from '../js/air.js';
 import { STAGES, campSave, WHEN, THEN, ABIL, civ, answer } from '../js/systems.js';
 import * as w_ from '../js/world.js';
+import '../js/mapset.js';
 import { Scene } from '../vendor/three.module.min.js';
 w_.L.scene = new Scene(); G.lite = 1; G.camera = { position: { x: 0, y: 50, z: 200 }, fov: 50 };
 let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad = 1; }, run = (s, f) => { for (let t = 0; t < s; t += 1 / 30) { tick(1 / 30); if (f?.()) return t; } return Infinity; };
@@ -124,5 +125,18 @@ if (is('clarity')) {
   for (const [k, g] of Object.entries(PZ.GUIDES)) { empty(); const f = flat(), y = height(f.x, f.z), l = g.list.map(q => place({ t: q.t, x: f.x + q.dx, z: f.z + q.dz, y: q.dy === undefined ? undefined : y + q.dy, r: q.r || 0, side: 0 })); for (let i = 0; i < 5; i++) solve(); run(3); ok('plan stands: ' + k, l.every(p => p && !p.gone), l.map((p, i) => p && !p.gone ? '' : g.list[i].t).join(' ')); }
   { empty(); const f = flat(), u = spawn('rifle', f.x, f.z, 0); order(u, { k: 'move', x: f.x + 20, z: f.z }); TM.chain(u, { k: 'move', x: f.x + 20, z: f.z - 20 }); ok('two stops queued', TM.stops(u).length === 2); run(40, () => hyp(u.x - f.x - 20, u.z - f.z + 20) < 5); ok('squad walks both stops', hyp(u.x - f.x - 20, u.z - f.z + 20) < 6); }
   TM.setDay({ on: true, sun: 'golden' }); const sv = JSON.parse(JSON.stringify(save())); TM.setDay({ on: false }); load(sv); ok('Day Mode is saved', G.day.on && G.day.sun === 'golden'); G.clock = 1; run(1); ok('no night in Day Mode', G.dayF > .95, G.dayF + ''); TM.setDay({ on: false }); void PP;
+}
+if (is('maps')) {
+  const { BIOME } = await import('../js/data.js'), ids = Object.keys(BIOME).filter(k => BIOME[k].isMap); ok('twenty-five new maps', ids.length === 25);
+  const cost = id => { const p = pieces.get(id); return p ? p.def.role === 'gate' ? 0 : 30 : 0; }, reach = veh => { let x = 0, z = w_.BASE[0].z - 30, n = 0; const e = w_.BASE[1].z + 34; while (hyp(x, z - e) > 30 && n++ < 90) { const l = w_.findPath(x, z, 0, e, cost, veh); if (!l.length) break; x = l.at(-1).x; z = l.at(-1).z; } return hyp(x, z - e) <= 30; };
+  for (const k of ids) { start('assault', { biome: k }); const s0 = [...pieces.values()].filter(p => p.side === 'n'), a = reach(false), b = reach(true), sane = W.h.every(v => v > -40 && v < 160); for (let i = 0; i < 3; i++) solve(); run(3); ok('map ' + k, a && b && sane && s0.filter(p => p.gone).length <= 1, `${s0.length} scenery, ${s0.filter(p => p.gone).length} fell${a ? '' : ', infantry cut off'}${b ? '' : ', vehicles cut off'}`); }
+}
+if (is('big')) {
+  const P = await import('../js/mapset.js'), cost = () => 0;
+  for (const s of [960, 1920, 3840, 7680, 15360]) for (const k of ['valley', 'atoll', 'gorge']) { const t = Date.now(); start('sandbox', { biome: k, size: s, empty: 1 }); const g = Date.now() - t; let x = 0, z = w_.BASE[0].z - 30, n = 0; const e = w_.BASE[1].z + 34; while (hyp(x, z - e) > 30 && n++ < 99) { const l = w_.findPath(x, z, 0, e, cost, true); if (!l.length) break; x = l.at(-1).x; z = l.at(-1).z; } ok(`${s / 960} km ${k}`, hyp(x, z - e) <= 30 && g < 6000, g + ' ms to build'); }
+  start('sandbox', { biome: 'valley', size: 1920 }); G.travel = 8; const b = B(), u = spawn('rifle', 0, b.z - 60, 0); order(u, { k: 'move', x: 30, z: b.z - 420 }); const t = run(70, () => hyp(u.x - 30, u.z - b.z + 420) < 6); ok('long march at travel speed', t < 70, t.toFixed(0) + ' s for 360 m');
+  const L = P.layRoad(b.x, b.z - 20, 260, b.z - 300); ok('road from base to an outpost', L > 300 && L < 900, L.toFixed(0) + ' m'); W.h[5000] += 2; const s = JSON.parse(JSON.stringify(save())), n = pieces.size, h = height(260, b.z - 300); start('sandbox', {}); ok('small map again', W.h.length === 321 * 321); load(s); ok('large maps save and load', W.h.length === 1281 * 1281 && pieces.size === n && Math.abs(height(260, B().z - 300) - h) < .05 && G.travel === 8); delete s.size; s.ter = []; load(s); ok('older saves open at the old size', W.h.length === 321 * 321);
+  start('sandbox', { biome: 'mangrove' }); const w0 = W.water; run(60); ok('tide moves', Math.abs(W.water - w0) > .2); start('sandbox', { biome: 'dam' }); P.sluice(); run(45); ok('the valley floods', W.water > 1.5 && W.lake.y < 7, `${W.water.toFixed(1)} m`); run(100); ok('and drains', W.water < .5); start('sandbox', { biome: 'railhub' }); ok('no strikes underground', callStrike('cas', 0, 0) === false); start('sandbox', { biome: 'caldera' }); run(20); ok('steam hides heat', W.smoke.some(q => q.ir));
+  start('sandbox', { biome: 'tundra', empty: 1 }); const v = spawn('ifv', 60, 90, 0); v.x = 77; v.z = 101; W.road.fill(0); const g0 = G.ground(v); place({ t: 'tmat', x: 77, z: 101, side: 0 }); ok('mats carry vehicles over soft ground', g0 < .7 && G.ground(v) === 1); start('sandbox', { biome: 'glacier', empty: 1 }); const q = spawn('rifle', 20, 20, 0); let hurt = 0; for (let i = 0; i < 6; i++) P.avalanche(20, 20); hurt = q.members.filter(m => m.st).length; ok('avalanche hurts', hurt > 0);
 }
 console.log(bad ? 'FAILED' : 'all passed'); process.exit(bad);
