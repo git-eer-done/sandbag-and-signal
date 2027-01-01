@@ -27,6 +27,8 @@ const rip = document.createElement('i'); rip.id = 'rip'; rip.hidden = true; docu
 document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const b = e.target.closest?.('button,[data-a]'); if (!b || b.disabled) return; const r = b.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; rip.hidden = false; rip.style.left = e.clientX + 'px'; rip.style.top = e.clientY + 'px'; rip.style.animation = 'none'; void rip.offsetWidth; rip.style.animation = ''; G.buzz('ok'); }, true);
 rip.addEventListener('animationend', () => { rip.hidden = true; });
 
+document.getElementById('card').addEventListener('click', e => { if (e.target.closest('p')) e.currentTarget.classList.toggle('full'); });
+
 // ---------- drawing ----------
 let box = { l: 20, t: 90, r: 20, b: 90 }, boxT = 0, edges = [], spin = 0;
 function room(w, h) { const q = id => { const e = document.getElementById(id), r = e?.getBoundingClientRect(); return r && r.width ? r : null; }, t = q('top'), a = q('rail'), s = q('side'), c = q('card') || q('place'), low = a && a.top > h / 2; box = { l: a && !low ? a.right + 34 : 40, t: (t ? t.bottom : 10) + 34, r: w <= 620 ? 82 : s && s.top > h / 2 ? w - s.left + 64 : 90, b: Math.max(low ? h - (s ? s.top : a.top) : 0, c ? h - c.top : 0) + 50 }; if (w - box.l - box.r < 120) { box.l = 40; box.r = 40; } if (h - box.t - box.b < 90) box.b = 40; }

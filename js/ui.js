@@ -69,7 +69,9 @@ const rail = () => { $('rail').innerHTML = RAIL.filter(([k]) => k !== 'lab' || G
 function telemetry() { const c = $('tele'); if (!c) return; const x = c.getContext('2d'), w = c.width = c.clientWidth * 2, h = c.height = 140; const m = Math.max(4, ...dir.hist.flat()); for (const [i, col] of [[0, '#d9c797'], [1, '#ff5b2e']]) { x.strokeStyle = col; x.lineWidth = 4; x.beginPath(); dir.hist.forEach((q, j) => { const X = j / (dir.hist.length - 1) * w, Y = h - 6 - q[i] / m * (h - 14); j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); } }
 
 // ---------- selection card and placement bar ----------
-function card() {
+// The card redraws often, so a row of buttons the player has slid along stays where it is.
+function card() { const c = $('card'), x = c.querySelector('.row')?.scrollLeft || 0, was = c.querySelector('.hd b')?.textContent; card_(); const r = c.querySelector('.row'); if (x && r && r.scrollLeft !== x && c.querySelector('.hd b')?.textContent === was) r.scrollLeft = x; }
+function card_() {
   const c = $('card'), l = [...G.selection].filter(u => !u.dead), s = G.sel; if (G.tool || G.possess || !l.length && !s) { c.hidden = true; return; } c.hidden = false;
   if (l.length > 1) { const n = {}; l.forEach(u => { n[u.t.short] = (n[u.t.short] || 0) + 1; }); put(c, `<div class="hd"><b>${l.length} units</b><span>${Object.entries(n).map(([k, v]) => v + ' ' + k).join(', ')}</span></div>${unitButtons(l)}`); return; }
   const u = l[0] || (s?.isPiece ? s.unit && s.side === 0 ? null : null : s);
