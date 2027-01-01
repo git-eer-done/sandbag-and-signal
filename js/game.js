@@ -17,7 +17,7 @@ import { tickDefense, resetDefense, wrapSoft, layTraps } from './defense.js';
 G.time = 0; G.speed = 1; G.clock = 8; G.dayRate = 1 / 90; G.moon = .7; G.sides = [newSide(), newSide()]; G.sides.n = newSide(); G.flares = []; G.zones = { nfa: [], trp: [], pl: [], pin: [], buf: [] }; G.selection = new Set(); G.hitlog = [];
 G.opts = { overlay: 'none', vision: 'day', volume: .7, voice: false, physics: true, gravity: 1, drag: 1, infAmmo: false, godUnits: false, godPieces: false, reveal: false, free: false };
 G.sop = { counter: true, drone400: false, smoke: true, repair: true, qrf: true, watch: true, relocate: false };
-wrapSoft(); const queue = []; G.later = (t, f) => queue.push([G.time + t, f]); setRemove(p => remove(p));
+wrapSoft(); const queue = []; G.later = (t, f) => { const m = G.mk; queue.push([G.time + t, m ? () => G.under(m, f) : f]); }; setRemove(p => remove(p));
 export const log = []; export const objective = { text: '', sub: '' };
 
 G.base = s => { for (const p of pieces.values()) if (p.side === s && p.def.role === 'cp') return p; return BASE[s] || BASE[1]; };
@@ -71,23 +71,23 @@ G.intel = () => { let n = 0; for (const p of pieces.values()) if (p.side > 0 && 
 // ---------- fires and off-map support ----------
 export const batteries = (s = 0) => units.filter(u => !u.dead && u.side === s && u.indirect && u.alive);
 export function callFire(x, z, kind = 'he', side = 0, n) {
-  if (G.netCmd?.('f', kind, x, z)) return true;
+  if (G.netCmd?.('f', kind, x, z)) { G.aimed?.('fire', kind, x, z, { far: 1, due: 15 }); return true; }
   if (side === 0 && kind !== 'smoke' && kind !== 'illum' && G.zones.nfa.some(q => hyp(q.x - x, q.z - z) < q.r + 8)) { G.toast?.('That point is inside a no-fire area'); return false; }
   if (kind === 'lgm' && !G.marked?.(x, z, side)) { if (!side) G.toast?.('Nobody is marking that spot. Move a scout, drone or laser designator within sight of it'); return false; } const l = batteries(side).filter(u => !u.mission && hyp(u.x - x, u.z - z) < u.w[0].d.range && (kind === 'he' || kind === 'tot' || !['mlrs', 'barrel', 'how203'].includes(u.w[0].k)) && (kind !== 'lgm' || u.w[0].k === 'mortar')).sort((a, b) => (a.w[0].k === 'how155' ? 0 : 1) - (b.w[0].k === 'how155' ? 0 : 1)); if (!l.length) { if (side === 0 && !cmd[0]) G.toast?.(batteries(0).length ? 'No free gun can reach that spot with this shell' : 'No mortar or howitzer is free'); return false; }
-  const use = kind === 'tot' || kind === 'he' ? l : l.slice(0, 1), trp = side === 0 && G.zones.trp.some(q => hyp(q.x - x, q.z - z) < 14) || G.desig(x, z, side), shot_ = side === 0 && !['smoke', 'illum'].includes(kind) && G.target?.(x, z, FIRES[kind].name), lag = (trp ? .5 : 4) + (G.sides[side].cp ? 0 : 5); G.later(lag, () => use.forEach((u, _, A) => mission(u, { at: kind === 'tot' ? G.time + 8 + Math.max(...A.map(q => q.w[0].d.g + hyp(q.x - x, q.z - z) / 260)) : 0, x, z, kind, n: u.w[0].k === 'mlrs' ? 12 : ['how203', 'barrel'].includes(u.w[0].k) ? 2 : n || Math.max(1, Math.ceil(FIRES[kind].n / (kind === 'tot' ? 2 : 1))), trp }))); if (side === 0) G.say(0, `Fire mission: ${FIRES[kind].name.toLowerCase()}, ${use.length} tube${use.length > 1 ? 's' : ''}${trp ? ', registered target' : ''}`, 'info', { x, z }); return true;
+  const use = kind === 'tot' || kind === 'he' ? l : l.slice(0, 1), trp = side === 0 && G.zones.trp.some(q => hyp(q.x - x, q.z - z) < 14) || G.desig(x, z, side), shot_ = side === 0 && !['smoke', 'illum'].includes(kind) && G.target?.(x, z, FIRES[kind].name), lag = (trp ? .5 : 4) + (G.sides[side].cp ? 0 : 5); const num = u => u.w[0].k === 'mlrs' ? 12 : ['how203', 'barrel'].includes(u.w[0].k) ? 2 : n || Math.max(1, Math.ceil(FIRES[kind].n / (kind === 'tot' ? 2 : 1))), M = side === 0 ? G.aimed?.('fire', kind, x, z, { lag, guns: use, n: use.reduce((a, u) => a + num(u), 0) }) : null; G.later(lag, () => use.forEach((u, _, A) => mission(u, { mk: M?.id, at: kind === 'tot' ? G.time + 8 + Math.max(...A.map(q => q.w[0].d.g + hyp(q.x - x, q.z - z) / 260)) : 0, x, z, kind, n: num(u), trp }))); if (side === 0) G.say(0, `Fire mission: ${FIRES[kind].name.toLowerCase()}, ${use.length} tube${use.length > 1 ? 's' : ''}${trp ? ', registered target' : ''}`, 'info', { x, z }); return true;
 }
 export function callStrike(kind, x, z, side = 0) {
   if (W.b.roof && !['cyber', 'sap', 'leaf', 'para', 'drop'].includes(kind)) { if (!side) G.toast?.('We are underground: nothing from the sky gets in here'); return false; }
-  if (G.netCmd?.('t', kind, x, z)) return true;
+  if (G.netCmd?.('t', kind, x, z)) { G.aimed?.('strike', kind, x, z, { far: 1 }); return true; }
   const st = STRIKES[kind]; if (st.free && !G.opts.free) { if (!side) G.toast?.('Only in the Creative sandbox'); return false; } if (!side && !G.opts.free) { if (stock().req < st.req) { G.toast?.(`Not enough requisition: ${st.name} costs ${st.req}`); return false; } stock().req -= st.req; } if (side === 0) G.say(0, `${st.name} on the way, ${st.delay} seconds`, 'info', { x, z });
-  if (side === 0 && !['tanker', 'drop', 'sat', 'leaf', 'para'].includes(kind)) G.target?.(x, z, st.name); G.later(st.delay, () => {
+  if (side === 0 && !['tanker', 'drop', 'sat', 'leaf', 'para'].includes(kind)) G.target?.(x, z, st.name); const M = side === 0 ? G.aimed?.('strike', kind, x, z) : null, strikeNow = () => {
     if (STRIKE[kind]) return STRIKE[kind](x, z, side);
     if (kind === 'sat') { const n = satPass(side); if (!side) G.say(0, `Satellite pass complete: ${n} new positions plotted. Camouflaged sites stay hidden`, 'intel'); return; }
     if (kind === 'naval') { for (let i = 0; i < 6; i++) G.later(i * 1.1, () => lob({ ...WPN.how155, he: 9, ammo: null }, x + rnd(-40, 40), 200, 700, x, z, { side, tof: 4, cep: 9 })); return; }
     if (kind === 'drop') { const w = windVec(); for (let i = 0; i < 3; i++) { const X = clamp(x + gauss() * 14 + w[0] * 3, -(H2 - 20), H2 - 20), Z = clamp(z + gauss() * 14 + w[1] * 3, -(H2 - 20), H2 - 20); crates.push({ x: X, z: Z, y: 70 + i * 8, side }); } return; }
     const sam = units.find(u => !u.dead && u.side !== side && u.w?.some(w => w.d.aaOnly) && u.alive && u.ammo.sam > 0 && hyp(u.x - x, u.z - z) < 260); jet_(x, z, side); const sam2 = !sam && G.umbrella?.(x, z, side); if (sam2) { G.say(side, `Aircraft waved off: ${sam2} guides missiles this far out. Knock out its radar first`, 'loss', { x, z }); return; } if (sam && Math.random() < .4) { sam.ammo.sam--; G.say(side, 'Aircraft waved off by air defense. Suppress the missile site first', 'loss', sam); if (side) G.say(0, 'Our air defense drove off an enemy strike', 'good', sam); return; }
     const w = WPN[kind === 'buster' ? 'buster' : 'bomb'], h = height(x, z), v = w.v, dy = -Math.sin(kind === 'buster' ? 1.35 : .8), dh = Math.cos(kind === 'buster' ? 1.35 : .8), D = 150, dz = side ? 1 : -1; shoot(w, x + gauss() * w.spread, h + 2 - dy * D, z - dz * dh * D + gauss() * w.spread, 0, dy, dz * dh, { side, v, tr: 1 });
-  }); return true;
+  }; M ? G.under(M, () => G.later(st.delay, strikeNow)) : G.later(st.delay, strikeNow); return true;
 }
 const crates = []; const jet_ = (x, z, side) => { G.audio?.boom(x, 150, z, 2, 'jet'); const d = side ? 1 : -1; for (let i = 0; i < 40; i++) G.later(i * .03, () => part(x + 8, height(x, z) + 130, z + d * (i * 14 - 260), { l: 2.4, s0: 1.4, s1: 3, c: 0xe8e8e8, a: .5 })); };
 

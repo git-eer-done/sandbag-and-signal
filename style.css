@@ -136,3 +136,4 @@ button.go small,.items button.go small{color:#3a1406}
 @media(max-width:620px),(max-height:520px){body:has(.say.mini.open) #pausebar{display:none}}
 @media(min-width:621px) and (max-width:899px) and (min-height:521px){body:has(#panel:not([hidden])) #patch.mini{right:calc(10px + var(--sa-r));bottom:calc(310px + var(--sa-b))}body:has(#panel:not([hidden])) #patch.mini .say{width:min(370px,calc(100vw - 440px))}}
 @media(max-height:520px) and (min-width:621px){#rail{gap:4px}#rail button{min-height:0;height:min(54px,calc((100dvh - 16px - var(--sa-t) - var(--sa-b) - 28px)/8))}}
+#rip{position:fixed;z-index:30;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid var(--ink);pointer-events:none;opacity:0;animation:rip .42s ease-out}@keyframes rip{0%{transform:scale(.45);opacity:.95}100%{transform:scale(1.35);opacity:0}}@media(prefers-reduced-motion:reduce){#rip{animation:none}}

@@ -184,7 +184,7 @@ export const FEATURES = [
   [182, "Dynamic sky and haze", 2, "Smoke drifts on the wind and darkens the ground"],
   [183, "Realistic night lighting", 2, "Stars, moon phase, night vision and the glow of a distant town"],
   [184, "Footprints and tracks", 2, "Ruts from vehicles and boot prints from troops"],
-  [185, "Vibration and camera shake", 2, "Shake by blast size and distance; phones that allow it also vibrate. iPhones do not"],
+  [185, "Vibration and camera shake", 2, "Shake by blast size and distance; phones that allow it also vibrate. An iPhone ticks on each touch instead; an iPad has no vibration motor"],
   [186, "Structural stress X-ray", 2, "Green to red load on every piece"],
   [187, "Acoustic and radar ray tracer", 2, "Coverage and dead ground, and rays that bounce off walls twice"],
   [188, "Procedural fortress generator", 2, "Era, size, rings and threat"],

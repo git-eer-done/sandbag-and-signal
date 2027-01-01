@@ -61,7 +61,7 @@ export function counter(o) {
 }
 export function assign(o) {
   const b = counter(o); if (!b) { G.toast?.('Nothing on hand can hurt that. Look at the card for what would'); return null; } const u = b.u;
-  if (b.how === 'fire') mission(u, { x: o.x, z: o.z, kind: 'he', n: 4, trp: 1 }); else { u.tgt = o; if (u.kind !== 'emp') order(u, { k: 'attack', x: o.x, z: o.z, u: o, obj: o.isPiece ? o : null }); }
+  if (b.how === 'fire') { const M = G.aimed?.('fire', 'he', o.x, o.z, { lag: 0, n: 4, guns: [u] }); mission(u, { mk: M?.id, x: o.x, z: o.z, kind: 'he', n: 4, trp: 1 }); } else if (u.kind !== 'emp' && G.ordering) { u.tgt = o; G.ordering({ x: o.x, z: o.z, tgt: o, attack: 1 }, () => order(u, { k: 'attack', x: o.x, z: o.z, u: o, obj: o.isPiece ? o : null })); } else { u.tgt = o; if (u.kind !== 'emp') order(u, { k: 'attack', x: o.x, z: o.z, u: o, obj: o.isPiece ? o : null }); }
   G.say(0, `${u.call || u.t.name} assigned to the ${o.isPiece ? o.def.name.toLowerCase() : o.t.name.toLowerCase()}${b.w ? ` with its ${b.w.d.name.toLowerCase()}` : ''}`, 'good', o); return b;
 }
 // Verdict under the crosshair for the tool in hand, the selected units or the unit being driven.

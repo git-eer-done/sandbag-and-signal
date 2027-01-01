@@ -23,6 +23,8 @@ import './theaterui.js';
 import './levels.js';
 import './gear.js';
 import './levelsui.js';
+import './marks.js';
+import './marksui.js';
 import './advisor.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';

@@ -12,7 +12,7 @@ import { unitAt, pickAt, touch, aimPoint } from './control.js';
 import { nav } from './nav.js';
 
 let cv, x, w = 0, h = 0, d = 1; const V = new T.Vector3(), M = new T.Matrix4();
-export const tagOpts = G.tags = { badge: 'on', weak: false, rings: true, blue: false };
+export const tagOpts = G.tags = { badge: 'on', weak: false, rings: true, blue: false, marks: true, buzz: true };
 export const proj = (a, b, c) => { V.set(a, b, c).applyMatrix4(M); return V.z > 1 || V.z < -1 ? null : [(V.x + 1) / 2 * w, (1 - V.y) / 2 * h]; };
 // Role picture for a unit: friend in a rectangle, enemy in a diamond, others in a square.
 export function glyph(u) {

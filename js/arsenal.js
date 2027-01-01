@@ -54,9 +54,10 @@ Object.assign(STRIKE, {
 // ---------- cruise missiles that fly the route you draw ----------
 const birds = G.birds = [];
 G.cruise = (pts, s = 0) => {
-  const e = pts.at(-1); if (!e) return false; if (G.netCmd?.('t', 'cruise', e.x, e.z)) return true; if (W.b.roof) { if (!s) G.toast?.('We are underground: nothing from the sky gets in here'); return false; } const k = G.sides[s].stock, c = STRIKES.cruise.req; if (!s && !G.opts.free) { if (k.req < c) { G.toast?.(`Not enough requisition: a cruise missile costs ${c}`); return false; } k.req -= c; }
+  const e = pts.at(-1); if (!e) return false; if (G.netCmd?.('t', 'cruise', e.x, e.z)) { G.aimed?.('strike', 'cruise', e.x, e.z, { far: 1 }); return true; } if (W.b.roof) { if (!s) G.toast?.('We are underground: nothing from the sky gets in here'); return false; } const k = G.sides[s].stock, c = STRIKES.cruise.req; if (!s && !G.opts.free) { if (k.req < c) { G.toast?.(`Not enough requisition: a cruise missile costs ${c}`); return false; } k.req -= c; }
   const b = G.base(s), a = { x: clamp(b.x + rnd(-20, 20), -H2, H2), z: clamp(b.z + (s ? -50 : 50), -H2 + 5, H2 - 5) }; let L = 0, q = a; for (const p of pts) { L += hyp(p.x - q.x, p.z - q.z); q = p; } const f = pts[0], l = hyp(f.x - a.x, f.z - a.z) || 1, v = 92;
-  const m = shoot({ ...WPN.gbu27, v, he: 240, trail: 1, name: 'Cruise missile' }, a.x, height(a.x, a.z) + 16, a.z, (f.x - a.x) / l, .1, (f.z - a.z) / l, { side: s, tr: 1, life: L / v * 1.4 + 20, tgt: { x: f.x, z: f.z, y: 0, pt: 1 } }); m.soft = 1; birds.push({ m, pts: pts.map(p => ({ ...p })), i: 0, t: 0 }); if (!s) { G.say(0, `Cruise missile launched on a ${Math.round(L / 10) * 10} m route`, 'info', e); G.target?.(e.x, e.z, 'Cruise missile'); } return m;
+  const mk = s ? null : G.aimed?.('strike', 'cruise', e.x, e.z, { lag: 0, due: L / v }), go = f => mk ? G.under(mk, f) : f(); if (mk) mk.route = 1;
+  const m = go(() => shoot({ ...WPN.gbu27, v, he: 240, trail: 1, name: 'Cruise missile' }, a.x, height(a.x, a.z) + 16, a.z, (f.x - a.x) / l, .1, (f.z - a.z) / l, { side: s, tr: 1, life: L / v * 1.4 + 20, tgt: { x: f.x, z: f.z, y: 0, pt: 1 } })); m.soft = 1; birds.push({ m, pts: pts.map(p => ({ ...p })), i: 0, t: 0 }); if (!s) { G.say(0, `Cruise missile launched on a ${Math.round(L / 10) * 10} m route`, 'info', e); G.target?.(e.x, e.z, 'Cruise missile'); } return m;
 };
 function guide(d) {
   for (let i = birds.length - 1; i >= 0; i--) {

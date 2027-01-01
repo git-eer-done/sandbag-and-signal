@@ -14,7 +14,7 @@ const direct = (p, q) => { const me = p.src && p.src === G.possess, m = (q.mass 
 export function shoot(w, x, y, z, dx, dy, dz, o = {}) {
   const v = o.v || w.v, wv = windVec();
   const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < (w.rof >= 6 ? .5 : .2)), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: G.opts.noWind ? 0 : w.indirect ? .055 : .012, wv };
-  projs.push(p); if (projs.length > 900) projs.shift(); return p;
+  if (G.mk) G.launched(G.mk, p); projs.push(p); if (projs.length > 900) projs.shift(); return p;
 }
 // Lob a shell so that it lands on a point after the weapon's flight time. Uncorrected wind makes it miss.
 export function lob(w, x, y, z, tx, tz, o = {}) {
@@ -45,7 +45,7 @@ function step(p, dt) {
   if (w.guided && p.tgt) { const T = p.tgt, tx = T.x, ty = T.isPiece ? T.y + (T.def.deck > 1 ? T.def.deck - .2 : T.def.size[1] * (T.def.size[1] > 6 && T.def.size[0] < 4 ? .84 : .5)) : T.y + (T.kind === 'air' ? 0 : 1.1), tz = T.z; if (T.dead || T.gone) p.tgt = null; else { const dx = tx - p.x, lv = w.top && !p.dive, fl = hyp(dx, tz - p.z), dz = tz - p.z; if (lv && fl < 40) p.dive = 1; const dy = w.torp ? 0 : ty - p.y + (lv ? Math.min(70, 12 + fl * .5) : 0), l = hyp(dx, dy, dz), v = hyp(p.vx, p.vy, p.vz), k = Math.min(1, dt * (p.dive ? 20 : 5)); if (l > 1) { p.vx += (dx / l * v - p.vx) * k; p.vy += (dy / l * v - p.vy) * k; p.vz += (dz / l * v - p.vz) * k; } if (T.kind === 'air' && l < v * dt + 3) { if (T.flares > 0 && Math.random() < .6) { T.flares--; p.tgt = null; for (let i = 0; i < 6; i++) part(T.x, T.y, T.z, { vx: rnd(-6, 6), vy: rnd(-2, 3), vz: rnd(-6, 6), l: 1.6, s0: .7, s1: .2, c: 0xfff0b0, add: 1, a: 2, g: 5 }); } else { boom(T.x, T.y, T.z, w.he || 1, { side: p.side, src: p.src }); G.hitUnit(T, { w, pen: 60, side: p.side, src: p.src, dmg: 9 }); return p.gone = true; } } } }
   else { p.vy -= 9.81 * (G.opts.gravity ?? 1) * dt; if (w.k) { const v = hyp(p.vx, p.vy, p.vz), q = Math.exp(-w.k * (G.opts.drag ?? 1) * v * dt); p.vx *= q; p.vz *= q; p.vy *= q; } if (!(w.indirect && p.src && p.src === G.possess && nav_())) { p.vx += p.wv[0] * p.wind * dt; p.vz += p.wv[1] * p.wind * dt; } }
   if (w.trail && Math.random() < .9) part(p.x, p.y, p.z, { l: rnd(.7, 1.6), s0: .16, s1: .8, c: 0xd8d4ca, a: .32, w: .5 });
-  if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
+  if (p.kind === 'illum' && p.vy < 0 && p.y < height(p.x, p.z) + 95) { if (p.mk) G.landed(p); G.flares.push({ x: p.x, y: p.y, z: p.z, l: 40 }); return p.gone = true; }
   if (p.kind === 'flech' && p.vy < 0 && p.y < height(p.x, p.z) + 14) { G.flech(p); return p.gone = true; }
   // Spin drift and the turn of the earth: tiny for rifles, meters for long artillery flights.
   if (!w.guided && !G.noSpin && !(w.indirect && p.src && p.src === G.possess && nav_())) { // a gun computer locked on a target corrects for drift
@@ -101,6 +101,7 @@ function jet(x, y, z, dx, dy, dz, pen, p, skip) {
   }
 }
 function impact(p, dx, dy, dz, direct) {
+  if (p.mk) G.landed(p);
   if (G.special?.(p, direct)) return;
   if (p.kind === 'gas') { G.gasAt(p.x, p.z); fx.dust(p.x, p.y, p.z, 0xc8cf9a, 8, 2); return; }
   if (p.kind === 'cluster') { G.cluster(p.x, p.z, p.side, p.src); return; }

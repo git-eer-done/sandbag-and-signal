@@ -3,7 +3,7 @@ import { G, clamp, hyp } from './util.js';
 import { DO, RANGE, PANELS, GROUP, btn, sel, chk, rng, sheet, esc, toast, mem, refresh, show, svg, enter, speeds, SPEEDS } from './ui.js';
 import { PIECE, UNIT, WPN, FIRES, STRIKES, CATS } from './data.js';
 import { day, setDay, dayState, SUN, PALS, auto, WATCH } from './time.js';
-import { hooks, cam, focusOn, touch, mac, iphone, pickAt, unitAt, setTool } from './control.js';
+import { hooks, cam, focusOn, touch, mac, ios, iphone, pickAt, unitAt, setTool } from './control.js';
 import { ledger, FILTERS, compat, classOf, threat, sure, assign, foe, wordFor, counter } from './intel.js';
 import { explain, find, picture, facts, entries } from './manual.js';
 import { units } from './units.js';
@@ -17,7 +17,7 @@ const keepDay = () => mem.set('day', dayState());
 
 // ---------- Day Mode ----------
 const dayHtml = () => `<label class="big c"><input type="checkbox" data-a="day" data-v="on" ${day.on ? 'checked' : ''}><span><b>Day Mode</b><small>Always bright, whatever the hour or weather</small></span></label>${day.on ? `<div class="row grow">${Object.entries(SUN).map(([k, [n]]) => btn('sun', k, n, on(!day.dusk && day.sun, k))).join('')}${btn('sun', 'dusk', 'Slow day, never night', on(day.dusk, true))}</div>${chk('lock', 'Stay bright in storms and fog', day.lock, 'day')}${G.opts.free ? chk('studio', 'Studio light for admiring a build', day.studio, 'day') : ''}` : ''}`;
-const seeHtml = () => `<h3>Easier to see</h3>${chk('hi', 'Bright outlines around soldiers', day.hi, 'day')}${chk('glare', 'Less glare', day.glare, 'day')}${sel('pal', 'Team colors', Object.entries(PALS).map(([k, p]) => [k, p[0]]), day.pal)}${sel('badge', 'Role badges over units', [['on', 'Always'], ['far', 'Only from far away'], ['off', 'Never']], G.tags.badge)}`;
+const seeHtml = () => `<h3>Easier to see</h3>${chk('hi', 'Bright outlines around soldiers', day.hi, 'day')}${chk('glare', 'Less glare', day.glare, 'day')}${sel('pal', 'Team colors', Object.entries(PALS).map(([k, p]) => [k, p[0]]), day.pal)}${sel('badge', 'Role badges over units', [['on', 'Always'], ['far', 'Only from far away'], ['off', 'Never']], G.tags.badge)}<h3>Touch and orders</h3>${chk('marks', 'Show where strikes and orders land, with a countdown', G.tags.marks, 'tag')}${chk('buzz', 'Vibrate when a touch is accepted', G.tags.buzz, 'tag')}${ipad ? '<p class="note">iPads have no vibration motor, so touches show and sound instead.</p>' : ''}`, ipad = ios && !iphone;
 Object.assign(DO, {
   day: (k, e) => { day[k] = e.checked; keepDay(); G.titleTop?.(); refresh(); if (k === 'on' && !G.title) toast(day.on ? 'Day Mode on: bright from now on' : 'Day Mode off: the clock sets the light again'); }, sun: v => { day.dusk = v === 'dusk'; if (!day.dusk) day.sun = v; keepDay(); refresh(); G.titleTop?.(); },
   auto: (k, e) => { auto[k] = e.checked; mem.set('auto', Object.fromEntries(Object.keys(WATCH).map(q => [q, auto[q]]))); }, tag: (k, e) => { G.tags[k] = e.checked; mem.set('tags', G.tags); }, sfind: (k, e) => { G.spaceFind = e.checked; mem.set('spaceFind', e.checked); },
