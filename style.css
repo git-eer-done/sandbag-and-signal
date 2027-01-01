@@ -128,3 +128,4 @@ button.go small,.items button.go small{color:#3a1406}
 @media(min-width:621px){body:has(#place:not([hidden])) #patch{bottom:calc(74px + var(--sa-b))}}
 @media(max-width:620px){#pausebar>div:last-child{display:flex;flex-wrap:wrap;gap:6px}#pausebar button{flex:1 1 auto}}
 @media(min-width:900px) and (max-width:1180px) and (min-height:521px){body:has(#panel:not([hidden])) #pausebar{left:424px;transform:none;max-width:calc(100% - 590px);flex-wrap:wrap}}
+@media(min-width:621px) and (max-width:899px) and (min-height:521px){#top{flex-wrap:wrap;gap:6px}#goal{flex:1 1 200px}#stock{order:3;flex:1 0 100%;justify-content:flex-start}#rail,#panel{top:calc(116px + var(--sa-t))}#panel{z-index:4;max-height:calc(100% - 132px - var(--sa-t) - var(--sa-b))}#pausebar{top:calc(108px + var(--sa-t))}#pad{top:calc(112px + var(--sa-t))}}
