@@ -4,7 +4,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 
 - This folder is the whole game. On any HTTPS web host it is an installable app that also works offline.
 - `js/data.js` holds every material, piece, weapon and unit value.
-- `js/features.js` holds the status of the 205 design features.
+- `js/features.js` holds the status of the 335 design features.
 - `sw.js` stores the game for offline play. Change `V` whenever files change.
 - Keep the old icon file names (`icons/icon-*.png`, `apple-touch-icon.png`) when the icon changes: pages already open on a phone still ask for them.
 - `js/air.js` flies the aircraft; `js/systems.js` holds tunnels, extra strikes, local people, trigger rules and the campaign.

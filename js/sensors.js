@@ -24,8 +24,8 @@ function visual(side, s, u) {
   const d = hyp(u.x - s.x, u.z - s.z, u.y - s.y); let r = s.r, th = s.th; if (u.kind === 'air' && u.t.drone && d > r * .75) return 0; if (d > r * 1.3) return 0;
   const day = daylight(), lit = Math.max(G.lit(u.x, u.z), G.irl?.(u.x, u.z, side) ? .7 : 0), light = clamp(day + lit + (s.nv ? .35 : 0) + (u.nv && day < .3 && (s.nv || s.th) ? .5 : 0) + (G.moon ?? .7) * .12 * (1 - wx.cloud)), vis = 1.9 / Math.max(.0012, wx.fog);
   let e, sig = (u.t.stealth ?? 1) * (u.disg ? .15 : 1) * (u.under ? .04 : 1); const heat = u.dead ? 0 : u.heat, moving = hyp(u.vx || 0, u.vz || 0) > .6, camo = u.kind === 'air' ? 0 : camoAt(u);
-  const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
-  const ir = th ? r * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
+  const eo = r * lerp(.36, 1, light) * (camo ? .32 : 1) * (moving ? 1.12 : .85) * (G.day?.on ? .9 : 1) * (u.flashT > 0 ? 1.7 : 1) * (u.kind === 'inf' ? (u.prone || u.supp > .5 ? .6 : .85) : 1.15);
+  const ir = th ? r * (G.day?.on ? .8 : 1) * (.5 + .6 * heat) * (camo === 2 ? .3 : 1) : 0; e = Math.max(Math.min(eo, vis), Math.min(ir, vis * 2)) * lerp(1, sig, .75); if (d > e) return 0;
   const f = los(s.x, s.y, s.z, u.x, u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.1 : 1.6), u.z, { thermal: ir > eo, skip: s.piece || s.post, skip2: u.piece || u.post }); return f ? clamp((1.15 - d / e) * f * 1.3, .08, 1) : 0;
 }
 let cur = 0;

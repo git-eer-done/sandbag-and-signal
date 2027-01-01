@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/fort-180.png">
 <link rel="icon" type="image/png" href="icons/fort-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body class="menu">
 <canvas id="view" aria-label="Battlefield"></canvas>
@@ -24,7 +24,7 @@
 <header id="top" class="hud">
   <div id="goal"><p><b id="goalT"></b><span id="goalS"></span></p><button id="ready" data-a="ready" hidden>Start now</button></div>
   <div id="stock" aria-label="Stockpile"></div>
-  <div id="time"><span id="clock"></span><div id="speeds" role="group" aria-label="Game speed"></div></div>
+  <div id="time"><span id="clock"></span><div id="speeds" role="group" aria-label="Game speed"></div><div id="tools"><button data-a="find" aria-label="Search everything" title="Search everything (Ctrl+K or /)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21"/></svg></button><button data-a="ask" aria-label="What is this?" title="What is this? Press, then tap anything">?</button></div></div>
 </header>
 <nav id="rail" class="hud" aria-label="Main tools"></nav>
 <section id="panel" class="hud" hidden><header><h2 id="panelT"></h2><button class="x" data-a="close" aria-label="Close panel"></button></header><div id="panelB"></div></section>

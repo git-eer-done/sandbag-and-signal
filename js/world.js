@@ -9,7 +9,7 @@ export const NAV = 160, NC3 = S / NAV;            // 3 m navigation cells
 export const BASE = [{ x: 0, z: 135 }, { x: 0, z: -150 }];
 
 const idx = (i, j) => j * N + i;
-export const W = { h: new Float32Array(N * N), scorch: new Float32Array(N * N), road: new Float32Array(N * N), water: 0, hasWater: true, chunks: [], dirty: new Set(), trees: [], treeGrid: new Map(), nav: new Float32Array(NAV * NAV), navPiece: new Int32Array(NAV * NAV), smoke: [], fires: [] };
+export const W = { h: new Float32Array(N * N), scorch: new Float32Array(N * N), road: new Float32Array(N * N), water: 0, hasWater: true, chunks: [], dirty: new Set(), trees: [], treeGrid: new Map(), nav: new Float32Array(NAV * NAV), navPiece: new Int32Array(NAV * NAV), smoke: [], fires: [], haze: 1 };
 
 export function height(x, z) {
   const fx = clamp((x + H2) / C, 0, N - 1.001), fz = clamp((z + H2) / C, 0, N - 1.001);
@@ -287,7 +287,9 @@ export function findPath(ax, az, bx, bz, pieceCost, veh) {
 // ---------- weather and light ----------
 export const wx = { id: 'clear', cloud: .15, fog: .0009, rain: 0, snow: 0, dust: 0, wind: 2, windA: .8, bolt: 0 };
 export function setWeather(id) { wx.id = id; }
-export const daylight = () => smooth(-.12, .22, Math.sin((G.clock - 6) / 12 * Math.PI));
+// Day Mode holds the sun where the player put it; the clock on the wall keeps running.
+export const sunClock = () => G.day?.on ? G.day.hour() : G.clock;
+export const daylight = () => G.day?.on ? 1 : smooth(-.12, .22, Math.sin((G.clock - 6) / 12 * Math.PI));
 export const windVec = () => [Math.cos(wx.windA) * wx.wind, Math.sin(wx.windA) * wx.wind];
 const cA = new T.Color(), cB = new T.Color(); let boltT = 6, bolt = 0, covT = 0;
 export function updateWorld(dt, rdt, cam) {
@@ -298,18 +300,20 @@ export function updateWorld(dt, rdt, cam) {
   bolt = Math.max(0, bolt - rdt * 5); if (w.bolt) { boltT -= dt; if (boltT < 0) { boltT = rnd(5, 16); bolt = 1; if (G.audio) G.audio.boom(rnd(-900, 900), 300, rnd(-900, 900), 900, 'thunder'); } }
 
   let n = 0; for (const c of W.dirty) { chunkUpdate(c); W.dirty.delete(c); if (++n >= (G.booting ? 99 : 6)) break; }
-  const a = (G.clock - 6) / 12 * Math.PI, el = Math.sin(a), day = daylight(), dusk = smooth(.42, .0, Math.abs(el)) * (1 - wx.cloud * .7);
+  const D = G.day, cl = D?.on && (D.lock || D.studio) ? Math.min(wx.cloud, .3) : wx.cloud, a = (sunClock() - 6) / 12 * Math.PI, el = Math.sin(a), day = daylight(), dusk = smooth(.42, .0, Math.abs(el)) * (1 - cl * .7);
   const sd = _p.set(Math.cos(a) * .85, el, .42).normalize(), u = sky.material.uniforms; u.sunD.value.copy(sd); u.moonD.value.set(-sd.x, Math.max(.35, -el), .35).normalize();
-  const g = wx.cloud * .75, dz = wx.dust;
+  const g = cl * .75, dz = wx.dust;
   cA.setRGB(.018, .028, .055).lerp(cB.setRGB(lerp(.13, .34, g), lerp(.3, .39, g), lerp(.62, .45, g)), day); if (dz > .02) cA.lerp(cB.setRGB(.42 * day, .27 * day, .13 * day), dz * .8); u.top.value.copy(cA);
   cA.setRGB(.035, .05, .085).lerp(cB.setRGB(lerp(.6, .56, g), lerp(.7, .59, g), lerp(.78, .62, g)), day).lerp(cB.setRGB(.95, .42, .16), dusk * .62 * Math.max(.15, day + .2)); if (dz > .02) cA.lerp(cB.setRGB(.62 * day, .42 * day, .22 * day), dz); u.hor.value.copy(cA);
   if (bolt > 0) { u.top.value.addScalar(bolt * .5); u.hor.value.addScalar(bolt * .6); }
-  u.sunC.value.setRGB(1, lerp(.93, .5, dusk), lerp(.8, .22, dusk)).multiplyScalar(day * (1 - wx.cloud * .8)); u.cloud.value = wx.cloud; u.night.value = 1 - day; u.phase.value = G.moon ?? .7; u.t.value += rdt * (.4 + wx.wind * .15);
-  L.scene.fog.color.copy(u.hor.value); L.scene.fog.density = wx.fog * (G.opts?.vision === 'thermal' ? .45 : 1); sky.position.copy(cam.position);
-  const up = el > -.06; const dir = up ? u.sunD.value : u.moonD.value; sun.intensity = up ? 3.4 * smooth(-.06, .3, el) * (1 - wx.cloud * .82) + .05 : .42 * (G.moon ?? .7) * (1 - wx.cloud * .7); if (up) sun.color.setRGB(1, lerp(.95, .58, dusk), lerp(.86, .3, dusk)); else sun.color.setRGB(.62, .74, 1);
+  u.sunC.value.setRGB(1, lerp(.93, .5, dusk), lerp(.8, .22, dusk)).multiplyScalar(day * (1 - cl * .8)); u.cloud.value = cl; u.night.value = 1 - day; u.phase.value = G.moon ?? .7; u.t.value += rdt * (.4 + wx.wind * .15);
+  L.scene.fog.color.copy(u.hor.value); L.scene.fog.density = (D?.on && (D.lock || D.studio) ? Math.min(wx.fog, D.studio ? .0002 : .004) : wx.fog) * W.haze * (G.opts?.vision === 'thermal' ? .45 : 1); sky.position.copy(cam.position);
+  const up = el > -.06; const dir = up ? u.sunD.value : u.moonD.value; sun.intensity = up ? 3.4 * smooth(-.06, .3, el) * (1 - cl * .82) + .05 : .42 * (G.moon ?? .7) * (1 - cl * .7); if (up) sun.color.setRGB(1, lerp(.95, .58, dusk), lerp(.86, .3, dusk)); else sun.color.setRGB(.62, .74, 1);
   const f = G.focus || cam.position, rng = clamp((G.camDist || 90) * 1.1, 40, 230), tx = rng * 2 / sun.shadow.mapSize.x, sx = Math.round(f.x / tx) * tx, sz = Math.round(f.z / tx) * tx;
   sun.target.position.set(sx, height(f.x, f.z), sz); sun.position.copy(sun.target.position).addScaledVector(dir, 420); const sc = sun.shadow.camera; if (Math.abs(sc.right - rng) > rng * .12) { sc.left = sc.bottom = -rng; sc.right = sc.top = rng; sc.near = 20; sc.far = 900; sc.updateProjectionMatrix(); }
-  hemi.intensity = lerp(.34, lerp(1.35, 1.9, wx.cloud), day) + bolt * 4 + (G.illum || 0) * 1.6; hemi.color.copy(u.hor.value).lerp(cB.setRGB(1, 1, 1), .35); hemi.groundColor.setHex(W.b.dirt).multiplyScalar(.5);
+  hemi.intensity = lerp(.34, lerp(1.35, 1.9, cl), day) + bolt * 4 + (G.illum || 0) * 1.6; hemi.color.copy(u.hor.value).lerp(cB.setRGB(1, 1, 1), .35); hemi.groundColor.setHex(W.b.dirt).multiplyScalar(.5);
+  if (D?.on) hemi.intensity += .35; if (D?.glare) { sun.intensity *= .72; u.sunC.value.multiplyScalar(.25); }
+  if (D?.on && D.studio) { sun.intensity = 2; sun.color.setRGB(1, .985, .96); hemi.intensity = 2.5; hemi.color.setRGB(1, 1, 1); hemi.groundColor.setRGB(.5, .49, .47); u.top.value.setRGB(.5, .54, .58); u.hor.value.setRGB(.74, .76, .77); u.sunC.value.setRGB(0, 0, 0); u.cloud.value = 0; L.scene.fog.color.copy(u.hor.value); }
   waterMesh.visible = W.hasWater; waterMesh.position.y = W.water; const wv = windVec(); L.wn.offset.x += rdt * (.02 + wv[0] * .002); L.wn.offset.y += rdt * (.015 + wv[1] * .002); if (waterMesh.visible) waterMesh.material.color.setHex(W.b.water === 2 ? 0x1d4650 : 0x2f4a3e);
   const pr = Math.max(wx.rain, wx.snow, wx.dust * .6); precip.visible = pr > .08;
   if (precip.visible) {

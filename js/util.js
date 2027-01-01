@@ -1,5 +1,7 @@
 // Shared state and math helpers. Every module reads and writes the one G object.
 export const G = {};
+// Add-on modules join in here: every game tick, every drawn frame, every new battle, and what they keep in a save.
+G.ticks = []; G.frames = []; G.resets = []; G.saving = {};
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;

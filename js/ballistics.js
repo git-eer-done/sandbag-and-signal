@@ -13,7 +13,7 @@ const nav_ = () => G.locked?.();
 const direct = (p, q) => { const me = p.src && p.src === G.possess, m = (q.mass || 4e3) / 1000; return p.w.he * (me ? .3 : .1) / clamp(m, .4, me ? 6 : 1e9); };
 export function shoot(w, x, y, z, dx, dy, dz, o = {}) {
   const v = o.v || w.v, wv = windVec();
-  const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < .3), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: G.opts.noWind ? 0 : w.indirect ? .055 : .012, wv };
+  const p = { w, x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, pen: w.pen, side: o.side ?? 0, src: o.src || null, t: 0, tgt: o.tgt || null, tr: o.tr ?? (w.dmg > 1.5 || w.trail || Math.random() < (w.rof >= 6 ? .5 : .2)), kind: o.kind || 'he', hop: 0, life: o.life || 14, wind: G.opts.noWind ? 0 : w.indirect ? .055 : .012, wv };
   projs.push(p); if (projs.length > 900) projs.shift(); return p;
 }
 // Lob a shell so that it lands on a point after the weapon's flight time. Uncorrected wind makes it miss.

@@ -125,9 +125,4 @@ export function vehicleParts(id, decoy) {
 const uvless = g => { g.deleteAttribute('uv'); return g; }; const cache = {};
 export const TURRET_Y = { mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2 };
 export function vehicleGeo(id) { return cache[UNIT[id]?.hull || id] ||= vehicleParts(id).map(l => l.length ? merge(l.map(uvless)) : null); }
-export function soldierGeo() {
-  const c = 0x6a6d4c, v = 0x4b4f38, s = 0xa88462, o = [];
-  o.push(bx(-.1, 0, 0, .15, .82, .18, c), bx(.1, 0, 0, .15, .82, .18, c), bx(-.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(.1, 0, -.05, .15, .1, .29, 0x3a3226), bx(0, .8, 0, .4, .56, .26, v), bx(0, .9, .2, .32, .4, .16, 0x5c5a3e), bx(-.1, .95, -.17, .13, .16, .08, 0x5c5a3e), bx(.1, .95, -.17, .13, .16, .08, 0x5c5a3e));
-  o.push(bx(.25, 0, 0, .11, .42, .12, c, .9).translate(-.02, 1.02, -.1), bx(-.25, 0, 0, .11, .42, .12, c, 1.1).translate(.05, 1.02, -.16)); o.push(bx(0, 1.38, 0, .16, .2, .19, s)); o.push(tint(new T.SphereGeometry(.17, 8, 5).scale(1, .85, 1.12).translate(0, 1.59, .01), v)); o.push(bx(.06, 1.1, -.42, .05, .1, .75, 0x1f211e), cyl(.06, 1.17, -.9, .012, .014, .3, 0x1f211e, 5, Math.PI / 2));
-  return merge(o.map(uvless));
-}
+export { tint, uvless };

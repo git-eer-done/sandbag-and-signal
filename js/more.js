@@ -65,9 +65,9 @@ export const UP = 14, viaduct = (ramps = true) => { const o = []; for (let i = -
 FORTS.viaduct = { name: 'Viaduct, 1 km, with ramps', r: 0, sand: 1, via: 1, make: () => viaduct(true) };
 
 // ---------- save, load, tick ----------
-G.saveMore = () => ({ econ: { ...econ, lease: econ.lease.map(t => Math.max(0, Math.round(t - G.time))) }, mission: { ...mission, on: 0 } });
+G.saveMore = () => ({ econ: { ...econ, lease: econ.lease.map(t => Math.max(0, Math.round(t - G.time))) }, mission: { ...mission, on: 0 }, add: Object.fromEntries(Object.entries(G.saving).map(([k, v]) => [k, v.save()])) });
 export function setMission(q) { if (!q || typeof q !== 'object') return; const s = (v, n) => String(v ?? '').slice(0, n); Object.assign(mission, { title: s(q.title, 50), text: s(q.text, 400), goal: Object.hasOwn(GOAL, q.goal) ? q.goal : 'cp', lose: Object.hasOwn(LOSE, q.lose) ? q.lose : 'cp', n: clamp(+q.n || 10, 1, 200), m: clamp(+q.m || 5, 1, 60), atk: clamp(+q.atk || 0, 0, 3), on: 0 }); }
-G.loadMore = o => { if (!o) return; if (o.econ) { econ.tax = clamp(o.econ.tax | 0, 0, 3); econ.grid = o.econ.grid ? 1 : 0; econ.lease = [0, 1].map(i => +o.econ.lease?.[i] > 0 ? G.time + +o.econ.lease[i] : 0); } setMission(o.mission); };
+G.loadMore = o => { if (!o) return; if (o.econ) { econ.tax = clamp(o.econ.tax | 0, 0, 3); econ.grid = o.econ.grid ? 1 : 0; econ.lease = [0, 1].map(i => +o.econ.lease?.[i] > 0 ? G.time + +o.econ.lease[i] : 0); } setMission(o.mission); if (o.add) for (const k in G.saving) if (o.add[k] !== undefined) G.saving[k].load(o.add[k]); };
 export function resetMore() { Object.assign(econ, { tax: 0, grid: 0, lease: [0, 0] }); setMission({}); }
 export function tickMore(dt) { tickEcon(dt); tickMission(dt); }
 Object.assign(G, { tickMore, resetMore, missionText: () => { if (mission.on) missionText(); } }); void [ring, W];

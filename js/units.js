@@ -5,18 +5,25 @@ import { UNIT, WPN, NAMES, TRAITS, PIECE, MAT, AMMO } from './data.js';
 import { readyJet } from './air.js';
 import { W, height, findPath, depthAt, slope, wx, daylight, S, H2, normal } from './world.js';
 import { pieces, near, blockAt, floorAt, damage, remove, rayPieces, local, toWorld } from './build.js';
-import { vehicleGeo, soldierGeo, TURRET_Y, MATS } from './models.js';
+import { vehicleGeo, TURRET_Y, MATS } from './models.js';
+import { soldierGeo, dogGeo, outlineGeo, roleOf } from './soldiers.js';
 import { shoot, lob, losClear, boom, intercept } from './ballistics.js';
 import { contact, sighting, los } from './sensors.js';
 import { fx, part, addSmoke, addFire } from './fx.js';
 
 export const units = G.units = []; let uid = 1; const calls = [0, 0]; export const wrecks = [];
 const PH = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliet', 'Kilo', 'Lima', 'Mike', 'November', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Sierra', 'Tango'];
-let solM, vehMat, wreckMat; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _v = new T.Vector3(), _s = new T.Vector3(1, 1, 1), _c = new T.Color(), MAXS = 700;
+let solMat, rimMat, vehMat, wreckMat; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _v = new T.Vector3(), _s = new T.Vector3(1, 1, 1), _c = new T.Color(), sol = new Map();
 export function initUnits(scene) {
-  solM = new T.InstancedMesh(soldierGeo(), new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), MAXS); solM.castShadow = true; solM.frustumCulled = false; for (let i = 0; i < MAXS; i++) solM.setColorAt(i, _c.setHex(0xffffff)); solM.count = 0; scene.add(solM);
+  solMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); rimMat = new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false }); sol.clear();
   vehMat = [0xffffff, 0xd8b98c].map(c => new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .12, color: c })); wreckMat = new T.MeshStandardMaterial({ color: 0x1c1916, roughness: 1 }); G.heatMat = new T.MeshBasicMaterial({ color: new T.Color(4, 4, 4), fog: false }); G.coolMat = new T.MeshBasicMaterial({ color: 0x555555 });
 }
+// One instanced mesh per kind of figure, made the first time it is needed and grown when it fills up.
+function figure(key) {
+  let f = sol.get(key); if (f && f.n < f.cap) return f; const [role, knee] = key.split('|'), cap = f ? f.cap * 2 : 48, geo = f?.geo || (role === 'dog' ? dogGeo() : soldierGeo(role, !!knee)), m = new T.InstancedMesh(geo, solMat, cap); m.castShadow = true; m.frustumCulled = false; for (let i = 0; i < cap; i++) m.setColorAt(i, _c.setHex(0xffffff));
+  if (f) { m.instanceMatrix.array.set(f.m.instanceMatrix.array); m.instanceColor.array.set(f.m.instanceColor.array); G.scene.remove(f.m); f.m.dispose(); if (f.rim) { G.scene.remove(f.rim); f.rim = null; } } G.scene.add(m); f = { geo, cap, m, n: f?.n || 0, rim: null }; sol.set(key, f); return f;
+}
+const rimCol = [new T.Color(), new T.Color()];
 export function spawn(type, x, z, side = 0, o = {}) {
   const t = o.t || UNIT[type], u = { id: uid++, type, t, kind: t.kind, side, x, z, y: o.y ?? height(x, z), yaw: o.yaw ?? (side ? Math.PI : 0), tur: 0, pitch: 0, vx: 0, vz: 0, order: o.order || { k: 'hold' }, path: null, tgt: null, supp: 0, morale: .85, fat: 0, xp: Math.min(1, (o.xp ?? rnd(.1, .4)) + (G.fac?.[side]?.x || 0)), heat: t.heat ?? .55, flashT: 0, ammo: { ...t.ammo }, w: (t.wpn || []).map(k => ({ k, d: WPN[k], next: rnd(1), hot: 0 })), think: rnd(.5), kills: 0, dead: false, alive: 1, roe: o.roe || 'free', indirect: (t.wpn || []).some(k => WPN[k].indirect), home: { x, z }, spd: 0, trait: pick(TRAITS), stuck: 0, fuel: 1 };
   u.call = o.call || `${PH[calls[side] % 20]} ${(calls[side]++ / 20 | 0) + 1}`;
@@ -105,7 +112,13 @@ export function fireAt(u, w, x, y, z, tgt, free) {
   if (!d.guided && !free) { const v = d.v * Math.exp(-(d.k || 0) * D * .5), t = D / v; dy += .5 * 9.81 * (G.opts.gravity ?? 1) * t * t; } const l = hyp(dx, dy, dz); dx /= l; dy /= l; dz /= l;
   let sp = d.spread / 1000 * (G.possess === u ? .5 : 1 + u.supp * 3 + u.fat + (hyp(u.vx, u.vz) > 1 ? (u.kind === 'inf' ? 2.5 : .6) : 0) + w.hot * 1.4 - u.xp * .35 + (u.comp ? (1 - u.comp.opt) * 3 : 0)) * (u.vet ? .7 : 1) * (u.rf > G.time ? .66 : 1) * (1 + (w.wear || 0) * 1.5); sp *= tgt?.kind === 'air' && !d.guided && !d.aaOnly && hyp(tgt.vx, tgt.vz) > 30 ? 2.2 : 1; dx += gauss() * sp; dy += gauss() * sp; dz += gauss() * sp;
   if (d.heat || d.dmg >= 9 && !d.guided) w.wear = Math.min(1, (w.wear || 0) + (d.heat ? .00025 : .006)); if (d.rof > 1 && Math.random() < .5) part(mx, my, mz, { vx: rnd(-1, 1) - dz * 2, vy: rnd(1.5, 3), vz: rnd(-1, 1) + dx * 2, l: .8, s0: .05, s1: .05, c: 0xd9a441, a: 1, g: 9.8 });
-  if (!G.opts.infAmmo) a[d.ammo]--; w.hot = Math.max(0, w.hot + (d.heat || 0)); w.next = 1 / d.rof * rnd(.75, 1.25) * (u.trait === 'Quick loader' ? .82 : 1) * (1 + u.supp * 1.5) / Math.max(.4, u.members ? u.alive / u.members.length : 1); const pr = shoot(d, mx, my, mz, dx, dy, dz, { side: u.side, src: u, tgt: d.guided ? tgt : null }); if (d.guided && G.possess === u) G.tvOn?.(pr); u.flashT = 1.2; fx.muzzle(mx, my, mz, dx, dy, dz, d.dmg >= 9 ? 3 : d.dmg >= 2 ? 1.3 : .7); G.audio?.shot(d.snd, mx, my, mz); if (Math.random() < .25 || d.dmg > 3) G.noise(u.x, u.z, 130 + d.dmg * 45, 1 - u.side, u); G.stat?.('shot', { k: d.ammo, side: u.side, x: u.x, z: u.z }); u.fired = (u.fired || 0) + 1; if (d.rof > .1 && Math.random() < .6) G.brass?.(mx, my, mz, d.dmg); return true;
+  if (!G.opts.infAmmo) a[d.ammo]--; w.hot = Math.max(0, w.hot + (d.heat || 0)); w.next = 1 / d.rof * rnd(.75, 1.25) * (u.trait === 'Quick loader' ? .82 : 1) * (1 + u.supp * 1.5) / Math.max(.4, u.members ? u.alive / u.members.length : 1); const pr = shoot(d, mx, my, mz, dx, dy, dz, { side: u.side, src: u, tgt: d.guided ? tgt : null }); if (d.guided && G.possess === u) G.tvOn?.(pr); u.flashT = 1.2; sign(u, d, mx, my, mz, dx, dy, dz); fx.muzzle(mx, my, mz, dx, dy, dz, d.dmg >= 9 ? 3 : d.dmg >= 2 ? 1.3 : .7); G.audio?.shot(d.snd, mx, my, mz); if (Math.random() < .25 || d.dmg > 3) G.noise(u.x, u.z, 130 + d.dmg * 45, 1 - u.side, u); G.stat?.('shot', { k: d.ammo, side: u.side, x: u.x, z: u.z }); u.fired = (u.fired || 0) + 1; if (d.rof > .1 && Math.random() < .6) G.brass?.(mx, my, mz, d.dmg); return true;
+}
+// Every weapon leaves its own mark: a sniper's vapor trail, the dust a launcher throws out behind, smoke from a hot machine gun.
+function sign(u, d, x, y, z, dx, dy, dz) {
+  if (d === WPN.marksman || d === WPN.m82) for (let i = 1; i < 16; i++) part(x + dx * i * 4, y + dy * i * 4, z + dz * i * 4, { l: 1.1, s0: .05, s1: .32, c: 0xe8eef0, a: .22, w: .2 });
+  else if (d.trail && u.kind === 'inf') for (let i = 0; i < 12; i++) part(x - dx * 1.6, y - .2, z - dz * 1.6, { vx: -dx * rnd(7, 17) + rnd(-3, 3), vy: rnd(-.5, 2), vz: -dz * rnd(7, 17) + rnd(-3, 3), l: rnd(.7, 1.9), s0: .5, s1: rnd(2, 3.6), c: i % 3 ? 0xcfc6ae : W.b.dirt, a: .42, k: 2, w: .4 });
+  else if (d.rof >= 6 && u.kind === 'inf') { u.burst = (u.burst || 0) + 1; if (u.burst % 9 === 0) part(x, y + .05, z, { vy: .6, l: 1.3, s0: .08, s1: .6, c: 0xd8d8d0, a: .25, w: .6 }); }
 }
 // Fire mission: { x, z, kind, n }
 export function mission(u, m) { if (u.dead || !u.indirect) return false; u.mission = { ...m }; return true; }
@@ -187,7 +200,7 @@ function fly(u, dt) {
   const t = u.t, o = u.order; if (t.fixed) return G.flyFixed(u, dt); u.batt -= dt * (u.y > height(u.x, u.z) + 3 ? 1 : -4); u.batt = Math.min(u.batt, t.batt); if (G.possess === u) return; const J = !t.fiber && t.drone && !G.sides[u.side].ins && jammed(u); if (J) { u.link = (u.link || 0) + dt; if (u.link > 2.2) { u.y -= dt * 9; u.x += u.vx * dt; u.z += u.vz * dt; if (u.y < height(u.x, u.z) + .4) kill(u, 'lost to jamming'); return; } } else u.link = Math.max(0, (u.link || 0) - dt);
   let tx = u.x, tz = u.z, alt = t.alt; const tg = u.order.u || u.strike;
   if (t.strike && tg && !tg.dead && !tg.gone) { tx = tg.x; tz = tg.z; const d = hyp(tx - u.x, tz - u.z); if (d < 45) alt = Math.max(tg.isPiece ? tg.y + tg.def.size[1] - height(tx, tz) : 1, d * .45); if (d < (t.emp ? t.emp * .55 : 2.6) || blockedAir(u)) return strike(u, tg); if (intercept(u.x, u.y, u.z, u.side) && Math.random() < .9) return kill(u, 'intercepted'); }
-  else if (o.k === 'patrol') { const p = o.pts[o.i]; tx = p.x; tz = p.z; if (hyp(tx - u.x, tz - u.z) < 8) o.i = (o.i + 1) % o.pts.length; } else if (o.x !== undefined) { tx = o.x; tz = o.z; if (t.strike && hyp(tx - u.x, tz - u.z) < 25) { const c = near1(u, 60); if (c) u.strike = c; } }
+  else if (o.k === 'patrol') { const p = o.pts[o.i]; tx = p.x; tz = p.z; if (hyp(tx - u.x, tz - u.z) < 8) o.i = (o.i + 1) % o.pts.length; } else if (o.x !== undefined) { tx = o.x; tz = o.z; if (o.next && hyp(tx - u.x, tz - u.z) < 9) { apply(u, o.next); return; } if (t.strike && hyp(tx - u.x, tz - u.z) < 25) { const c = near1(u, 60); if (c) u.strike = c; } }
   if (u.type === 'helo' && u.tgt) { const d = hyp(u.tgt.x - u.x, u.tgt.z - u.z); if (d < 170) { tx = u.x + Math.cos(G.time * .4 + u.id) * 9; tz = u.z + Math.sin(G.time * .4 + u.id) * 9; } }
   if (u.batt < (t.strike ? 0 : 30) || o.k === 'hold' && !tg) { if (o.k === 'hold') { tx = u.home.x; tz = u.home.z; if (hyp(tx - u.x, tz - u.z) < 3) alt = 0; } else if (u.batt < 30) { order(u, { k: 'hold', now: 1 }); if (u.side === 0) G.say(0, `${u.call}: battery low, returning`, 'info', u); } if (u.batt <= 0) return kill(u, 'battery exhausted'); }
   const dx = tx - u.x, dz = tz - u.z, d = hyp(dx, dz), v = Math.min(t.speed * (1 - clamp(wx.wind / 45) * (t.drone ? .5 : .15)), d * .8), k = Math.min(1, dt * 1.6), ax = d > .1 ? dx / d * v : 0, az = d > .1 ? dz / d * v : 0; u.vx += (ax - u.vx) * k; u.vz += (az - u.vz) * k; u.x += u.vx * dt; u.z += u.vz * dt; const gy = Math.max(height(u.x, u.z), height(u.x + u.vx, u.z + u.vz), W.hasWater ? W.water : -99) + (alt || .3), vy = clamp((gy - u.y) * 1.2, -14, 9); u.vy = vy; u.y += vy * dt; if (d > 4) u.yaw = turnTo(u.yaw, Math.atan2(-dx, -dz), dt * 2.2); else if (u.tgt) u.yaw = turnTo(u.yaw, Math.atan2(-(u.tgt.x - u.x), -(u.tgt.z - u.z)), dt);
@@ -209,14 +222,29 @@ export function updateUnits(dt) {
     if (u.kind === 'veh') u.heat = lerp(u.heat, (u.t.heat || .6) * (u.off ? .12 : u.spd > 1 ? 1 : .55), dt * .05);
   }
 }
+let jobT = 0; const jobs = dt => { if ((jobT -= dt) > 0) return; jobT = .5; for (const u of units) if (u.t.build && u.members && !u.dead) { let b = null; if (!u.tgt && !u.path) near(u.x, u.z, 22, p => { if (!b && p.side === u.side && (p.built < 1 || p.integ < .97)) b = p; }); u.job = b; } };
 export function drawUnits(rdt) {
-  let n = 0; const th = G.opts.vision === 'thermal', nowS = G.time;
+  const th = G.opts.vision === 'thermal', nowS = G.time, cam = G.camera?.position; jobs(rdt); for (const f of sol.values()) f.n = 0; const rim = !!G.day?.hi && !th; if (rim) { const p = G.pal(); rimCol[0].set(p[1]); rimCol[1].set(p[2]); }
   for (const u of units) {
     const see = u.dead ? true : sighting(u); u.see = see;
-    if (u.members) { for (const m of u.members) { if (n >= MAXS || !see && m.st !== 2 || G.eye === u && u.fp || m.st === 3) continue; if (u.dead && m.st === 0) continue; const low = m.st || u.prone || u.supp > .55; if (m.st) { _e.set(-1.5, m.pose || 0, 0); _v.set(m.x, m.y + .16, m.z); } else { const w = (m.sp || 0) > .4; _e.set(low ? -1.42 : w ? -.12 : u.piece ? -.1 : 0, u.yaw + (u.piece ? u.tur : 0), w ? Math.sin(nowS * 9 + m.ph) * .05 : 0); _v.set(m.x, m.y + (low ? .16 : w ? Math.abs(Math.sin(nowS * 9 + m.ph)) * .06 : 0), m.z); } _q.setFromEuler(_e); solM.setMatrixAt(n, _m.compose(_v, _q, _s)); if (th) _c.setScalar(m.st === 2 ? .8 : 7); else if (m.st) _c.setRGB(.7, .5, .45); else if (G.tint?.[u.side]) _c.set(G.tint[u.side]).multiplyScalar(1.5); else if (u.side) _c.setRGB(1.25, 1, .72); else _c.setRGB(.92, 1.02, .92); if (G.selection?.has(u) && !th) _c.multiplyScalar(1.5); solM.setColorAt(n, _c); n++; } }
+    if (u.members) {
+      let first = true; const far = cam ? hyp(u.x - cam.x, u.y - cam.y, u.z - cam.z) : 0, size = G.possess || far < 130 ? 1 : Math.min(2.4, far / 130), crewed = u.type === 'atgm' || u.type === 'mg' || u.type === 'mg44';
+      for (let i = 0; i < u.members.length; i++) {
+        const m = u.members[i]; if (!see && m.st !== 2 || G.eye === u && u.fp || m.st === 3 || u.dead && m.st === 0) continue;
+        const role = roleOf(u, m, i, !m.st && first), lead = !m.st && first; if (!m.st) first = false; const low = m.st || u.prone && !(crewed && lead) || u.supp > .55, walk = (m.sp || 0) > .4, job = u.job && !walk && !low && role.startsWith('eng'), knee = role !== 'dog' && !low && !walk && !job && (crewed && lead && !u.path || u.supp > .2 || u.tgt && (i % 2 === 0 || role === 'scout') && !u.post || role === 'medic' && u.order.k === 'hold');
+        if (m.st) { _e.set(-1.5, m.pose || 0, 0); _v.set(m.x, m.y + .16, m.z); }
+        else { const yaw = job ? Math.atan2(-(u.job.x - m.x), -(u.job.z - m.z)) : u.yaw + (u.piece ? u.tur : 0), sw = Math.sin(nowS * (job ? 7 : 9) + m.ph); _e.set(low ? -1.42 : job ? -.16 + sw * .16 : walk ? -.12 : u.piece ? -.1 : 0, yaw, walk ? sw * (low ? .2 : .05) : 0); _v.set(m.x, m.y + (low ? .16 : walk ? Math.abs(sw) * .06 : 0), m.z); // crawling soldiers wriggle forward
+          if (job && sw > .96 && Math.random() < .3) { const x = m.x - Math.sin(yaw) * .8, z = m.z - Math.cos(yaw) * .8; role === 'engWeld' ? fx.sparks(x, m.y + .8, z, 3) : part(x, m.y + .2, z, { vx: rnd(-1, 1), vy: rnd(1, 2.4), vz: rnd(-1, 1), l: .7, s0: .12, s1: .25, c: role === 'engDig' ? W.b.dirt : 0xd9cfae, a: .8, g: 7 }); } }
+        _q.setFromEuler(_e); const f = figure(role + (knee ? '|k' : '|')); _s.setScalar(size * (1 + ((i * 7 + u.id) % 5 - 2) * .012)); f.m.setMatrixAt(f.n, _m.compose(_v, _q, _s));
+        if (th) _c.setScalar(m.st === 2 ? .8 : 7); else if (m.st) _c.setRGB(.7, .5, .45); else if (G.tint?.[u.side]) _c.set(G.tint[u.side]).multiplyScalar(1.5); else if (u.fc) _c.set(u.fc).multiplyScalar(1.3); else if (u.side === 1) _c.setRGB(1.25, 1, .72); else _c.setRGB(.92, 1.02, .92); if (!th && !m.st) { const k = 1 + ((i * 5 + u.id * 3) % 7 - 3) * .035; _c.r *= k; _c.g *= 1 + ((i * 3 + u.id) % 5 - 2) * .025; _c.b *= 2 - k; } if (rim) _c.multiplyScalar(1.25); if (G.selection?.has(u) && !th) _c.multiplyScalar(1.5); f.m.setColorAt(f.n, _c);
+        if (rim && !m.st) { if (!f.rim) { f.rim = new T.InstancedMesh(outlineGeo(f.geo), rimMat, f.cap); f.rim.instanceMatrix = f.m.instanceMatrix; f.rim.frustumCulled = false; G.scene.add(f.rim); } f.rim.setColorAt(f.n, rimCol[u.side === 1 ? 1 : 0]); } else if (f.rim) f.rim.setColorAt(f.n, _c.setRGB(.1, .1, .1)); f.n++;
+      }
+    }
     if (u.m && !u.dead) { const g = u.m; g.visible = see && !(G.eye === u && u.fp); if (!g.visible) continue; g.position.set(u.x, u.y, u.z); if (u.kind === 'veh') { const nn = u.y > height(u.x, u.z) + 1.2 ? [0, 1, 0] : normal(u.x, u.z), c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(lerp(g.rotation.x, Math.atan2(nn[0] * s + nn[2] * c, nn[1]), .15), u.yaw, lerp(g.rotation.z, -Math.atan2(nn[0] * c - nn[2] * s, nn[1]), .15)); } else if (u.t.fixed) { g.rotation.set(u.pa || 0, u.yaw, u.bank || 0); g.visible = u.st !== 'away' && !(G.eye === u && u.fp); } else { const c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(clamp((u.vx * s + u.vz * c) * .018, -.4, .4), u.yaw, clamp(-(u.vx * c - u.vz * s) * .018, -.4, .4)); if (u.rot) { const k = u.t.drone || u.y - height(u.x, u.z) > .8 ? 26 : 5; u.rot.rotation.y += rdt * k; if (u.rot2) u.rot2.rotation.y -= rdt * k; } } if (u.turM) { u.turM.rotation.y = u.tur; if (u.kind !== 'veh' || u.type !== 'mbt') u.turM.rotation.x = clamp(u.pitch, -.2, 1); } const hot = th ? G.heatMat : vehMat[u.side]; g.children.forEach(o => { if (o.isMesh) o.material = hot; }); }
     if (u.piece?.obj) { u.piece.obj.rotation.y = u.yaw + u.tur; if (u.tgt || u.mission || G.possess === u) u.piece.obj.rotation.x = u.pitch; }
   }
-  if (G.hideUnits) { n = 0; for (const u of units) if (u.m) u.m.visible = false; } solM.count = n; solM.instanceMatrix.needsUpdate = true; solM.instanceColor.needsUpdate = true;
+  if (G.hideUnits) for (const u of units) if (u.m) u.m.visible = false;
+  for (const f of sol.values()) { const n = G.hideUnits ? 0 : f.n; f.m.count = n; f.m.visible = n > 0; if (n) { f.m.instanceMatrix.needsUpdate = true; f.m.instanceColor.needsUpdate = true; } if (f.rim) { f.rim.visible = n > 0 && rim; f.rim.count = n; if (f.rim.visible && f.rim.instanceColor) f.rim.instanceColor.needsUpdate = true; } }
+  _s.setScalar(1);
 }
 export { muzzle, repath, layout };
