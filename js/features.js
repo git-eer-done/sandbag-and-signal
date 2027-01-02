@@ -160,7 +160,7 @@ export const FEATURES = [
   [158, "Refueling and sling loads", 2, "Chinook slings light vehicles; a tanker refuels aircraft in flight"],
   [159, "Tracked and wheeled mobility", 2, "Mud, snow, slope and water slow wheels more"],
   [160, "Snorkel and deep fording", 2, "Tracked vehicles cross water up to 4 m deep, and flood beyond that"],
-  [161, "Robotic sentries and quadrupeds", 2, "Sentry guns, tracked robots and robot dogs"],
+  [161, "Robotic sentries and quadrupeds", 2, "Seven kinds of sentry, a walking sentry, tracked robots and robot dogs"],
   [162, "Mobile command posts", 2, "Command vehicle keeps orders flowing if the post falls"],
   [163, "Conveyor and crane logistics", 2, "Tower cranes speed building; conveyors carry ammunition to guns"],
   [164, "Towed decoys", 2, "A decoy tank that drives and an inflatable one"],

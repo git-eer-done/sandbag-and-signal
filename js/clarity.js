@@ -27,7 +27,7 @@ document.addEventListener('change', e => { const t = e.target; if (t.id === 'pal
 
 // ---------- tabs inside the five main tools ----------
 Object.assign(GROUP, { ground: 'build' });
-const go = (v, t, o = '') => btn('go', v, t, o), LINK = { forces: [['Towers', 'Towers'], ['Weapons', 'Guns'], ['Traps', 'Traps'], ['Lasers', 'Lasers'], ['Countermeasures', 'Protection'], ['Obstacles', 'Obstacles']], staff: [['Support', 'Support buildings'], ['Utilities', 'Power, fuel and water'], ['Access', 'Gates and bridges'], ['Airfield', 'Airfield']] };
+const go = (v, t, o = '') => btn('go', v, t, o), LINK = { forces: [['Towers', 'Towers'], ['Weapons', 'Guns'], ['Sentries', 'Sentries'], ['Traps', 'Traps'], ['Lasers', 'Lasers'], ['Countermeasures', 'Protection'], ['Obstacles', 'Obstacles']], staff: [['Support', 'Support buildings'], ['Utilities', 'Power, fuel and water'], ['Access', 'Gates and bridges'], ['Airfield', 'Airfield']] };
 G.tabs = k => { if (k === 'build' || k === 'ground') return `<div class="row grow tabs">${go('build', 'Place pieces', on(k, 'build'))}${go('ground', 'Dig and shape', on(k, 'ground'))}</div>`; const l = LINK[k]; return l ? `<div class="chips">${l.map(([c, n]) => go('build:' + c, n)).join('')}</div>` : ''; };
 DO.go = v => { const [p, c] = v.split(':'); if (c) { show(null); show('build'); DO.cat(c); } else { show(null); show(p); } };
 

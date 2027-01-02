@@ -117,11 +117,11 @@ export function cloth(m) {
   return keep(m, () => 'cloth');
 }
 // Vehicles. ex.x: 0 painted (ex.y = 1 above the mud line), 1 track (ex.y counts links), 2 wheel turning about the height and depth in ex.y and ex.z,
-// 3 glass, 4 bare metal and rubber, 5 clean paint. odo is how far this one has driven.
+// 3 glass, 4 bare metal and rubber, 5 clean paint, 6 a leg stepping about a hip at ex.y, ex.z, 7 a propeller about the point ex.y, ex.z. odo is how far this one has driven.
 export function paint(m, odo = { value: 0 }) {
   m.odo = odo; m.onBeforeCompile = s => {
     share(s); s.uniforms.odo = odo; const roll = v => `if (ex.x > 1.5 && ex.x < 2.5) { float a = odo / max(.2, ex.y), c = cos(a), q = sin(a); ${v} }`;
-    s.vertexShader = 'attribute vec3 ex; uniform float odo; varying vec3 vEx, vLp, vLn;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + roll('objectNormal.yz = vec2(objectNormal.y * c + objectNormal.z * q, objectNormal.z * c - objectNormal.y * q);')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvEx = ex; vLp = position; vLn = normal;\n' + roll('vec2 r = transformed.yz - ex.yz; transformed.yz = vec2(r.x * c + r.y * q, r.y * c - r.x * q) + ex.yz;'));
+    s.vertexShader = 'attribute vec3 ex; uniform float odo; uniform vec4 lkS; varying vec3 vEx, vLp, vLn;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + roll('objectNormal.yz = vec2(objectNormal.y * c + objectNormal.z * q, objectNormal.z * c - objectNormal.y * q);')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvEx = ex; vLp = position; vLn = normal;\n' + roll('vec2 r = transformed.yz - ex.yz; transformed.yz = vec2(r.x * c + r.y * q, r.y * c - r.x * q) + ex.yz;') + 'if (ex.x > 6.5) { float a = lkS.z * 41., c = cos(a), q = sin(a); vec2 r = transformed.xz - ex.yz; transformed.xz = vec2(r.x * c - r.y * q, r.x * q + r.y * c) + ex.yz; } else if (ex.x > 5.5) { float a = sin(odo * 3.2 / max(.3, ex.y) + (position.x * ex.z > 0. ? 0. : 3.14159)) * .36, c = cos(a), q = sin(a); vec2 r = transformed.yz - ex.yz; transformed.yz = vec2(r.x * c + r.y * q, r.y * c - r.x * q) + ex.yz; }');
     s.fragmentShader = 'uniform float odo; varying vec3 vEx, vLp, vLn; float lkR = .8;\n' + HEAD + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { ${SIDES} mediump vec4 n = texture2D(lkN, lkQ * .075 + .21), f = texture2D(lkN, lkQ * .42); mediump float k = floor(vEx.x + .5), pt = k < .5 ? 1. : 0., any = k < .5 || k > 4.5 ? 1. : 0.; vec3 c = diffuseColor.rgb;
   c = mix(c, c * vec3(.5, .55, .5), pt * smoothstep(.535, .56, n.r * .8 + f.r * .2)); c = mix(c, c * vec3(1.5, 1.22, .92), pt * smoothstep(.56, .585, n.g * .8 + f.g * .2)); c *= 1. + any * (f.g - .5) * .26;
@@ -129,7 +129,7 @@ export function paint(m, odo = { value: 0 }) {
   c = mix(c, c * 1.45 + .035, wear * smoothstep(.3, .62, f.b * .5 + f.g * .5) * .8);
   mediump float st = texture2D(lkN, vec2(lkQ.x * .6, lkQ.y * .03)).g * (1. - lkA.y); c *= 1. - any * smoothstep(.55, .8, st) * .28;
   if (k == 1.) { mediump float u = fract(vEx.y - odo / .17), g = smoothstep(.0, .1, u) * smoothstep(1., .86, u), pad = smoothstep(.25, .32, u) * smoothstep(.78, .71, u); c = mix(c * .35, mix(c * 1.25, c * .8, pad), g); c = mix(c, lkD * .9, smoothstep(.35, .7, f.g) * .34); lkR = .7; }
-  mediump float mud = (k == 0. || k > 3.5 ? (1. - step(.5, vEx.y)) * (k == 4. ? .8 : 1.) : k == 2. ? .8 : 0.) * smoothstep(1.35, .25, vLp.y + (n.g - .5) * .9 + (f.g - .5) * .5); c = mix(c, lkD * (.8 + f.b * .5), mud * .68); c = mix(c, lkD * 1.5, any * smoothstep(.6, 1., vLn.y) * smoothstep(.45, .75, n.b * .4 + f.g * .6) * .22);
+  mediump float mud = (k == 0. || k > 3.5 ? (1. - step(.5, vEx.y)) * (k == 4. ? .8 : 1.) : k == 2. ? .8 : 0.) * smoothstep(1.35, .25, vLp.y + (n.g - .5) * .9 + (f.g - .5) * .5); c = mix(c, lkD * (.8 + f.b * .5), mud * .68); c = mix(c, lkD * 1.5, any * (k == 5. ? .12 : 1.) * smoothstep(.6, 1., vLn.y) * smoothstep(.45, .75, n.b * .4 + f.g * .6) * .22);
   lkR = k == 3. ? .12 : k == 4. ? .55 : .8 - wear * .25 + mud * .15; lkR -= lkS.x * .3 * (1. - step(2.5, k) * step(k, 3.5)); ${rich(2) ? 'lkH_ = k == 3. ? 0. : f.b * .5 + f.g * .8 + mud * 1.5;' : ''} diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(lkR, .08, 1.);').replace('#include <opaque_fragment>', edge(.25)); s.fragmentShader = lean(s.fragmentShader, '.006');
   };
   return keep(m, () => 'paint');

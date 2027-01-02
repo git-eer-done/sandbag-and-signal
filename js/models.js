@@ -3,9 +3,12 @@ import * as T from '../vendor/three.module.min.js';
 import { G, clamp, noise, fbm } from './util.js';
 import { MAT, PIECE, UNIT, defOf } from './data.js';
 import { noiseTexture, tileFbm, merge } from './world.js';
-import { wear, rim } from './looks.js';
+import { wear, rim, paint } from './looks.js';
 import { RIG } from './rigs.js';
+import { AIR } from './wings.js';
+import { BOT, SENTRY } from './bots.js';
 import { lod, rb, mark, prism, skin } from './shape.js';
+const CUT = { ...RIG, ...BOT, ...AIR };
 import { dress, block, beveled, hollow, below } from './kit.js';
 
 const Matte = function ({ roughness, metalness, ...o }) { return new T.MeshLambertMaterial(o); }; // no gloss
@@ -31,6 +34,7 @@ export function initTextures() {
   }
   MATS.camo = new T.MeshStandardMaterial({ map: TEX.camo, vertexColors: true, roughness: 1, alphaTest: .5, side: T.DoubleSide });
   MATS.plain = rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .1 }), .2);
+  MATS.sentry = paint(new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .1 }));
   MATS.wire = new T.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .7 });
 }
 function tint(g, hex) { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), c = srgb(hex); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; }
@@ -75,13 +79,15 @@ export function pieceGeo(def, mat) {
   } else if (look === 'camo') {
     const g = new T.PlaneGeometry(w, d, 14, 14).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.max(Math.abs(x) / w, Math.abs(z) / d) * 2; p.setY(i, 3.3 - Math.pow(e, 5) * 2.3 + (fbm(x, z, 3, 2) - .5) * .8 - (1 - Math.min(1, Math.hypot(Math.abs(x) - w / 2, Math.abs(z) - d / 2) / 4)) * -.2); } g.computeVertexNormals();
     const u = g.attributes.uv.array; for (let i = 0; i < u.length; i++) u[i] *= 4; const t = tint(g, 0xffffff), c = t.attributes.color, q = t.attributes.position, cs = def.thermal ? [0x8b8a72, 0x6f705c, 0x9a9680] : [0x4f5a30, 0x7a6b42, 0x38452a]; for (let i = 0; i < c.count; i++) { const v = noise(q.getX(i) * .8 + 20, q.getZ(i) * .8 + 20, 8); c.array.set(srgb(cs[v < .4 ? 0 : v < .65 ? 1 : 2]), i * 3); } out.push(t); m = MATS.camo;
+  } else if (SENTRY[def.id] && own) { out.push(...SENTRY[def.id][0]()); m = MATS.sentry;
   } else if (look === 'decoy') { out.push(...vehicleParts('mbt', 1).flatMap(g => g)); m = MATS.plain; } else boxes();
-  if (def.barrel && own) { if (!def.look && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
-  if (own && def.parts !== def.spin) out.push(...dress(def, hex));
+  if (def.barrel && own && !def.sentry) { if (!def.look && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
+  if (own && def.parts !== def.spin && !def.sentry) out.push(...dress(def, hex));
   return { geo: merge(out.map(g => { const n = g.attributes.position.count; g.attributes.uv || g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.ex) { const e = new Float32Array(n * 3); for (let i = 0; i < n; i++) e[i * 3 + 1] = 9; g.setAttribute('ex', new T.BufferAttribute(e, 3)); } return g; })), mat: m };
 }
 // Moving part of a weapon piece. Its muzzle points to -z.
 export function gunHead(def) {
+  if (SENTRY[def.id]) return merge(SENTRY[def.id][1]().map(g => { g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }));
   const o = [], s = def.head || .5, f = def.fat || .09, c = 0x4a5040;
   if (def.id === 'eSam') { for (const x of [-.5, .5]) for (const y of [0, .42]) o.push(bx(x, y, -.2, .36, .36, 1.9, c)); o.push(bx(0, -.1, .1, .4, .6, .6, 0x2f3430)); }
   else {
@@ -96,43 +102,24 @@ export function gunHead(def) {
 // ---------- units ----------
 const box = (...a) => bx(...a);
 // Hull faces -z. Returns [hullParts, turretParts].
-// Flat wing or tail from outline points [x, z]; tilt leans it for canted fins.
-const wing = (pts, y, th, hex, tilt = 0, x0 = 0, z0 = 0) => { const s = new T.Shape(); pts.forEach(([x, z], i) => i ? s.lineTo(x, z) : s.moveTo(x, z)); const g = new T.ExtrudeGeometry(s, { depth: th, bevelEnabled: false }).rotateX(Math.PI / 2); if (tilt) g.rotateZ(tilt); return tint(g.translate(x0, y, z0), hex); };
-const mir = p => p.map(([x, z]) => [-x, z]).reverse(), cone = (z, r1, r2, l, hex, sx = 1, sy = 1, y = 0, seg = 10) => tint(new T.CylinderGeometry(r1, r2, l, seg).rotateX(-Math.PI / 2).scale(sx, sy, 1).translate(0, y, z), hex);
-function jetParts(id) {
-  const h = [], dk = 0x1d2023, gl = 0x8a7338, both = (p, ...a) => { h.push(wing(p, ...a), wing(mir(p), ...a)); };
-  if (id === 'reaper') { const c = 0xa7adb0; h.push(cone(0, .42, .5, 7.4, c), tint(new T.SphereGeometry(.62, 10, 8).scale(1, 1.05, 1.9).translate(0, .16, -3.9), c), cone(4.2, .5, .28, 1.2, c)); both([[.3, -.7], [10, .1], [10, .7], [.3, .8]], .1, .12, c); for (const s of [-1, 1]) { h.push(wing([[0, 0], [s * 2.4, .7], [s * 2.4, 1.4], [0, 1.2]].slice()[s > 0 ? 'slice' : 'reverse'](), .1, .1, c, s * .7, 0, 3.4)); for (const x of [1.8, 3]) h.push(cyl(s * x, -.35, 0, .1, .1, 1.7, 0x545b45, 7, Math.PI / 2)); } h.push(bx(0, -.8, -3.9, .5, .5, .5, dk), bx(0, -.4, 4.9, 2.8, .2, .05, dk)); return h; }
-  if (id === 'f22' || id === 'f35') { const c = id === 'f22' ? 0x7d868c : 0x6d7478, d2 = id === 'f22' ? 0x6a7379 : 0x5b6266, W2 = id === 'f22' ? 6.8 : 5.3, L = id === 'f22' ? 1 : .84;
-    h.push(cone(-7.6 * L, .08, .8, 3.8 * L, c, 1.05, .8), cone(-3.2 * L, .8, 1.35, 5 * L, c, 1.25, .72), bx(0, -.85, 2.2 * L, 3.1 * L, 1.5, 9.6 * L, c), tint(new T.SphereGeometry(1, 12, 8).scale(.62, .62, 2).translate(0, .62, -4.6 * L), gl)); for (const s of [-1, 1]) { h.push(bx(s * 1.75 * L, -.8, -1.6 * L, .8, 1.2, 4.4 * L, d2, 0, s * .06), bx(s * 1.75 * L, -.62, -3.85 * L, .62, .9, .12, dk)); const f = [[0, 0], [2.6 * L, 1.7], [2.6 * L, 2.9], [0, 3.2]]; h.push(wing(s > 0 ? f : mir(f), .55, .14, d2, s * 1.1, s * 1.35 * L, 3.4 * L)); }
-    both([[1, -2.6 * L], [W2, 2 * L], [W2, 3 * L], [4 * L, 4.3 * L], [1, 4.2 * L]], .05, .2, c); both([[1.2, 4.6 * L], [4.4 * L, 6.8 * L], [4.2 * L, 7.8 * L], [1.2, 7.4 * L]], -.1, .16, d2); if (id === 'f22') for (const s of [-1, 1]) h.push(bx(s * .75, -.5, 7.5, 1.1, .7, 1.4, dk)); else h.push(cone(6.6, .85, .7, 1.8, dk, 1, 1, -.1)); return h; }
-  if (id === 'f117') { const c = 0x23262a, e = 0x2d3136; both([[0, -10], [.7, -9], [6.6, 4.4], [6.2, 6], [1.6, 3.4], [0, 5]], -.1, .3, c); const p = new T.ConeGeometry(3.3, 2.1, 4).rotateY(Math.PI / 4).scale(.95, 1, 2.6); h.push(tint(p.translate(0, .85, -1.4), e), bx(0, .75, -4.7, .9, .5, 1.1, 0x4c4428, .5)); for (const s of [-1, 1]) { const f = [[0, 0], [2.9, 2.2], [2.7, 3.4], [0, 2.5]]; h.push(wing(s > 0 ? f : mir(f), .1, .16, e, s * .85, s * .25, 4)); h.push(bx(s * 1.5, .15, -2.6, 1, .5, .15, 0x111315)); } return h; }
-  const c = 0x363b40, e = 0x2b3034; both([[0, -9], [26, 8], [23.4, 10.6], [13.4, 4.4], [8.4, 9.4], [4.2, 6.6], [0, 11]], 0, .7, c); h.push(tint(new T.SphereGeometry(1, 16, 10).scale(3, 1.7, 7.6).translate(0, .05, -.6), c), bx(0, .95, -5.6, 2.3, .55, 1.1, 0x4c4428, .55)); for (const s of [-1, 1]) h.push(tint(new T.SphereGeometry(1, 12, 8).scale(1.7, .95, 4.8).translate(s * 4.9, .1, .8), e), bx(s * 4.9, .35, -3.4, 2, .5, .3, 0x111315)); return h;
-}
+// Which model a unit is built from: its own, or the one it borrows.
+const cutOf = id => CUT[id] ? id : UNIT[id]?.hull || id;
 export function vehicleParts(id, decoy) {
-  if (UNIT[id]?.fixed) return [jetParts(id), []]; id = UNIT[id]?.hull || id; if (RIG[id]) { const was = lod.fine; if (decoy) lod.fine = false; const r = RIG[id](decoy); lod.fine = was; return r; } const bx = (...a) => lod.fine ? rb(...a) : box(...a), h = [], t = [], side = decoy ? 0x747a58 : 0x666b4c, dk = 0x2b2d28, md = 0x565b41, gl = 0x54707a;
+  id = cutOf(id); if (CUT[id]) { const was = lod.fine; if (decoy) lod.fine = false; const r = CUT[id](decoy); lod.fine = was; return r; } const bx = (...a) => lod.fine ? rb(...a) : box(...a), h = [], t = [], side = decoy ? 0x747a58 : 0x666b4c, dk = 0x2b2d28, md = 0x565b41, gl = 0x54707a;
   const wheels = (n, L, W2, r) => { for (let i = 0; i < n; i++) for (const s of [-1, 1]) h.push(cyl(s * W2, r, -L / 2 + (i + .5) * L / n, r, r, .34, dk, 12, 0, Math.PI / 2)); };
   const slope = (y, z, w, hh, l, hex, a) => h.push(bx(0, 0, 0, w, hh, l, hex, a).translate(0, y, z));
-  if (id === 'lbird') { const c = 0x3c4238; h.push(tint(new T.SphereGeometry(1, 12, 9).scale(.85, .95, 1.5).translate(0, -.1, -.9), c), tint(new T.SphereGeometry(1, 10, 8).scale(.72, .7, .9).translate(0, .05, -1.7), gl), cyl(0, .3, 2.4, .09, .26, 4, c, 8, Math.PI / 2), bx(0, .3, 4.3, .07, 1.1, .5, c), cyl(0, 1.1, -.5, .08, .1, .6, dk)); for (const s of [-1, 1]) h.push(bx(s * .75, -1.35, -.6, .08, .08, 3, dk), bx(s * .7, -1.3, -1.2, .06, .7, .06, dk), bx(s * .7, -1.3, .1, .06, .7, .06, dk), cyl(s * 1.25, -.4, -.9, .13, .13, 1.3, dk, 8, Math.PI / 2)); h.push(bx(0, -.35, -.6, 2.6, .07, .4, dk)); }
-  else if (id === 'sdrone') { const c = 0x2c2e2c; h.push(bx(0, -.05, 0, .34, .16, .5, c), cyl(0, -.24, -.35, .018, .018, .9, dk, 6, Math.PI / 2), bx(0, -.24, .1, .06, .1, .3, dk)); for (let i = 0; i < 3; i++) { h.push(bx(0, .02, 0, 1.25, .04, .05, c, 0, i * Math.PI / 3)); for (const s of [0, Math.PI]) h.push(cyl(Math.cos(i * Math.PI / 3 + s) * .6, .06, -Math.sin(i * Math.PI / 3 + s) * .6, .04, .05, .09, dk, 6)); } }
-  else if (id === 'arad') { const c = 0x8d9288; h.push(cyl(0, 0, 0, .09, .11, 1.3, c, 9, Math.PI / 2), bx(0, .02, .1, 1.9, .03, .32, c), bx(0, .02, .6, .7, .03, .18, c), bx(0, .1, .6, .03, .28, .2, c), bx(0, 0, -.68, .1, .1, .1, dk)); }
-  else if (id === 'chinook') { const c = 0x4d5440, d = 0x434a38; h.push(bx(0, -1.6, .4, 2.9, 2.9, 12.6, c)); h.push(tint(new T.SphereGeometry(1, 12, 8).scale(1.45, 1.4, 2.1).translate(0, -.2, -5.9), c), bx(0, -.1, -7, 2, .9, 1.1, gl, .5)); h.push(bx(0, 1.2, -4.9, 1.5, 1.5, 2.6, d), bx(0, 1.2, 5.3, 1.5, 2.9, 3, d), cyl(0, 2.9, -4.9, .14, .18, .8, dk), cyl(0, 4.4, 5.6, .14, .18, .9, dk)); for (const s of [-1, 1]) { h.push(cyl(s * 1.4, 2.4, 5.2, .55, .55, 2.6, dk, 10, Math.PI / 2), bx(s * 1.75, -1.6, .6, .7, 1, 8, d)); for (const z of [-3.6, 4]) h.push(cyl(s * 1.7, -2, z, .4, .4, .35, dk, 10, 0, Math.PI / 2)); for (let i = 0; i < 4; i++) h.push(bx(s * 1.46, .1, -2.6 + i * 2, .04, .5, .5, gl)); } h.push(bx(0, -1.5, 6.75, 2.3, 2.2, .1, dk)); }
-  else if (id === 'dog') { h.push(bx(0, .5, 0, .34, .24, .95, 0xb99b3c), bx(0, .56, -.55, .22, .2, .22, dk)); for (const a of [-1, 1]) for (const b of [-1, 1]) h.push(bx(a * .2, .25, b * .36, .08, .3, .1, dk, .4 * b), bx(a * .2, 0, b * .36, .06, .3, .07, dk, -.35 * b)); t.push(bx(0, 0, -.1, .08, .1, .6, dk)); }
-  else if (id === 'mule') { wheels(3, 2.1, .6, .3); h.push(bx(0, .4, 0, 1, .3, 2.2, md), bx(0, .7, .1, .95, .5, 1.6, 0x7a7f5c), bx(0, .7, -1, .3, .35, .2, gl)); }
-  else if (id === 'boat') { h.push(bx(0, -.5, .6, 2.8, 1.2, 7.4, 0x6d767a)); slope(-.35, -3.9, 2.4, 1, 2.4, 0x6d767a, .28); h.push(bx(0, .7, .8, 1.9, 1.4, 2.2, 0x7f888b), bx(0, 1.3, -.34, 1.7, .55, .05, gl), cyl(0, 2.9, 1.2, .04, .05, 1.8, dk, 5)); t.push(bx(0, .02, .1, .2, .25, .8, dk), cyl(0, .16, -1, .03, .035, 1.5, dk, 7, Math.PI / 2)); }
-  else if (id === 'ugv') { for (const s of [-1, 1]) h.push(bx(s * .5, 0, 0, .28, .45, 1.8, dk)); h.push(bx(0, .25, 0, .8, .35, 1.4, md)); t.push(bx(0, 0, 0, .3, .3, .5, dk)); t.push(cyl(0, .15, -.6, .03, .03, 1, dk, 7, Math.PI / 2)); t.push(bx(.2, .1, -.2, .12, .15, .2, gl)); }
-  else if (id === 'helo') { const c = 0x4d5440, d = 0x434a38, n = lod.fine ? 14 : 7;
+  if (id === 'helo') { const c = 0x4d5440, d = 0x434a38, n = lod.fine ? 14 : 7;
     h.push(skin([[0, -.25, -4.1, .18, .2], [0, -.2, -3.8, .42, .42, 2.6], [0, -.1, -2.9, .55, .7, 2.8], [0, .05, -1.2, .72, .95, 3], [0, .1, .6, .78, .95, 3], [0, .25, 2, .5, .62, 2.6], [0, .4, 4, .28, .34], [0, .5, 7.6, .17, .22]], n, c)); // nose to tail
     h.push(prism([[-3.35, .28, .4], [-2.9, .78, .3], [-2.25, .84, .3], [-2.2, .4, .46]], .03, gl), prism([[-2.2, .5, .46], [-1.75, 1.18, .32], [-.9, 1.24, .32], [-.75, .6, .5]], .03, gl), prism([[-2.28, .4, .48], [-2.24, .88, .34], [-2.14, .88, .34], [-2.14, .4, .48]], .02, c), prism([[6.9, .4, .06], [7.6, 2.1, .05], [8.1, 2.1, .05], [7.8, .3, .06]], .02, c), prism([[6.9, 1.9, 1.5], [7.2, 1.98, 1.5], [7.7, 1.96, 1.5], [7.7, 1.9, 1.5]], .02, d), prism([[-.75, -.16, 2.35], [-.55, -.06, 2.35], [.4, -.08, 2.35], [.45, -.16, 2.35]], .03, d), cyl(0, 1.35, -.3, .1, .17, .9, dk, 10), prism([[-.9, .95, .4], [-.7, 1.3, .34], [1.1, 1.25, .34], [1.5, .8, .34]], .06, d));
     for (const s of [-1, 1]) { h.push(skin([[s * .82, .72, -.75, .26, .26], [s * .82, .72, -.6, .33, .33], [s * .82, .72, .8, .36, .36], [s * .8, .72, 1.5, .24, .24]], n, d), cyl(s * 1.75, -.48, -.2, .23, .23, 1.5, dk, lod.fine ? 12 : 6, Math.PI / 2), bx(s * 1.15, -.5, -.2, .3, .26, 1.5, d), bx(s * 1.15, -.24, -.1, .05, .14, .7, dk), bx(s * 1.75, -.3, -.1, .05, .2, .7, dk), cyl(s * .85, -1.35, -1.5, .26, .26, .18, dk, lod.fine ? 12 : 6, 0, Math.PI / 2), bx(s * .78, -1.3, -1.35, .09, .8, .12, d, -.25)); } h.push(cyl(0, -.9, 6.7, .16, .16, .12, dk, 8, 0, Math.PI / 2), cyl(0, -.25, 6.6, .03, .03, 1, dk, 5), bx(0, -.15, -4.15, .3, .3, .25, dk)); t.push(cyl(0, 0, -.6, .05, .05, 1.4, dk, 8, Math.PI / 2), bx(0, -.02, .05, .22, .24, .5, dk)); }
-  else { const c = id === 'fpv' ? 0x2c2e2c : id === 'fiber' ? 0x4a4536 : 0x9a9d98, s = id === 'quad' ? .34 : .26; h.push(bx(0, -.05, 0, .26, .13, .4, c)); for (const a of [-1, 1]) { h.push(bx(0, .01, 0, s * 2.6, .04, .05, c, 0, a * .78, 0)); for (const b of [-1, 1]) h.push(cyl(a * s, .06, b * s, .035, .04, .08, dk, 6)); } if (id === 'empd') { h.push(cyl(0, -.2, 0, .2, .2, .16, 0x3f7fb0, 12), cyl(0, -.2, 0, .24, .24, .04, 0xb98a3a, 12)); } else if (id === 'quad' || id === 'lidar' || id === 'relay') h.push(bx(0, -.16, -.1, .12, .11, .12, dk)); else h.push(cyl(0, -.13, -.1, .07, .07, .5, 0x6b6f45, 8, Math.PI / 2)); if (id === 'fiber') h.push(cyl(0, -.05, .32, .12, .12, .22, 0xc7c2ae, 10, Math.PI / 2)); }
   return [h, t];
 }
 const uvless = g => { g.deleteAttribute('uv'); return g; }; const cache = {};
-export const TURRET_Y = { mlrs: 1.7, mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2 };
+export const TURRET_Y = { walker: 1.3, lcraft: 1.2, corv: 1.2, mlrs: 1.7, mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2 };
 // near: the close-up build. far keeps the outline with about a fifth of the triangles. Both stand in the same place, so either can be shown.
 const kindOf = (g, air) => { const c = g.attributes.color.array, is = h => { const q = srgb(h); return Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) + Math.abs(q[2] - c[2]) < .004; }; return is(0x54707a) || is(0x8a7338) || is(0x4c4428) ? 3 : is(0x2b2d28) || is(0x1d2023) ? 4 : air ? 5 : 0; };
 export function vehicleGeo(id, far) {
-  const k = UNIT[id]?.hull || id; return cache[k + (far ? '-' : '')] ||= (() => { const was = lod.fine, air = UNIT[id]?.kind === 'air'; lod.fine = !far; const r = vehicleParts(id); lod.fine = was; if (r[1]) for (const g of r[1]) { const e = g.attributes.ex; if (e) for (let i = 0; i < e.count; i++) if ([0, 4, 5].includes(e.getX(i))) e.setY(i, 1); }
-    return r.map(l => l.length ? merge(l.map(g => { uvless(g); if (!g.attributes.ex || !RIG[k]) mark(g, kindOf(g, air), air || k === 'boat' || l === r[1] ? 1 : 0); return g; })) : null); })();
+  const k = cutOf(id); return cache[k + (far ? '-' : '')] ||= (() => { const was = lod.fine, air = UNIT[id]?.kind === 'air'; lod.fine = !far; const r = vehicleParts(id); lod.fine = was; if (r[1]) for (const g of r[1]) { const e = g.attributes.ex; if (e) for (let i = 0; i < e.count; i++) if ([0, 4, 5].includes(e.getX(i))) e.setY(i, 1); }
+    return r.map(l => l.length ? merge(l.map(g => { uvless(g); if (!g.attributes.ex || !CUT[k]) mark(g, kindOf(g, air), air || k === 'boat' || l === r[1] ? 1 : 0); return g; })) : null); })();
 }
 export { tint, uvless };

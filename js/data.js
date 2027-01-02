@@ -75,6 +75,7 @@ export const AMMO = {
   m120: '120 mm mortar', h155: '155 mm shells', sam: 'Air defense missiles', batt: 'Drone batteries',
 };
 
+const sn = d => ({ cat: 'Sentries', mat: 'steel', solid: .3, role: 'gun', crew: 0, sentry: 1, hp: 3, thermal: 1, barrel: 1, power: 3, ...d });
 // Pieces. part = [x, yBottom, z, w, h, d, tint?] relative to base center.
 const box = (w, h, d) => [[0, 0, 0, w, h, d]];
 const legs = (w, h, t = .18) => [[-w / 2 + t, 0, -w / 2 + t, t, h, t], [w / 2 - t, 0, -w / 2 + t, t, h, t], [-w / 2 + t, 0, w / 2 - t, t, h, t], [w / 2 - t, 0, w / 2 - t, t, h, t]];
@@ -320,7 +321,15 @@ export const PIECE = {
   foamB:    { cat: 'Obstacles', name: 'Foam barrier', mat: 'fabric', size: [4, 1.7, 2.2], parts: [[0, 0, 0, 4, 1.1, 2.2, 0xe6dcae], [0, 1.1, 0, 3, .6, 1.5, 0xf0e8c2]], foamy: 300, req: 2, tip: 'Hardens at once and crumbles after five minutes' },
   eSam:     { cat: 'Weapons', name: 'Short-range air defense', mat: 'steel', size: [2.4, 2.6, 2.4], parts: [[0, 0, 0, 2.4, 1, 2.4, OL]], solid: .2, role: 'gun', wpn: ['sam'], crew: 2, muz: 1.8, req: 22, barrel: 1.9, fat: .6, tilt: .35, head: 1, power: 6 },
   eAps:     { cat: 'Weapons', name: 'Active protection post', mat: 'steel', size: [1.6, 2, 1.6], parts: [[0, 0, 0, 1.6, .9, 1.6, OL], [0, .9, 0, .9, .8, .9, DK], [0, 1.2, -.46, .5, .3, .06, GL]], solid: .2, role: 'aps', aps: { r: 28, n: 8 }, power: 6, req: 20, tip: 'Intercepts missiles and drones within 28 m; 8 shots' },
-  eRobot:   { cat: 'Weapons', name: 'Robotic sentry gun', mat: 'steel', size: [1.4, 1.7, 1.4], parts: [[0, 0, 0, 1.2, .3, 1.2, DK], [0, .3, 0, .3, .7, .3]], solid: .3, role: 'gun', wpn: ['mg'], crew: 0, muz: 1.3, power: 3, req: 12, barrel: 1, head: .6 },
+
+  // Sentries: no crew. They doze, wake, and run on a battery when the power fails (sentry.js).
+  eRobot:   sn({ name: 'Robotic sentry gun', size: [1.4, 1.7, 1.4], parts: [[0, 0, 0, 1.1, .2, 1.1, DK], [0, .2, 0, .3, .8, .3], [0, .95, 0, .4, .5, .7]], wpn: ['mg'], hp: 2, muz: 1.3, req: 12, tip: 'The all-round guard: a machine gun on a tripod. Cheap, and quick to put up' }),
+  snHmg:    sn({ name: 'Heavy sentry gun', size: [1.9, 1.7, 2.3], parts: [[0, 0, 0, 1.5, .55, 1.5, OL], [0, .6, 0, .7, .8, .9]], wpn: ['hmg'], rounds: 900, hp: 5, muz: 1.2, barrel: 1.6, power: 4, req: 20, tip: '12.7 mm gun behind a steel shield. Stops trucks and low drones as well as infantry' }),
+  snAgl:    sn({ name: 'Grenade sentry', size: [1.9, 1.7, 2.3], parts: [[0, 0, 0, 1.5, .55, 1.5, OL], [0, .6, 0, .7, .8, .9]], wpn: ['agl40'], rounds: 240, muz: 1.2, barrel: .9, power: 4, req: 22, tip: 'Airburst grenades reach men behind walls and berms' }),
+  snAt:     sn({ name: 'Anti-tank sentry', size: [1.9, 1.9, 2.3], parts: [[0, 0, 0, 1.5, .55, 1.5, OL], [0, .7, 0, .9, .8, 1.4]], wpn: ['javelin'], armor: 1, rounds: 4, muz: 1.3, barrel: .9, power: 4, req: 28, tip: 'Four top-attack missiles. It ignores infantry and waits for armor' }),
+  snAir:    sn({ name: 'Anti-air sentry', size: [1.9, 2.1, 2.3], parts: [[0, 0, 0, 1.5, .55, 1.5, OL], [0, .8, 0, 1.1, .7, 1.2]], wpn: ['manpad'], rounds: 8, muz: 1.3, barrel: .7, power: 5, req: 26, tip: 'Eight small missiles for drones, helicopters and low jets' }),
+  snPop:    sn({ name: 'Pop-up sentry gun', size: [1.7, .4, 1.7], parts: [[0, 0, 0, 1.5, .32, 1.5, 0x6a6d4c]], wpn: ['mg'], muz: 1.25, pop: 1, req: 18, exp: 'Best beside a path or gate, where it surprises infantry at short range. Avoid placing it in low ground that floods, or expecting it to stop armor.', tip: 'Hides under a lid at ground level, hard to see or hit, and rises when someone comes close' }),
+  snEye:    sn({ name: 'Watch sentry', size: [1.4, 2.8, 1.4], parts: [[0, 0, 0, 1.1, .2, 1.1, DK], [0, .2, 0, .2, 2, .2], [0, 2.25, 0, .5, .4, .4]], role: 'watch', sensor: { t: 'thermal', r: 190, h: 2.6 }, muz: 2.35, power: 1, req: 7, tip: 'Unarmed. Its camera calls out what it sees and wakes every sentry within 120 m' }),
 
   eCoast:   { cat: 'Weapons', name: '130 mm coastal gun', mat: 'concrete', size: [6, 3.4, 6], parts: [[0, -.6, 0, 6, 1.6, 6], [0, 1, 0, 3, .4, 3, D]], role: 'gun', wpn: ['coast130'], crew: 5, muz: 2.5, req: 34, barrel: 6.5, fat: .3, head: 1.6, look: 'plain', thermal: 1, tip: 'Flat-shooting heavy gun for boats and armor' },
   eLrad:    { cat: 'Weapons', name: 'Long-range air defense', mat: 'steel', size: [3.4, 3.4, 8], parts: [[0, .5, 0, 2.8, .5, 8, OL], [0, 1, -2.8, 2.6, 1.6, 1.8, OL], ...[-3, -1, 1, 3].flatMap(z => [[-1.3, 0, z, .4, 1, 1, DK], [1.3, 0, z, .4, 1, 1, DK]])], solid: .15, role: 'gun', wpn: ['aam'], crew: 3, muz: 2.9, barrel: 4, fat: .7, tilt: .8, head: .9, sam: 1, power: 8, req: 40, tip: 'Reaches 700 m. Shares targets with every radar' },
@@ -362,7 +371,7 @@ export const PIECE = {
   viaR:     { cat: 'Megastructure', name: 'Viaduct ramp, 24 m', mat: 'concrete', size: [24, 62, 10], parts: [...Array.from({ length: 12 }, (_, i) => [-11 + i * 2, 57, 0, 2, 4.2 - (i + 1) * .27, 10]), [0, 0, 0, 4, 57, 6]], sand: 1, far: 1, floats: 1, via: 1, tip: 'Drops 3 m over 24 m' },
   eRail:    { cat: 'Megastructure', name: 'Railgun bastion', mat: 'composite', size: [8, 4, 8], parts: [[0, 0, 0, 8, 2.4, 8], [0, 2.4, 0, 5, .8, 5, D]], role: 'gun', wpn: ['rail'], crew: 0, muz: 4.2, barrel: 9, fat: .5, head: 2.4, sand: 1 },
 };
-export const CATS = ['Walls', 'Towers', 'Buildings', 'Traps', 'Lasers', 'Countermeasures', 'Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Airfield', 'Sensors', 'Deception', 'Weapons', 'Scenery', 'Megastructure'];
+export const CATS = ['Walls', 'Towers', 'Buildings', 'Traps', 'Sentries', 'Lasers', 'Countermeasures', 'Structure', 'Earthworks', 'Obstacles', 'Access', 'Utilities', 'Support', 'Airfield', 'Sensors', 'Deception', 'Weapons', 'Scenery', 'Megastructure'];
 
 // Working out derived values once.
 PIECE.fdoor = { ...PIECE.gate, name: 'Fire door', mat: 'steel', fire: 1, tip: 'Stays shut while anything burns nearby' };
@@ -423,6 +432,7 @@ export const UNIT = {
   relay:  { name: 'Signal relay drone', short: 'Relay', cat: 'Drones', kind: 'air', wpn: [], speed: 14, alt: 60, req: 6, ammo: {}, sight: 90, hp: 1, batt: 600, drone: 1, relay: 90, fiber: 1, heat: .1, stealth: .3, info: 'Shields drones within 90 m from jamming' },
   dog:    { name: 'Robot dog', short: 'Dog bot', cat: 'Drones', kind: 'veh', wpn: ['rifle'], speed: 5, req: 7, ammo: { a556: 300 }, sight: 150, arm: [6, 5, 5, 4], dim: [.6, .9, 1.1], crew: 0, mass: .1, burn: 0, heat: .2, track: 1, robot: 1, stealth: .4, info: 'Scouts and patrols; finds mines', k9: 1 },
   mule:   { name: 'Supply robot', short: 'Mule', cat: 'Drones', kind: 'veh', wpn: [], speed: 5, req: 6, ammo: {}, sight: 60, arm: [6, 5, 5, 4], dim: [1.4, 1.1, 2.4], crew: 0, mass: 1, burn: 0, heat: .2, track: 1, robot: 1, stealth: .5, supply: 1, mule: 1, info: 'Follows the squad that needs ammunition most' },
+  walker: { name: 'Walking sentry', short: 'Walker', cat: 'Sentries', kind: 'veh', wpn: ['hmg'], speed: 3.4, req: 22, ammo: { a127: 600 }, sight: 210, arm: [14, 12, 10, 7], dim: [1.1, 1.6, 2.4], crew: 0, mass: 1, burn: 0, heat: .3, track: 1, robot: 1, stealth: .6, guard: 1, info: 'Four legs and a heavy gun. Paces around the spot it guards' },
   reaper: { name: 'MQ-9 Reaper', short: 'Reaper', cat: 'Aircraft', kind: 'air', fixed: 1, wpn: ['hellfire'], speed: 46, alt: 90, req: 45, ammo: { hell: 6 }, sight: 380, hp: 3, batt: 9999, thermal: 1, heat: .35, dim: [20, 2, 11], stealth: .6, rcs: .6, turn: .6, info: 'Circles for hours, six Hellfires' },
   f22:    { name: 'F-22 Raptor', short: 'F-22', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['gun20', 'aam', 'jdam'], speed: 98, alt: 125, req: 110, ammo: { a20: 480, aam: 8, jdam: 2 }, sight: 460, hp: 7, batt: 9999, thermal: 1, heat: 1, dim: [13.6, 3, 19], stealth: .3, rcs: .08, turn: .75, flares: 5, info: 'Air superiority, 8 missiles and 2 bombs' },
   f35:    { name: 'F-35 Lightning II', short: 'F-35', cat: 'Aircraft', kind: 'air', fixed: 1, pilot: 1, wpn: ['gun20', 'jdam', 'aam'], speed: 88, alt: 110, req: 95, ammo: { a20: 180, jdam: 4, aam: 4 }, sight: 460, hp: 7, batt: 9999, thermal: 1, heat: 1, dim: [10.7, 3, 15.7], stealth: .3, rcs: .1, turn: .7, flares: 5, info: 'Strike fighter, 4 guided bombs' },

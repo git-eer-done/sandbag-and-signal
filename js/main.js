@@ -30,6 +30,8 @@ import './marks.js';
 import './marksui.js';
 import './bake.js';
 import './ground.js';
+import './sentry.js';
+import './sentryui.js';
 import './advisor.js';
 import './upkeep.js';
 import './upkeepui.js';

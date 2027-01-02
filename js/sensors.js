@@ -31,7 +31,7 @@ function visual(side, s, u) {
 let cur = 0;
 function sensorsOf() {
   const l = []; for (const u of G.units) if (!u.dead && !u.ug && u.alive > 0 && !(u.comp && u.comp.opt <= 0)) l.push({ side: u.side, x: u.x, y: u.y + (u.kind === 'air' ? 0 : u.kind === 'inf' ? 1.5 : 2.4), z: u.z, nv: u.nv, r: u.t.sight * (u.asleep ? .35 : 1) * (1 - Math.min(.4, (u.supp || 0) * .4)) * (u.trait === 'Night-blind' && daylight() < .3 ? .6 : 1) * (u.trait === 'Sharp-eyed' ? 1.15 : 1) * (1 - (u.fat || 0) * .35), th: u.t.thermal || u.kind === 'veh' && !u.t.supply, piece: u.piece, post: u.post, k9: u.t.k9, t: 'eo', what: u.call, air: u.kind === 'air' });
-  for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && p.live !== false) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, relay: s.t === 'passive' && [...pieces.values()].some(q => q.def.role === 'relay' && hyp(q.x - p.x, q.z - p.z) < 160), piece: p, what: p.def.name.toLowerCase() }); } return l;
+  for (const p of pieces.values()) { const s = p.def.sensor; if (s && p.built >= 1 && (p.def.sentry ? p.on !== false : p.live !== false)) l.push({ side: p.side, x: p.x, y: p.y + s.h, z: p.z, r: s.r * (.4 + .6 * p.integ), th: s.t === 'thermal', t: s.t, relay: s.t === 'passive' && [...pieces.values()].some(q => q.def.role === 'relay' && hyp(q.x - p.x, q.z - p.z) < 160), piece: p, what: p.def.name.toLowerCase() }); } return l;
 }
 let list = [], sweepT = 0;
 export function updateSensors(dt) {
@@ -47,7 +47,7 @@ export function updateSensors(dt) {
       else if (s.t === 'sigint') { if (d < s.r && (u.t.drone && !u.t.fiber || u.kind === 'veh') && Math.random() < .12) contact(s.side, u, .35, 'signals intercept', 22); }
       else { if (s.k9 && d < 42) { contact(s.side, u, .7, 'dog patrol', 2); continue; } const q = visual(s.side, s, u); if (q) contact(s.side, u, q, s.what, 0); }
     }
-    if (s.t === 'eo' || s.t === 'thermal') near(s.x, s.z, Math.min(s.r, 1.9 / wx.fog), p => { if (p.side !== s.side && !p['k' + s.side] && Math.random() < (p.def.trap ? 0 : .3) && !(p.def.camo) && los(s.x, s.y, s.z, p.x, p.top + .3, p.z, { skip: s.piece, skip2: p }) > .25) { p['k' + s.side] = 1; S.known++; } });
+    if (s.t === 'eo' || s.t === 'thermal') near(s.x, s.z, Math.min(s.r, 1.9 / wx.fog), p => { if (p.side !== s.side && !p['k' + s.side] && Math.random() < (p.def.trap ? 0 : .3) && !(p.def.camo) && !(p.def.pop && !(p.rise > .3)) && los(s.x, s.y, s.z, p.x, p.top + .3, p.z, { skip: s.piece, skip2: p }) > .25) { p['k' + s.side] = 1; S.known++; } });
     if (s.t === 'sigint') for (const p of pieces.values()) if (p.side !== s.side && (p.def.emit || p.def.role === 'cp') && p.on && !p['k' + s.side] && hyp(p.x - s.x, p.z - s.z) < s.r && Math.random() < .1) { p['k' + s.side] = 1; G.say(s.side, `Signals intercept: ${p.def.emit ? 'emitter' : 'command radio'} located ${bearing(p.x - s.x, p.z - s.z)}`, 'intel', p); }
   }
   if ((sweepT -= dt) < 0) { sweepT = .5; for (const S of G.sides) for (const [k, c] of S.contacts) { const age = G.time - c.t; if (c.u.dead) { if (age > 1) S.contacts.delete(k); continue; } if (age > 2) { c.conf -= .5 * (S.cp ? .025 : .06); c.err = Math.min(60, c.err + .5 * (hyp(c.u.vx || 0, c.u.vz || 0) > .3 ? 1.6 : .4)); } if (c.conf < .08) S.contacts.delete(k); } }
@@ -58,5 +58,5 @@ export function noise(x, z, loud, side, u) {
   if (!u) return; let e = 999, src = ''; for (const p of pieces.values()) if (p.side === side && p.def.sensor?.t === 'acoustic' && p.on && p.built >= 1) { const d = hyp(p.x - x, p.z - z); if (d < Math.min(p.def.sensor.r, loud * 1.6) * mask) { const q = d * .035 + 2; if (q < e) { e = q; src = 'acoustic array'; } } if (p.side === side && p.def.sensor?.t === 'radar' && p.on && u.indirect) { e = Math.min(e, 4); src = 'counter-battery radar'; } }
   if (e > 900) for (const v of G.units) if (v.side === side && !v.dead && v.kind === 'inf') { const d = hyp(v.x - x, v.z - z); if (d < loud * .55 * mask) { const q = 6 + d * .16; if (q < e) { e = q; src = 'sound of firing'; } } } if (e < 900) contact(side, u, clamp(.62 - e / 60, .12, .55), src, e);
 }
-export function satPass(side) { let n = 0; for (const p of pieces.values()) if (p.side !== side && !p['k' + side] && !(p.def.camo)) { p['k' + side] = 1; n++; } for (const u of G.units) if (u.side !== side && u.kind === 'veh' && !camoAt(u)) { contact(side, u, .7, 'satellite', 3); n++; } return n; }
+export function satPass(side) { let n = 0; for (const p of pieces.values()) if (p.side !== side && !p['k' + side] && !(p.def.camo) && !(p.def.pop && !(p.rise > .3))) { p['k' + side] = 1; n++; } for (const u of G.units) if (u.side !== side && u.kind === 'veh' && !camoAt(u)) { contact(side, u, .7, 'satellite', 3); n++; } return n; }
 G.noise = noise;

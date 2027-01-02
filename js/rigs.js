@@ -3,11 +3,11 @@
 import { lod, prism, slab, ext, rb, skin, limb, turned, belt } from './shape.js';
 
 const DK = 0x2b2d28, MD = 0x565b41, GL = 0x54707a, RUB = 0x23241f, TR = 0x3a3830, BAG = 0x7d7350, BAG2 = 0x5f6344, H = Math.PI / 2, DARK = [4, 0, 0], GLASS = [3, 0, 0], HI = [0, 1, 0], CLEAN = [5, 1, 0];
-const sg = n => lod.fine ? n : Math.max(5, Math.round(n * .5)), more = (o, f) => { if (lod.fine) o.push(...f()); }, both = f => [f(-1), f(1)].flat();
-const tube = (x, y, z, r, l, hex, axis = 'z', ex = DARK, seg = 8) => turned([[-l / 2, 0], [-l / 2, r], [l / 2, r], [l / 2, 0]], sg(seg), hex, axis, ex, x, y, z);
+export const sg = n => lod.fine ? n : Math.max(5, Math.round(n * .5)); export const more = (o, f) => { if (lod.fine) o.push(...f()); }; export const both = f => [f(-1), f(1)].flat();
+export const tube = (x, y, z, r, l, hex, axis = 'z', ex = DARK, seg = 8) => turned([[-l / 2, 0], [-l / 2, r], [l / 2, r], [l / 2, 0]], sg(seg), hex, axis, ex, x, y, z);
 const flip = p => p.map(([l, r]) => [-l, r]).reverse();
 // Turned road wheel or tire. s: which side it faces.
-function wheel(x, y, z, r, w, s, road) {
+export function wheel(x, y, z, r, w, s, road) {
   const ex = [2, y, z], f = s > 0 ? q => q : flip, h = w / 2, o = [];
   if (!lod.fine) { o.push(turned(f([[-h, r], [h * .8, r], [h * .8, r * .72]]), 9, RUB, 'x', ex, x, y, z), turned(f([[h * .8, r * .72], [h * .3, 0]]), 7, 0x5a5e45, 'x', ex, x, y, z)); return o; }
   if (road) { o.push(turned(f([[-h, r], [h * .8, r], [h, r * .93], [h, r * .78]]), sg(16), RUB, 'x', ex, x, y, z), turned(f([[h, r * .78], [h * .3, r * .7], [h * .3, r * .36], [h * 1.2, r * .3], [h * 1.2, 0]]), sg(12), 0x5a5e45, 'x', ex, x, y, z)); more(o, () => [0, 1, 2, 3, 4].map(i => { const a = i * Math.PI * .4; return rb(x + s * h * .32, y + Math.cos(a) * r * .53 - .02, z + Math.sin(a) * r * .53, h * .5, .05, .05, 0x2c2e25, 0, 0, 0, ex, 0); })); }
@@ -15,7 +15,7 @@ function wheel(x, y, z, r, w, s, road) {
   return o;
 }
 // Running gear: L long, W2 from the middle to the track's center, H high.
-function tracks(L, W2, H, n, w = .6) {
+export function tracks(L, W2, H, n, w = .6) {
   const k = L / 7.4, o = [], r = Math.min(.345 * H / 1.1, L * .34 / n * .98), P = [[-2.75, 0], [-1.4, 0], [0, 0], [1.4, 0], [2.75, 0], [3.3, .26], [3.58, .52], [3.6, .8], [3.38, 1], [1.7, .95], [0, .93], [-1.7, .95], [-3.3, 1.03], [-3.58, .9], [-3.66, .64], [-3.4, .28]].filter((_, i) => lod.fine || ![1, 3, 9, 11, 13].includes(i)).map(([z, y]) => [z * k, y * H / 1.1 + .01]);
   for (const s of [-1, 1]) {
     const x = s * W2; o.push(...belt(P, x, w, .07, TR), ...wheel(x + s * .04, .69 * H / 1.1, 3.22 * k, .29 * H / 1.1, w * .7, s, 1), ...wheel(x + s * .04, .68 * H / 1.1, -3.26 * k, .29 * H / 1.1, w * .7, s, 1)); for (let i = 0; i < n; i++) o.push(...wheel(x + s * .04, r + .08, (-2.62 + i * 5.24 / (n - 1)) * k, r, w * .8, s, 1));
@@ -23,13 +23,13 @@ function tracks(L, W2, H, n, w = .6) {
   }
   return o;
 }
-const lamp = (x, y, z, r = .09) => [tube(x, y, z + .05, r * 1.15, .12, DK, 'z', DARK, 10), turned([[z - .02, 0], [z - .02, r]], sg(10), 0xd9dccb, 'z', GLASS, x, y, 0)];
-const aerial = (x, y, z, l = 2.2) => [limb([[x, y, z, .035], [x, y + .16, z, .03], [x, y + .17, z, .011], [x + .03, y + l, z + l * .09, .007]], 4, DK, DARK)];
+export const lamp = (x, y, z, r = .09) => [tube(x, y, z + .05, r * 1.15, .12, DK, 'z', DARK, 10), turned([[z - .02, 0], [z - .02, r]], sg(10), 0xd9dccb, 'z', GLASS, x, y, 0)];
+export const aerial = (x, y, z, l = 2.2) => [limb([[x, y, z, .035], [x, y + .16, z, .03], [x, y + .17, z, .011], [x + .03, y + l, z + l * .09, .007]], 4, DK, DARK)];
 const bags = (o, list) => more(o, () => list.map(([x, y, z, l, r, c, a = 0]) => skin([[x - l / 2, y, z, r * .5, r * .5], [x - l / 2 + .05, y, z, r * .95, r * .9], [x, y - .01, z, r, r * .94], [x + l / 2 - .05, y, z, r * .95, r * .9], [x + l / 2, y, z, r * .5, r * .5]], 8, c, [0, 1, 0]).translate(0, 0, a)));
-const mg = (x, y, z, l = 1, c = DK) => [rb(x, y - .07, z + .12, .1, .15, .5, c, 0, 0, 0, DARK), turned([[z - l, 0], [z - l, .028], [z - l + .12, .034], [z - l + .12, .02], [z - .1, .024]], sg(8), c, 'z', DARK, x, y + .02, 0), rb(x - .16, y - .12, z + .1, .16, .18, .22, 0x55603c, 0, 0, 0, [0, 1, 0])];
+export const mg = (x, y, z, l = 1, c = DK) => [rb(x, y - .07, z + .12, .1, .15, .5, c, 0, 0, 0, DARK), turned([[z - l, 0], [z - l, .028], [z - l + .12, .034], [z - l + .12, .02], [z - .1, .024]], sg(8), c, 'z', DARK, x, y + .02, 0), rb(x - .16, y - .12, z + .1, .16, .18, .22, 0x55603c, 0, 0, 0, [0, 1, 0])];
 const smoke = (x, y, z, s, n = 4) => lod.fine ? Array.from({ length: n }, (_, i) => turned([[-.16, 0], [-.16, .055], [.12, .055]], 8, MD, 'z', DARK).rotateX(.42).rotateY(-s * (.25 + i * .2)).translate(x + s * i * .05, y, z + i * .13)) : [];
-const hatch = (x, y, z, r, c = MD) => turned([[y, r * 1.08], [y + .05, r], [y + .09, r * .9], [y + .1, 0]], sg(14), c, 'y', HI, x, 0, z);
-const scope = (x, y, z, s = 1) => [rb(x, y, z, .17 * s, .12 * s, .13 * s, DK, 0, 0, 0, DARK), rb(x, y + .025 * s, z - .062 * s, .13 * s, .07 * s, .02, GL, 0, 0, 0, GLASS, 0)];
+export const hatch = (x, y, z, r, c = MD) => turned([[y, r * 1.08], [y + .05, r], [y + .09, r * .9], [y + .1, 0]], sg(14), c, 'y', HI, x, 0, z);
+export const scope = (x, y, z, s = 1) => [rb(x, y, z, .17 * s, .12 * s, .13 * s, DK, 0, 0, 0, DARK), rb(x, y + .025 * s, z - .062 * s, .13 * s, .07 * s, .02, GL, 0, 0, 0, GLASS, 0)];
 const grille = (x, y, z, w, l, n) => { const o = [rb(x, y, z, w, .035, l, 0x15160f, 0, 0, 0, DARK, 0)]; more(o, () => Array.from({ length: n }, (_, i) => rb(x, y + .02, z - l / 2 + (i + .5) * l / n, w * .96, .045, l / n * .42, MD, .5, 0, 0, HI, 0))); return o; };
 const window_ = (pts, hex = GL) => prism(pts, .015, hex, GLASS), crate = (x, y, z, w, h, d, c) => rb(x, y, z, w, h, d, c, 0, 0, 0, HI);
 
