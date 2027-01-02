@@ -1845,5 +1845,15 @@ export default {
 "You need their code again to bring them back.": "Il faudra de nouveau son code pour le remettre.",
 "That player is already in": "Ce joueur est déjà inscrit",
 "There is already a profile with that name": "Un profil porte déjà ce nom",
-"A battle you have not saved yourself is kept too: the one you are in and the last three before it.": "Une bataille que vous n'avez pas enregistrée est gardée aussi : celle en cours et les trois précédentes."
+"A battle you have not saved yourself is kept too: the one you are in and the last three before it.": "Une bataille que vous n'avez pas enregistrée est gardée aussi : celle en cours et les trois précédentes.",
+"30 frames a second. Every shape and all the shading, finest up close": "30 images par seconde. Toutes les formes et tout l'ombrage, plus fins de près",
+"60 frames a second. Full detail from further away": "60 images par seconde. Tous les détails de plus loin",
+"Up to 120 where the screen allows it. Adds rough, chipped surfaces": "Jusqu'à 120 si l'écran le permet. Ajoute des surfaces rugueuses et ébréchées",
+"Up to 120, everything on, sharper shadows, detail furthest out. Best while charging": "Jusqu'à 120, tout activé, ombres plus nettes, détails au plus loin. De préférence en charge",
+"Graphics detail": "Détail graphique",
+"Very high": "Très élevé",
+"Everything. Lowered because frames were late": "Tout. Réduit car les images arrivaient en retard",
+"Very high. Lowered because frames were late": "Très élevé. Réduit car les images arrivaient en retard",
+"High. Lowered because frames were late": "Élevé. Réduit car les images arrivaient en retard",
+"Good. Lowered because frames were late": "Bon. Réduit car les images arrivaient en retard"
 };

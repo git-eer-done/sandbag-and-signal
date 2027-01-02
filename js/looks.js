@@ -13,6 +13,12 @@ export function initLooks() {
 }
 // Matte surfaces get their gloss from this instead of the full metal-and-gloss sum: nearly nothing when dry, a sheen at low angles when wet.
 const SHEEN = '{ mediump float e = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); outgoingLight += reflectedLight.indirectDiffuse * e * e * e * clamp(1. - lkR, 0., .7) * 1.6; }\n#include <opaque_fragment>';
+// Ground down from a picture of bumps to the way the surface leans. Only from the third detail step up.
+const BUMP = `vec3 lkLean(vec3 n, vec3 p, float h, float f) { vec3 a = dFdx(p), b = dFdy(p), r = cross(b, n), q = cross(n, a); float d = dot(a, r) * f; return normalize(abs(d) * n - sign(d) * (dFdx(h) * r + dFdy(h) * q)); }\n`;
+const rich = n => (G.detail ?? 1) >= n, lit = new Set(), keep = (m, k) => { lit.add(m); m.customProgramCacheKey = () => k() + (rich(2) ? '+' : ''); return m; };
+const lean = (s, k) => rich(2) ? s.replace('void main() {', BUMP + 'float lkH_ = 0.;\nvoid main() {').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ mediump float f = smoothstep(95., 25., length(vViewPosition)); if (f > .01) normal = lkLean(normal, -vViewPosition, lkH_ * f * ${k}, faceDirection); }`) : s;
+// The detail step changed: everything drawn with these looks is built again.
+export const relook = () => { for (const m of lit) m.needsUpdate = true; };
 const share = s => { Object.assign(s.uniforms, G.bakeU, U); }, HEAD = 'uniform sampler2D lkN; uniform vec4 lkS; uniform vec3 lkD;\n';
 
 // ---------- everything that is built ----------
@@ -40,9 +46,9 @@ lkT.rgb = mix(lkT.rgb, vec3(.78), step(.5, vEx.z)); diffuseColor *= lkT;`).repla
   diffuseColor.rgb *= 1. - a * .3 * lkA.y * smoothstep(.5, .75, n.g);
   mediump float chip = vEx.x * smoothstep(.42, .66, n.b * .55 + n.g * .45); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + .03, a * chip);
   diffuseColor.rgb *= 1. - lkS.x * .22 * (1. - bare);
-  lkR = mix(${rough.toFixed(2)}, .46, bare) + (n.b - .5) * .22 + low * .15 - lkS.x * (.22 + .3 * lkA.y); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(lkR, .16, 1.);'); if (!m.isMeshStandardMaterial) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', SHEEN);
+  ${rich(2) ? 'lkH_ = n.b * .6 + lkT.g * .9 + n.g * .5;' : ''} lkR = mix(${rough.toFixed(2)}, .46, bare) + (n.b - .5) * .22 + low * .15 - lkS.x * (.22 + .3 * lkA.y); }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(lkR, .16, 1.);'); if (!m.isMeshStandardMaterial) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', SHEEN); s.fragmentShader = lean(s.fragmentShader, '.022');
   };
-  m.customProgramCacheKey = () => 'wear' + k; return m;
+  return keep(m, () => 'wear' + k);
 }
 
 // ---------- the ground ----------
@@ -65,10 +71,10 @@ mediump vec3 lkT = texture2D(map, vMapUv).rgb;
   mediump float worn = a * smoothstep(.36, .62, g.g + (lkH.g - .5) * .55 + (fine.g - .5) * .25);
   c = mix(c, dirt, max(soil * .42, worn * .85));
   mediump float bare = max(max(worn, soil), 1. - green); c += bare * nearby * a * (smoothstep(.72, .82, fine.b) * .11 - smoothstep(.32, .2, fine.b) * .035) * (c + .05) * 3.;
-  c *= (1. - g.r * .95) * (1. - lkS.x * (.1 + .28 * bare)); diffuseColor.rgb = c; lkR = .97 - lkS.x * (.2 + .42 * bare) - bare * .05; }`).replace('#include <opaque_fragment>', SHEEN);
+  c *= (1. - g.r * .95) * (1. - lkS.x * (.1 + .28 * bare)); diffuseColor.rgb = c; lkR = .97 - lkS.x * (.2 + .42 * bare) - bare * .05; ${rich(2) ? 'lkL = .55 * (vec2(fine.b * .5 + fine.g * 1.4) - vec2(dot(texture2D(lkN, (vWp.xz + vec2(.03, 0.)) * .41).bg, vec2(.5, 1.4)), dot(texture2D(lkN, (vWp.xz + vec2(0., .03)) * .41).bg, vec2(.5, 1.4)))) * smoothstep(80., 15., lkF) * (.7 + bare);' : ''} }`).replace('#include <opaque_fragment>', SHEEN); if (rich(2)) s.fragmentShader = s.fragmentShader.replace('void main() {', 'vec2 lkL = vec2(0.);\nvoid main() {').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + (viewMatrix * vec4(lkL.x, 0., lkL.y, 0.)).xyz * 1.5);');
     extra?.(s);
   };
-  m.customProgramCacheKey = () => 'ground' + (extra ? 2 : 1); return m;
+  return keep(m, () => 'ground' + (extra ? 2 : 1));
 }
 
 // ---------- leaves ----------
@@ -89,7 +95,43 @@ vTy = position.y;
 
 // ---------- people and vehicles ----------
 // A thin light edge keeps a squad readable against grass and rubble.
+const edge = k => `{ mediump float e = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); outgoingLight += (reflectedLight.indirectDiffuse + .01) * e * e * e * lkS.y * ${(k * 4).toFixed(2)} * (.35 + .65 * clamp(normal.y * .5 + .5, 0., 1.)); }\n#include <opaque_fragment>`;
 export function rim(m, k = .3) {
-  m.onBeforeCompile = s => { share(s); s.fragmentShader = HEAD + s.fragmentShader.replace('#include <opaque_fragment>', `{ mediump float e = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); outgoingLight += (reflectedLight.indirectDiffuse + .01) * e * e * e * lkS.y * ${(k * 4).toFixed(2)} * (.35 + .65 * clamp(normal.y * .5 + .5, 0., 1.)); }\n#include <opaque_fragment>`); };
+  m.onBeforeCompile = s => { share(s); s.fragmentShader = HEAD + s.fragmentShader.replace('#include <opaque_fragment>', edge(k)); };
   m.customProgramCacheKey = () => 'rim' + k; return m;
 }
+const SIDES = 'vec3 lkA = abs(vLn); vec2 lkQ = lkA.y > .62 ? vLp.xz : lkA.x > lkA.z ? vLp.zy : vLp.xy;';
+// Legs that walk. ex.y is +1 on the left leg and -1 on the right, gait is how far along its swing each soldier is, from -1 to 1.
+const STRIDE = `#include <begin_vertex>
+if (ex.y != 0. && gait != 0.) { float a = gait * ex.y, h = a * .62, k = -(max(0., -a) * .75 + .12 * abs(a)); vec2 r = transformed.yz - vec2(.84, 0.); if (r.x < -.4) { r.x += .4; r = vec2(r.x * cos(k) - r.y * sin(k), r.x * sin(k) + r.y * cos(k)); r.x -= .4; } transformed.yz = vec2(r.x * cos(h) - r.y * sin(h), r.x * sin(h) + r.y * cos(h)) + vec2(.84, 0.); }`;
+export const stride = m => { m.onBeforeCompile = s => { s.vertexShader = 'attribute vec3 ex; attribute float gait;\n' + s.vertexShader.replace('#include <begin_vertex>', STRIDE); }; m.customProgramCacheKey = () => 'walk'; return m; };
+// Soldiers. ex.x: 0 plain, 1 printed cloth, 2 glass or metal.
+export function cloth(m) {
+  m.onBeforeCompile = s => {
+    share(s); s.vertexShader = 'attribute vec3 ex; attribute float gait; varying vec3 vEx, vLp, vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', STRIDE + '\nvEx = ex; vLp = position; vLn = normal;');
+    s.fragmentShader = 'varying vec3 vEx, vLp, vLn;\n' + HEAD + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ ${SIDES} mediump vec4 n = texture2D(lkN, lkQ * .8 + .13), f = texture2D(lkN, lkQ * vec2(1.9, .9)); mediump float c = step(.5, vEx.x) * step(vEx.x, 1.5); vec3 b = diffuseColor.rgb;
+  b = mix(b, b * vec3(.5, .52, .45), c * smoothstep(.54, .6, n.r)); b = mix(b, b * vec3(1.55, 1.38, 1.2), c * smoothstep(.58, .63, n.g)); b = mix(b, b * .42, c * smoothstep(.66, .7, n.b * .6 + n.r * .4));
+  b *= 1. + (f.g - .5) * .42 * step(vEx.x, 1.5); b = mix(b, lkD * .8, smoothstep(.5, .02, vLp.y + (f.g - .5) * .3) * .62 * step(vEx.x, 1.5)); b *= .74 + .26 * smoothstep(.1, 1.25, vLp.y); diffuseColor.rgb = b; ${rich(2) ? 'lkH_ = f.g * 1.2 + n.b * .25;' : ''} }`).replace('#include <opaque_fragment>', `outgoingLight += reflectedLight.indirectDiffuse * step(1.5, vEx.x) * pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.) * 3.;\n` + edge(.5)); s.fragmentShader = lean(s.fragmentShader, '.016');
+  };
+  return keep(m, () => 'cloth');
+}
+// Vehicles. ex.x: 0 painted (ex.y = 1 above the mud line), 1 track (ex.y counts links), 2 wheel turning about the height and depth in ex.y and ex.z,
+// 3 glass, 4 bare metal and rubber, 5 clean paint. odo is how far this one has driven.
+export function paint(m, odo = { value: 0 }) {
+  m.odo = odo; m.onBeforeCompile = s => {
+    share(s); s.uniforms.odo = odo; const roll = v => `if (ex.x > 1.5 && ex.x < 2.5) { float a = odo / max(.2, ex.y), c = cos(a), q = sin(a); ${v} }`;
+    s.vertexShader = 'attribute vec3 ex; uniform float odo; varying vec3 vEx, vLp, vLn;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + roll('objectNormal.yz = vec2(objectNormal.y * c + objectNormal.z * q, objectNormal.z * c - objectNormal.y * q);')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvEx = ex; vLp = position; vLn = normal;\n' + roll('vec2 r = transformed.yz - ex.yz; transformed.yz = vec2(r.x * c + r.y * q, r.y * c - r.x * q) + ex.yz;'));
+    s.fragmentShader = 'uniform float odo; varying vec3 vEx, vLp, vLn; float lkR = .8;\n' + HEAD + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ ${SIDES} mediump vec4 n = texture2D(lkN, lkQ * .075 + .21), f = texture2D(lkN, lkQ * .42); mediump float k = floor(vEx.x + .5), pt = k < .5 ? 1. : 0., any = k < .5 || k > 4.5 ? 1. : 0.; vec3 c = diffuseColor.rgb;
+  c = mix(c, c * vec3(.5, .55, .5), pt * smoothstep(.535, .56, n.r * .8 + f.r * .2)); c = mix(c, c * vec3(1.5, 1.22, .92), pt * smoothstep(.56, .585, n.g * .8 + f.g * .2)); c *= 1. + any * (f.g - .5) * .26;
+  mediump float cu = length(fwidth(vLn)) / max(length(fwidth(vLp)), 1e-4), near1 = smoothstep(70., 25., length(vViewPosition)), wear = smoothstep(8., 20., cu) * near1 * (any + .5 * step(3.5, k));
+  c = mix(c, c * 1.45 + .035, wear * smoothstep(.3, .62, f.b * .5 + f.g * .5) * .8);
+  mediump float st = texture2D(lkN, vec2(lkQ.x * .6, lkQ.y * .03)).g * (1. - lkA.y); c *= 1. - any * smoothstep(.55, .8, st) * .28;
+  if (k == 1.) { mediump float u = fract(vEx.y - odo / .17), g = smoothstep(.0, .1, u) * smoothstep(1., .86, u), pad = smoothstep(.25, .32, u) * smoothstep(.78, .71, u); c = mix(c * .35, mix(c * 1.25, c * .8, pad), g); c = mix(c, lkD * .9, smoothstep(.35, .7, f.g) * .34); lkR = .7; }
+  mediump float mud = (k == 0. || k > 3.5 ? (1. - step(.5, vEx.y)) * (k == 4. ? .8 : 1.) : k == 2. ? .8 : 0.) * smoothstep(1.35, .25, vLp.y + (n.g - .5) * .9 + (f.g - .5) * .5); c = mix(c, lkD * (.8 + f.b * .5), mud * .68); c = mix(c, lkD * 1.5, any * smoothstep(.6, 1., vLn.y) * smoothstep(.45, .75, n.b * .4 + f.g * .6) * .22);
+  lkR = k == 3. ? .12 : k == 4. ? .55 : .8 - wear * .25 + mud * .15; lkR -= lkS.x * .3 * (1. - step(2.5, k) * step(k, 3.5)); ${rich(2) ? 'lkH_ = k == 3. ? 0. : f.b * .5 + f.g * .8 + mud * 1.5;' : ''} diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(lkR, .08, 1.);').replace('#include <opaque_fragment>', edge(.25)); s.fragmentShader = lean(s.fragmentShader, '.006');
+  };
+  return keep(m, () => 'paint');
+}
+export const unkeep = m => { lit.delete(m); m.dispose(); };

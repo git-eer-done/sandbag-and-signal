@@ -3,10 +3,10 @@ import { G, clamp } from './util.js';
 
 // Name, frames a second, rules ticks a second, shadow refresh (every n frames), effects share, autosave seconds, sounds at once.
 export const MODES = {
-  saver: ['Battery Saver', 30, 30, 4, .45, 300, 10, '30 frames a second, fewer effects, calmer rules clock'],
-  balanced: ['Balanced', 60, 60, 2, .8, 150, 20, '60 frames a second'],
-  pro: ['ProMotion', 120, 60, 2, .9, 150, 26, 'Up to 120 where the screen and browser allow it'],
-  ultra: ['Plugged-In Ultra', 120, 60, 1, 1, 120, 32, 'Everything on. Best while charging'],
+  saver: ['Battery Saver', 30, 30, 4, .45, 300, 10, '30 frames a second. Every shape and all the shading, finest up close'],
+  balanced: ['Balanced', 60, 60, 2, .8, 150, 20, '60 frames a second. Full detail from further away'],
+  pro: ['ProMotion', 120, 60, 2, .9, 150, 26, 'Up to 120 where the screen allows it. Adds rough, chipped surfaces'],
+  ultra: ['Plugged-In Ultra', 120, 60, 1, 1, 120, 32, 'Up to 120, everything on, sharper shadows, detail furthest out. Best while charging'],
 };
 export const HEAT = ['Nominal', 'Fair', 'Serious', 'Critical'];
 // What each class of device starts with. Units is the most that can be called in before Stress Test is needed.
@@ -16,7 +16,7 @@ export const TIERS = [
   { n: 'iPad Pro or Air with an M chip', units: 320, size: 7680, shadow: 1536, mode: 'balanced', fx: 1 },
   { n: 'Desktop or laptop', units: 700, size: 15360, shadow: 2048, mode: 'ultra', fx: 1 },
 ];
-export const P = G.power = { mode: 'balanced', tier: 3, hand: false, heat: 0, plug: null, level: null, stress: false, low: false, scale: 1, calm: false, lite: false, hud: false, saveData: false, simple: false, idle: false, ms: 0, ft: 16 };
+export const P = G.power = { mode: 'balanced', tier: 3, hand: false, heat: 0, plug: null, level: null, stress: false, low: false, scale: 1, calm: false, lite: false, hud: false, saveData: false, simple: false, idle: false, ease: 0, ms: 0, ft: 16 };
 // Speed is how long a fixed sum takes, in milliseconds: small is quick.
 export function classify({ phone, pad, touch, cores = 4, mem = 0, speed = 20 }) {
   if (phone) return cores < 6 && speed > 14 || speed > 30 || mem && mem < 4 ? 0 : 1; if (pad) return cores >= 8 && speed < 16 ? 2 : speed > 34 ? 0 : 1; if (touch) return speed > 34 || mem && mem < 4 ? 0 : 1; return mem && mem < 4 || speed > 60 ? 1 : 3;
@@ -27,12 +27,16 @@ export function slice(n = 9000) { let a = 1.1; for (let i = 0; i < n; i++) a = M
 export const heatOf = (now, best) => { const r = now / Math.max(.01, best); return r > 1.9 ? 3 : r > 1.5 ? 2 : r > 1.22 ? 1 : 0; };
 export const mode = () => MODES[P.mode] || MODES.balanced;
 export const fps = () => P.idle ? 12 : P.heat > 2 ? 30 : P.heat > 1 ? Math.min(60, mode()[1]) : mode()[1];
+// How much is drawn, 0 to 3. It climbs with the frame rate that was picked, stops at what the device can carry, and steps down when it is
+// hot or cannot keep up. Step 0 already has every shape and all the shading; the steps above it add reach, surface relief and sharper shadows.
+export const STEPS = ['Good', 'High', 'Very high', 'Everything'];
+export const detail = () => clamp(Math.min({ saver: 0, balanced: 1, pro: 2, ultra: 3 }[P.mode] ?? 1, [1, 2, 3, 3][P.tier]) - (P.heat > 1 ? 2 : P.heat) - (P.ease || 0), 0, 3);
 export const hertz = () => P.heat > 1 || P.mode === 'saver' ? 30 : mode()[2];
 export const onBattery = () => P.plug === false || P.plug === null && P.hand;
 export const saveEvery = () => mode()[5] * (onBattery() ? 1.3 : 1);
 export const voices = () => P.low || P.heat > 2 ? 8 : P.heat > 1 ? 12 : mode()[6];
 export const effects = () => (P.lite ? .35 : 1) * mode()[4] * TIERS[P.tier].fx * [1, .85, .55, .3][P.heat] * (P.low ? .6 : 1);
-export const shadowSize = () => Math.max(512, TIERS[P.tier].shadow >> (P.heat > 1 || P.mode === 'saver' ? 1 : 0));
+export const shadowSize = () => Math.max(512, P.mode === 'ultra' && detail() > 2 ? TIERS[P.tier].shadow * 1.5 : TIERS[P.tier].shadow >> (P.heat > 1 || P.mode === 'saver' ? 1 : 0));
 // On a handheld in Day Mode the sun stands still, so its shadows need drawing far less often.
 export const shadowEvery = () => Math.min(12, mode()[3] * (P.heat > 1 ? 3 : P.heat ? 2 : 1) * (P.hand && G.day?.on && !G.day.dusk ? 2 : 1));
 export const unitCap = () => Math.round(TIERS[P.tier].units * (P.stress && P.heat < 2 && P.plug !== false ? 2.5 : 1) * [1, 1, .8, .6][P.heat]);
