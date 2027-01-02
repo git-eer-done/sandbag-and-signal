@@ -2,11 +2,12 @@
 // same doors and firing slits the rules use, so what you can shoot through is what you see. What stops a shell is still decided in data.js.
 import * as T from '../vendor/three.module.min.js';
 import { hull, slab, ext, prism, skin, limb, turned, rb } from './shape.js';
+import { WALL } from './walls.js';
 import { hutProps, towerProps, doorway, face, slit, lamp, mast, vent, stack, hvac, bags, ladder, conduit, pane, hollow, block } from './kit.js';
 
 const D = 0x3a3f3a, DM = 0x3a3f3d, VOID = 0x0b0c0b, MT = 0x6d736c, OL = 0x5c6247, GRASS = 0x5f6a3c, GLASS = 0x2c3a40, ROOF = 0x3c4442, TILE = 0x7a3f2c, WOOD = 0x6b5138, WHT = 0xc9ccc4, CYAN = 0x5fc4d6;
 // What a part is made of, for the wall shader: thin faces may chip, rain runs down from `top`, and bare metal carries no wall picture.
-function fin(g, top, bare = 0) {
+export function fin(g, top, bare = 0) {
   const p = g.attributes.position, n = p.count, e = new Float32Array(n * 3), q = [0, 1, 2].map(() => new T.Vector3()); for (let i = 0; i < n; i += 3) { for (let k = 0; k < 3; k++) q[k].fromBufferAttribute(p, i + k); const a = q[0].distanceTo(q[1]), b = q[1].distanceTo(q[2]), c = q[2].distanceTo(q[0]), s = (a + b + c) / 2, h = 2 * Math.sqrt(Math.max(0, s * (s - a) * (s - b) * (s - c))) / Math.max(a, b, c); for (let k = 0; k < 3; k++) { e[(i + k) * 3] = !bare && h < .09 ? 1 : 0; e[(i + k) * 3 + 1] = top === undefined ? 9 : Math.max(0, top - q[k].y); e[(i + k) * 3 + 2] = bare; } }
   g.setAttribute('ex', new T.BufferAttribute(e, 3)); return g;
 }
@@ -133,7 +134,7 @@ function mount(def, hex) {
 export function built(def, hex, mat, own) {
   const id = def.id; let o = null; if (def.parts === def.spin) { if (['twRadar', 'radar'].includes(id)) o = dish(id === 'radar' ? 3.4 : 4, 1.9, def.spin[0][1]); else if (id === 'rdLab') o = [m(rb(0, 7.55, 0, 1.9, .3, .3, 0xdfe2da)), ...[-1, 1].map(s => m(dome(.34, .3, CYAN, s * .95, 7.7, 0, 10)))]; }
   else if (def.bldg) o = hut(def, hex, mat); else if (id === 'twCorner') o = corner(def, hex); else if (['twGuard', 'twLight', 'tower'].includes(id)) { const h2 = own ? WOOD : hex; o = [...posts(def, h2, id === 'tower' ? 6 : def.deck), ...(id === 'twLight' ? [m(lathe([[0, .5], [.2, .45], [.3, .18], [.55, .18], [.55, 0]], D, 0, 8, 0, 12)), m(lathe([[-.42, .5], [-.3, .56], [.15, .45], [.42, .2], [.42, 0]], DM, 0, 0, 0, 14).rotateX(Math.PI / 2).translate(0, 8.95, -.5)), m(lathe([[0, .5], [.02, 0]], 0xfff2c8, 0, 0, 0, 14).rotateX(-Math.PI / 2).translate(0, 8.95, -.93))] : [])]; }
-  else if (def.cat === 'Towers' && def.deck) o = tower(def, hex); else if (own && SHAPE[id]) o = SHAPE[id](def, hex); else if (own && ['Weapons', 'Lasers'].includes(def.cat) && (def.mat === 'steel' && !def.look || id === 'eCoast') && !def.sentry && !def.ramp) o = mount(def, hex);
+  else if (def.cat === 'Towers' && def.deck) o = tower(def, hex); else if (own && (SHAPE[id] || WALL[id])) o = (SHAPE[id] || WALL[id])(def, hex); else if (own && ['Weapons', 'Lasers'].includes(def.cat) && (def.mat === 'steel' && !def.look || id === 'eCoast') && !def.sentry && !def.ramp) o = mount(def, hex);
   if (!o) return null; for (const g of o) if (!g.attributes.uv) { const p = g.attributes.position, n = g.attributes.normal, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)), b = Math.abs(n.getY(i)), c = Math.abs(n.getZ(i)); u[i * 2] = (a > b && a > c ? p.getZ(i) : p.getX(i)) / 2; u[i * 2 + 1] = (b > a && b > c ? p.getZ(i) : p.getY(i)) / 2; } g.setAttribute('uv', new T.BufferAttribute(u, 2)); } return o;
 }
 const SHAPE = {

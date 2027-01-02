@@ -23,7 +23,7 @@ const wait = (u, s, text, done) => { u.order = { k: 'hold' }; u.path = null; u.b
 // The nearest enemy soldiers within a throw.
 export function mark(u, r = BANG) { let b = null, bd = r; for (const q of foes(u)) { if (!q.members || q.t.mech) continue; const d = hyp(q.x - u.x, q.z - u.z); if (d < bd && (known(u, q) || d < 12)) { bd = d; b = q; } } return b; }
 export function bang(u) {
-  const t = mark(u); if (!t || !(u.bangs > 0)) return false; u.bangs--; const x = t.x, z = t.z, y = t.y; for (const m of u.members) if (!m.st) { m.thr = performance.now() / 1000 + .6; break; }
+  const t = mark(u); if (!t || !(u.bangs > 0)) return false; u.bangs--; const x = t.x, z = t.z, y = t.y; for (const m of u.members) if (!m.st) { m.thr = G.time + .9; break; }
   G.later(.9, () => { for (let i = 0; i < 2; i++) G.later(i * .25, () => { const a = x + rnd(-2, 2), b = z + rnd(-2, 2); flash(a, y + 1, b, 3); fx.sparks(a, y + .6, b, 16); part(a, y + 1, b, { l: .22, s0: 3, s1: 7, c: 0xffffff, add: 1, a: 1.4 }); part(a, y + 1, b, { vy: .6, l: 2.6, s0: 1, s1: 3.4, c: 0xdcdcd4, a: .5 }); G.audio?.blast?.(a, b, 1); });
     let n = 0; for (const q of foes(u)) if (q.members && !q.t.mech && hyp(q.x - x, q.z - z) < 10) { const s = STUN * (q.t.elite ? .5 : 1); q.emp = Math.max(q.emp || 0, G.time + s); q.supp = Math.max(q.supp, q.t.elite ? .6 : 1.1); q.morale -= .12; q.daze = G.time + s; n++; } if (!u.side) G.say(0, `${u.call}: flashbangs out, ${n} ${n === 1 ? 'team' : 'teams'} stunned`, 'good', { x, z }); else if (n) G.say(0, 'Flashbangs! Our troops are stunned', 'loss', { x, z }); });
   return true;

@@ -2171,5 +2171,9 @@ export default {
 "Night sights": "Viseurs nocturnes",
 "Grappling ropes": "Grappins",
 "Switch off": "Éteindre",
-"Make unbreakable": "Rendre incassable"
+"Make unbreakable": "Rendre incassable",
+"Helper off. Tap the small portrait to bring them back": "Assistant désactivé. Touchez le petit portrait pour le faire revenir",
+"Coach explains things as they come up. Advisor only warns about real problems. Off leaves a small portrait in the corner.": "Entraîneur explique les choses au fil du jeu. Conseiller ne signale que les vrais problèmes. Désactivé laisse un petit portrait dans le coin.",
+"Corporal Patch": "Caporal Patch",
+"Your field advisor: runs the lessons, warns about trouble and points at the right button.": "Votre conseiller de terrain : il mène les leçons, signale les ennuis et montre le bon bouton."
 };

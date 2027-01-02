@@ -2171,5 +2171,9 @@ export default {
 "Night sights": "Miras nocturnas",
 "Grappling ropes": "Cuerdas con gancho",
 "Switch off": "Apagar",
-"Make unbreakable": "Hacer irrompible"
+"Make unbreakable": "Hacer irrompible",
+"Helper off. Tap the small portrait to bring them back": "Ayudante desactivado. Toca el retrato pequeño para que vuelva",
+"Coach explains things as they come up. Advisor only warns about real problems. Off leaves a small portrait in the corner.": "Entrenador explica las cosas según aparecen. Asesor solo avisa de problemas reales. Desactivado deja un retrato pequeño en la esquina.",
+"Corporal Patch": "Cabo Patch",
+"Your field advisor: runs the lessons, warns about trouble and points at the right button.": "Tu asesor de campo: dirige las lecciones, avisa de los problemas y señala el botón correcto."
 };

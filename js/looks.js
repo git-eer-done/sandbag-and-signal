@@ -101,9 +101,9 @@ export function rim(m, k = .3) {
   m.customProgramCacheKey = () => 'rim' + k; return m;
 }
 const SIDES = 'vec3 lkA = abs(vLn); vec2 lkQ = lkA.y > .62 ? vLp.xz : lkA.x > lkA.z ? vLp.zy : vLp.xy;';
-// Legs that walk. ex.y is +1 on the left leg and -1 on the right, gait is how far along its swing each soldier is, from -1 to 1.
+// Legs that walk, and legs that push a crawling soldier forward (ex.y of 2). ex.y is +1 on the left leg and -1 on the right, gait is how far along its swing each soldier is, from -1 to 1.
 const STRIDE = `#include <begin_vertex>
-if (ex.y != 0. && gait != 0.) { float a = gait * ex.y, h = a * .62, k = -(max(0., -a) * .75 + .12 * abs(a)); vec2 r = transformed.yz - vec2(.84, 0.); if (r.x < -.4) { r.x += .4; r = vec2(r.x * cos(k) - r.y * sin(k), r.x * sin(k) + r.y * cos(k)); r.x -= .4; } transformed.yz = vec2(r.x * cos(h) - r.y * sin(h), r.x * sin(h) + r.y * cos(h)) + vec2(.84, 0.); }`;
+if (abs(ex.y) > 1.5) { float a = max(0., gait * sign(ex.y)), t = clamp((transformed.z - .1) / .42, 0., 1.); transformed.x += sign(ex.y) * .17 * t * a; transformed.z -= .24 * t * a; } else if (ex.y != 0. && gait != 0.) { float a = gait * ex.y, h = a * .62, k = -(max(0., -a) * .75 + .12 * abs(a)); vec2 r = transformed.yz - vec2(.84, 0.); if (r.x < -.4) { r.x += .4; r = vec2(r.x * cos(k) - r.y * sin(k), r.x * sin(k) + r.y * cos(k)); r.x -= .4; } transformed.yz = vec2(r.x * cos(h) - r.y * sin(h), r.x * sin(h) + r.y * cos(h)) + vec2(.84, 0.); }`;
 export const stride = m => { m.onBeforeCompile = s => { s.vertexShader = 'attribute vec3 ex; attribute float gait;\n' + s.vertexShader.replace('#include <begin_vertex>', STRIDE); }; m.customProgramCacheKey = () => 'walk'; return m; };
 // Soldiers. ex.x: 0 plain, 1 printed cloth, 2 glass or metal.
 export function cloth(m) {

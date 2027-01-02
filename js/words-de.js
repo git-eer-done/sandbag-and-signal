@@ -2171,5 +2171,9 @@ export default {
 "Night sights": "Nachtsichtgeräte",
 "Grappling ropes": "Enterhaken",
 "Switch off": "Ausschalten",
-"Make unbreakable": "Unzerstörbar machen"
+"Make unbreakable": "Unzerstörbar machen",
+"Helper off. Tap the small portrait to bring them back": "Helfer aus. Tippe auf das kleine Porträt, um ihn zurückzuholen",
+"Coach explains things as they come up. Advisor only warns about real problems. Off leaves a small portrait in the corner.": "Trainer erklärt alles, wenn es auftaucht. Berater warnt nur bei echten Problemen. Aus lässt ein kleines Porträt in der Ecke.",
+"Corporal Patch": "Gefreiter Patch",
+"Your field advisor: runs the lessons, warns about trouble and points at the right button.": "Dein Feldberater: leitet die Lektionen, warnt vor Ärger und zeigt auf den richtigen Knopf."
 };
