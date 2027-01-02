@@ -20,7 +20,7 @@ export const prism = (pts, b, hex, ex) => hull(pts.map(p => V(-p[2], p[1], p[0])
 export const slab = (pts, y0, y1, k, b, hex, ex, dz = 0) => hull(pts.map(p => V(p[0], y0, p[1])), pts.map(p => V(p[0] * k, y1, p[1] * k + dz)), b, hex, ex);
 // And from the front: outline [x, y] from z0 to z1.
 export const ext = (pts, z0, z1, b, hex, ex) => hull(pts.map(p => V(p[0], p[1], z0)), pts.map(p => V(p[0], p[1], z1)), b, hex, ex);
-function hull(L, R, b, hex, ex) {
+export function hull(L, R, b, hex, ex) {
   const o = bag(hex, ex), n = L.length, avg = E => E.reduce((a, p) => a.add(p), V(0, 0, 0)).divideScalar(n), mid = avg(L).add(avg(R)).multiplyScalar(.5);
   if (!lod.fine) b = 0; const e = (a, c, k) => c.clone().sub(a).setLength(Math.min(k, c.distanceTo(a) * .45)), F = [];
   for (let i = 0; i < n; i++) { const j = (i + 1) % n, nn = V(0, 0, 0).crossVectors(L[j].clone().sub(L[i]), R[i].clone().sub(L[i])).normalize(), c = L[i].clone().add(R[j]).multiplyScalar(.5).sub(mid); if (nn.dot(c) < 0) nn.negate(); F.push({ n: nn, q: [[L[i], L[j], R[i]], [L[j], L[i], R[j]], [R[j], R[i], L[j]], [R[i], R[j], L[i]]].map(([a, c1, c2]) => b ? a.clone().add(e(a, c1, b)).add(e(a, c2, b)) : a) }); const q = F[i].q; o.quad(q[0], q[1], q[2], q[3], nn, nn, nn, nn); }

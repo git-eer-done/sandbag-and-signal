@@ -17,6 +17,7 @@ export const KINDS = {
 export const DOCTRINE = {
   infantry: ['Line infantry', ['rifle', 'mg', 'atgm', 'rifle', 'rifle', 'eng', 'mg', 'jav', 'rifle']], snipers: ['Dug-in snipers', ['scout', 'amr', 'mg', 'scout', 'rifle', 'amr', 'manpad', 'scout', 'mg']],
   technicals: ['Gun trucks and cheap drones', ['tech', 'tech', 'dteam', 'rcl', 'tech', 'rifle', 'tech', 'dteam', 'tech']], armor: ['Armored reserve', ['ifv', 'rifle', 'mbt', 'atgm', 'ifv', 'rifle', 'mbt', 'eng', 'mg']], drones: ['Drone crews', ['dteam', 'rifle', 'dteam', 'manpad', 'mg', 'dteam', 'sdrone', 'rifle', 'rifle']],
+  special: ['Special forces', ['rifle', 'alfa', 'mg', 'spetsnaz', 'rifle', 'jiaolong', 'atgm', 'rifle', 'alfa']],
 };
 export const FACTIONS = [['Iron Pact', '#e07a3a'], ['Gray Legion', '#9fb0c8'], ['Red Talon', '#d8434a'], ['Jade Front', '#4fb286']];
 const MINOR = new Set(['post', 'relay', 'prison', 'mobile']);   // not needed for victory

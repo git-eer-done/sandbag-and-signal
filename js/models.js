@@ -7,9 +7,12 @@ import { wear, rim, paint } from './looks.js';
 import { RIG } from './rigs.js';
 import { AIR } from './wings.js';
 import { BOT, SENTRY } from './bots.js';
-import { lod, rb, mark, prism, skin } from './shape.js';
-const CUT = { ...RIG, ...BOT, ...AIR };
-import { dress, block, beveled, hollow, below } from './kit.js';
+import { lod, rb, mark, prism, skin, slab, turned, limb } from './shape.js';
+const CUT = { ...RIG, ...BOT, ...AIR, ...FUT };
+import { dress, block, beveled, hollow, below, gateKit } from './kit.js';
+import { built, useLeaf } from './built.js';
+import { FUT } from './future.js';
+useLeaf(() => [rb(0, 0, 0, 6, 5.2, .3, 0x6a5b3a), ...gateKit(6, 4.6, 0, .3)].map(g => g.attributes.ex && g.attributes.ex.getZ(0) ? g : mark(g, 0, 9, 1)));
 
 const Matte = function ({ roughness, metalness, ...o }) { return new T.MeshLambertMaterial(o); }; // no gloss
 const srgb = h => new T.Color().setHex(h).toArray();
@@ -50,8 +53,8 @@ export function cyl(x, y, z, r1, r2, h, hex, seg = 10, rx = 0, rz = 0, ry = 0) {
 export function pieceGeo(def, mat) {
   const hex = mat === def.mat && def.mat === 'fabric' ? 0x6d7350 : MAT[mat].tint, out = [], own = mat === def.mat, look = own ? def.look : null, [w, h, d] = def.size;
   const inside = own && (def.bldg || def.cat === 'Towers' && !def.parts.some(p => p[3] < .3 && p[5] < .3 && p[1] < 0) || ['cp', 'ammo', 'bunker', 'barracks'].includes(def.id)), boxes = () => { for (const p of def.parts) { const c = p[6] ?? hex, lift = def.id === 'bHosp' && p[6] && p[5] < .05 ? 1.32 : 0, g = beveled(def, p) ? block(p[0], p[1], p[2], p[3], p[4], p[5], c, Math.min(.14, .04 + Math.min(p[3], p[4], p[5]) * .09)) : below(bx(p[0], p[1], p[2], p[3], p[4], p[5], c), def.bldg || inside ? (def.deck || h) + .1 : p[1] + p[4]); if (lift) g.translate(0, lift, .17); out.push(inside ? hollow(g, w / 2, d / 2, (def.deck || h) - .05) : g); } };
-  let m = MATS[mat];
-  if (look === 'bags') {
+  let m = MATS[mat]; const shaped = (own || def.bldg || def.tower) && built(def, hex, mat, own);
+  if (shaped) out.push(...shaped); else if (look === 'bags') {
     for (const p of def.parts) {
       const nx = Math.max(1, Math.round(p[3] / .6)), ny = Math.max(1, Math.round(p[4] / .18)), nz = Math.max(1, Math.round(p[5] / .36)), sx = p[3] / nx, sy = p[4] / ny, sz = p[5] / nz;
       out.push(bx(p[0], p[1], p[2], p[3] * .9, p[4] * .96, p[5] * .82, 0x7d6b4a));
@@ -81,20 +84,25 @@ export function pieceGeo(def, mat) {
     const u = g.attributes.uv.array; for (let i = 0; i < u.length; i++) u[i] *= 4; const t = tint(g, 0xffffff), c = t.attributes.color, q = t.attributes.position, cs = def.thermal ? [0x8b8a72, 0x6f705c, 0x9a9680] : [0x4f5a30, 0x7a6b42, 0x38452a]; for (let i = 0; i < c.count; i++) { const v = noise(q.getX(i) * .8 + 20, q.getZ(i) * .8 + 20, 8); c.array.set(srgb(cs[v < .4 ? 0 : v < .65 ? 1 : 2]), i * 3); } out.push(t); m = MATS.camo;
   } else if (SENTRY[def.id] && own) { out.push(...SENTRY[def.id][0]()); m = MATS.sentry;
   } else if (look === 'decoy') { out.push(...vehicleParts('mbt', 1).flatMap(g => g)); m = MATS.plain; } else boxes();
-  if (def.barrel && own && !def.sentry) { if (!def.look && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
-  if (own && def.parts !== def.spin && !def.sentry) out.push(...dress(def, hex));
+  if (def.barrel && own && !def.sentry) { if (!def.look && !shaped && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
+  if (own && !shaped && def.parts !== def.spin && !def.sentry) out.push(...dress(def, hex));
   return { geo: merge(out.map(g => { const n = g.attributes.position.count; g.attributes.uv || g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.ex) { const e = new Float32Array(n * 3); for (let i = 0; i < n; i++) e[i * 3 + 1] = 9; g.setAttribute('ex', new T.BufferAttribute(e, 3)); } return g; })), mat: m };
 }
 // Moving part of a weapon piece. Its muzzle points to -z.
 export function gunHead(def) {
   if (SENTRY[def.id]) return merge(SENTRY[def.id][1]().map(g => { g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }));
-  const o = [], s = def.head || .5, f = def.fat || .09, c = 0x4a5040;
-  if (def.id === 'eSam') { for (const x of [-.5, .5]) for (const y of [0, .42]) o.push(bx(x, y, -.2, .36, .36, 1.9, c)); o.push(bx(0, -.1, .1, .4, .6, .6, 0x2f3430)); }
-  else {
-    if (s > .55) { o.push(bx(0, -.35, .1, s * 1.3, s * .85, s * 1.5, c)); o.push(bx(s * .5, .1 * s, -s * .5, s * .25, s * .25, .08, 0x6c8b94)); } else o.push(bx(0, -.14, .25, .2, .26, .75, 0x2c302c));
-    if (def.twin) for (const x of [-.75, .75]) o.push(cyl(x, 0, -def.barrel / 2, f / 2 * .85, f / 2, def.barrel, 0x33372f, 9, Math.PI / 2), cyl(x, 0, -def.barrel, f * .9, f * .7, f * 2.4, 0x23261f, 8, Math.PI / 2)); else
-    o.push(cyl(0, 0, -def.barrel / 2, f / 2 * .85, f / 2, def.barrel, 0x33372f, 9, Math.PI / 2)); o.push(cyl(0, 0, -def.barrel, f * .75, f * .75, f * 2.4, 0x23261f, 8, Math.PI / 2));
-    if (def.barrel < 2 && s <= .55) o.push(bx(0, -.75, .1, .1, .7, .1, 0x2c302c, .0));
+  const o = [], s = def.head || .5, f = def.fat || .09, c = 0x4a5040, dk = 0x2b2e29, B = [4, 0, 0], C = [0, 1, 0], L = def.barrel, tb = (l, x = 0, y = 0, hex = dk, n = 12) => o.push(turned(l, n, hex, 'z', B, x, y, 0)), pair = f => [f(-1), f(1)].flat();
+  if (def.sam || def.id === 'eSam') { // four sealed tubes around a seeker
+    for (const x of [-.34, .34]) for (const y of [-.02, .46]) { tb([[-1.3, 0], [-1.3, .19], [-1.2, .22], [-1.05, .2], [.7, .2], [.74, .22], [.86, .2], [.86, 0]], x, y, c, 14); tb([[-1.33, 0], [-1.31, .17]], x, y, 0x9a5a3a); } o.push(rb(0, .1, -.1, .5, .28, 1.1, dk, 0, 0, 0, B), turned([[-.5, .3], [-.3, .36], [.2, .36], [.35, .2], [.35, 0]], 16, c, 'y', C, 0, 0, .1), turned([[-.28, 0], [-.24, .1], [-.05, .16], [.1, .16], [.1, 0]], 12, 0x54707a, 'z', [3, 0, 0], 0, .46, -.3));
+  } else if (def.wpn?.includes('crkt')) { // a drum of rocket tubes
+    tb([[-L, 0], [-L, .46], [-L + .08, .5], [-.3, .5], [-.2, .46], [-.2, 0]], 0, .1, c, 18); for (let i = 0; i < 19; i++) { const r = i ? i < 7 ? .19 : .37 : 0, a = i * (i < 7 ? Math.PI / 3 : Math.PI / 6); tb([[-L - .05, .055], [-L - .05, .075], [-L + .05, .075]], Math.cos(a) * r, .1 + Math.sin(a) * r, dk, 8); tb([[-L - .01, 0], [-L - .01, .06]], Math.cos(a) * r, .1 + Math.sin(a) * r, 0x8a5a3a, 8); } o.push(rb(0, -.55, -.9, .8, .5, 1, dk, 0, 0, 0, B));
+  } else if (def.fat >= .2 && L < 1.5 && def.wpn?.includes('atgm')) { // a launch tube on its sight
+    tb([[-L, 0], [-L, f * .62], [-L + .1, f * .62], [-L + .12, f * .5], [.35, f * .5], [.37, f * .62], [.5, f * .62], [.5, 0]], 0, 0, 0x56603e, 14); o.push(rb(-.2, -.14, -.1, .2, .3, .42, dk, 0, 0, 0, B), rb(-.2, .02, -.32, .13, .09, .03, 0x54707a, 0, 0, 0, [3, 0, 0], 0), limb([[0, -.72, .1, .07], [0, -.1, .05, .05]], 8, dk, B));
+  } else {
+    if (s > .55) { // a cast turret: cheeks that slope, a low roof, a sight, and a collar around the gun
+      const w = s * .66, z0 = -s * .72, z1 = s * .82; o.push(slab([[-w * .45, z0], [w * .45, z0], [w, z0 * .25], [w, z1 * .55], [w * .6, z1], [-w * .6, z1], [-w, z1 * .55], [-w, z0 * .25]], -s * .36, s * .42, .74, .05 * Math.min(1.6, s), c, C, s * .05), turned([[-s * .5, w * .86], [-s * .34, w * .9], [-s * .34, 0]], 18, dk, 'y', B), rb(w * .5, s * .36, -s * .1, s * .24, s * .2, s * .3, c, 0, 0, 0, C), rb(w * .5, s * .41, -s * .26, s * .17, s * .1, .03, 0x54707a, 0, 0, 0, [3, 0, 0], 0), turned([[s * .4, s * .22], [s * .46, s * .2], [s * .48, 0]], 14, dk, 'y', B, -w * .35, 0, s * .2)); if (!def.twin && f < .5) tb([[z0 - .28 * s, f * .7], [z0 - .2 * s, f * 1.25 + .05 * s], [z0 + .3 * s, f * 1.6 + .09 * s]], 0, 0, dk, 14);
+    } else { o.push(rb(0, -.14, .25, .17, .22, .72, dk, 0, 0, 0, B), rb(-.17, -.12, .22, .18, .2, .26, 0x55603c, 0, 0, 0, C), ...pair(a => [limb([[a * .06, -.02, .62, .022], [a * .07, -.03, .76, .02]], 6, dk, B)]), limb([[0, -.72, .15, .065], [0, -.16, .15, .05]], 8, dk, B)); if (L < 3) o.push(...pair(a => [prism([[-.34, -.3, .2], [-.28, .26, .15], [-.25, .26, .15], [-.3, -.3, .2]], .01, c, C).translate(a * .25, 0, 0)])); }
+    const gun = x => { const r = f / 2; tb([[-L - f * 1.2, 0], [-L - f * 1.2, r * 1.25], [-L - f * .9, r * 1.6], [-L + f * 1.1, r * 1.5], [-L + f * 1.2, r * .95], [-L * .5, r * 1.1], [-L * .48, r * 1.4], [-L * .3, r * 1.45], [0, r * 1.7], [0, 0]], x, 0, dk, f > .2 ? 16 : 10); if (['ciws', 'mini'].some(k => def.wpn?.includes(k))) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; tb([[-L - .02, 0], [-L - .02, r * .28], [-L * .2, r * .28]], x + Math.cos(a) * r * .9, Math.sin(a) * r * .9, 0x1c1f1b, 6); } } }; if (def.twin) { gun(-.75); gun(.75); o.push(turned([[-.9, .16], [.9, .16], [.9, 0]], 12, dk, 'x', B)); } else gun(0);
   }
   return merge(o.map(g => { if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; }));
 }
@@ -115,11 +123,11 @@ export function vehicleParts(id, decoy) {
   return [h, t];
 }
 const uvless = g => { g.deleteAttribute('uv'); return g; }; const cache = {};
-export const TURRET_Y = { walker: 1.3, lcraft: 1.2, corv: 1.2, mlrs: 1.7, mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2 };
+export const TURRET_Y = { walker: 1.3, lcraft: 1.2, corv: 1.2, mlrs: 1.7, mbt: 1.48, ifv: 1.8, tech: 1.9, ugv: .62, helo: -1.05, dog: .76, mcp: 2.8, boat: 1.2, gxv: 1.74, hunter: 1.2 };
 // near: the close-up build. far keeps the outline with about a fifth of the triangles. Both stand in the same place, so either can be shown.
 const kindOf = (g, air) => { const c = g.attributes.color.array, is = h => { const q = srgb(h); return Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) + Math.abs(q[2] - c[2]) < .004; }; return is(0x54707a) || is(0x8a7338) || is(0x4c4428) ? 3 : is(0x2b2d28) || is(0x1d2023) ? 4 : air ? 5 : 0; };
 export function vehicleGeo(id, far) {
   const k = cutOf(id); return cache[k + (far ? '-' : '')] ||= (() => { const was = lod.fine, air = UNIT[id]?.kind === 'air'; lod.fine = !far; const r = vehicleParts(id); lod.fine = was; if (r[1]) for (const g of r[1]) { const e = g.attributes.ex; if (e) for (let i = 0; i < e.count; i++) if ([0, 4, 5].includes(e.getX(i))) e.setY(i, 1); }
-    return r.map(l => l.length ? merge(l.map(g => { uvless(g); if (!g.attributes.ex || !CUT[k]) mark(g, kindOf(g, air), air || k === 'boat' || l === r[1] ? 1 : 0); return g; })) : null); })();
+    return r.map(l => l.length ? merge(l.map(g => { uvless(g); if (!g.attributes.ex || !CUT[k]) mark(g, kindOf(g, air), air || k === 'boat' || k === 'hunter' || l === r[1] ? 1 : 0); return g; })) : null); })();
 }
 export { tint, uvless };

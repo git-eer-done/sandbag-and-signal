@@ -17,6 +17,7 @@ export const MAT = {
 // Weapons. v m/s · pen mm RHA · he kg TNT · rof rounds/s · spread mrad · k drag
 export const WPN = {
   rifle:   { name: '5.56 rifle', ammo: 'a556', v: 900, pen: 7, rof: 1.6, spread: 3.2, range: 260, k: .0009, supp: .035, dmg: 1, snd: 'rifle' },
+  carb:    { name: 'Suppressed carbine', ammo: 'a556', v: 880, pen: 9, rof: 2.3, spread: 1.9, range: 290, k: .0009, supp: .04, dmg: 1.15, snd: 'rifle', tip: ['soldiers at close and middle range, without giving the shooter away', 'armor, or anything past 300 m'] },
   marksman:{ name: '7.62 marksman rifle', ammo: 'a762', v: 850, pen: 12, rof: .45, spread: .7, range: 480, k: .0006, supp: .09, dmg: 1.3, snd: 'rifle' },
   mg:      { name: '7.62 machine gun', ammo: 'a762', v: 840, pen: 11, rof: 8, spread: 4.5, range: 360, k: .0007, supp: .06, dmg: 1.1, snd: 'mg', heat: .012 },
   hmg:     { name: '12.7 heavy machine gun', ammo: 'a127', v: 890, pen: 25, rof: 7, spread: 3.5, range: 460, k: .0004, supp: .1, dmg: 2, snd: 'hmg', heat: .014, aa: 1 },
@@ -75,6 +76,7 @@ export const AMMO = {
   m120: '120 mm mortar', h155: '155 mm shells', sam: 'Air defense missiles', batt: 'Drone batteries',
 };
 
+const el = d => ({ cat: 'Special forces', kind: 'inf', elite: 1, gl: 'spec', stealth: .6, ...d });
 const sn = d => ({ cat: 'Sentries', mat: 'steel', solid: .3, role: 'gun', crew: 0, sentry: 1, hp: 3, thermal: 1, barrel: 1, power: 3, ...d });
 // Pieces. part = [x, yBottom, z, w, h, d, tint?] relative to base center.
 const box = (w, h, d) => [[0, 0, 0, w, h, d]];
@@ -127,6 +129,9 @@ export const PIECE = {
   bSafe:    bd(8, 5, 2.4, { name: 'Bomb shelter', mat: 'concrete', parts: hut(8, 5, 2.4, { t: 1, flat: 1, add: [[0, 2.4, 0, 9, 1, 6, 0x5f6a3c]] }), deck: 3.4, role: 'rest', beds: 24, posts: 6, camo: 2, req: 8, tip: 'Troops inside survive near misses' }),
   bGuard:   bd(4.5, 4.5, 3, { name: 'Guardhouse', mat: 'brick', parts: hut(4.5, 4.5, 3, { t: .35 }), role: 'rest', beds: 6, posts: 6, req: 3, sensor: { t: 'eo', r: 160, h: 4 }, tip: 'Watch post for a gate or road' }),
   bLab:     bd(11, 8, 3.8, { name: 'Fortified workshop', mat: 'steel', parts: hut(11, 8, 3.8, { t: .35 }), solid: .05, role: 'shop', posts: 10, power: 6, req: 18, tip: 'Repairs vehicles parked within 14 m' }),
+  rdHive:   { cat: 'Weapons', name: 'Drone hive', mat: 'composite', size: [4, 3.4, 4], parts: [[0, 0, 0, 3.4, 2.8, 3.4]], solid: .3, role: 'hive', sensor: { t: 'eo', r: 190, h: 3.6 }, power: 12, req: 34, lab: 'hive', tip: 'Sends strike drones at enemies within 260 m by itself' },
+  rdHel:    { cat: 'Lasers', name: 'High-energy laser turret', mat: 'steel', size: [3.6, 4.2, 3.6], parts: [[0, 0, 0, 3.4, 1.5, 3.4, OL], [0, 1.5, 0, 1.7, 2.3, 1.7, 0xd8d6c8]], solid: .3, role: 'laser', sensor: { t: 'thermal', r: 340, h: 3.6 }, laser: { r: 320, kw: 6.5, drone: 1, shell: 1, air: 1, veh: 1 }, power: 45, heat: .8, req: 50, lab: 'hel', tip: 'Burns drones, shells, aircraft and vehicles far out' },
+  rdLab:    { cat: 'Buildings', name: 'Advanced research laboratory', mat: 'composite', size: [17, 8, 17], parts: [[0, -1, 0, 14, 4.8, 6], [0, -1, 0, 6, 4.8, 14], [0, -1, 0, 11, 4.8, 11], [0, 3.8, 0, 6.4, 2.6, 6.4]], spin: [[0, 7.55, 0, 1.9, .3, .3, 0xdfe2da]], solid: .25, role: 'rnd', power: 20, req: 40, tip: 'Develops new weapons and equipment. Open Lab to choose what it works on' },
 
   // Traps
   trFlare:  { cat: 'Traps', name: 'Trip-wire flare', mat: 'steel', size: [8, .5, .3], parts: [[-3.9, -.2, 0, .06, .65, .06, DK], [3.9, -.2, 0, .06, .65, .06, DK], [0, .28, 0, 7.8, .012, .012, 0x6d6f66]], thin: 1, trap: 'flare', left: 1, req: 1, tip: 'Lights up and marks whoever crosses' },
@@ -412,6 +417,16 @@ export const UNIT = {
   eng:    { name: 'Combat engineers', short: 'Eng', cat: 'Infantry', kind: 'inf', n: 6, wpn: ['rifle', 'thermo'], speed: 2.5, req: 11, ammo: { a556: 700, rpg: 2 }, sight: 150, build: 3, breach: 1 },
   medic:  { name: 'Medic team', short: 'Med', cat: 'Infantry', kind: 'inf', n: 3, wpn: ['rifle'], speed: 2.8, req: 6, ammo: { a556: 240 }, sight: 130, medic: 1 },
   scout:  { name: 'Sniper and scout team', short: 'Scout', cat: 'Infantry', kind: 'inf', n: 2, wpn: ['marksman'], speed: 2.4, req: 10, ammo: { a762: 90 }, sight: 340, stealth: .35, laser: 1 },
+  delta:  el({ name: 'Delta Force', short: 'Delta', n: 5, wpn: ['carb', 'thermo'], figs: ['delta', 'delta2'], speed: 3, req: 30, ammo: { a556: 1100, rpg: 2 }, sight: 210, raid: 1, breach: 1, info: 'Flashbangs and explosive entry. Best at storming buildings' }),
+  sf:     el({ name: 'Green Berets', short: 'SF', n: 6, wpn: ['carb', 'marksman'], figs: ['beret', 'beret2', 'beret3'], speed: 2.8, req: 28, ammo: { a556: 1200, a762: 120 }, sight: 250, laser: 1, train: 1, info: 'Jump in by parachute, raise a militia squad, mark targets' }),
+  seal:   el({ name: 'SEAL team', short: 'SEALs', n: 5, wpn: ['carb', 'mg'], figs: ['seal', 'seal2'], speed: 2.8, req: 30, ammo: { a556: 900, a762: 500 }, sight: 200, stealth: .5, dive: 2, frog: 1, info: 'Cross water unseen and set limpet charges' }),
+  alfa:   el({ name: 'Alpha Group', short: 'Alpha', n: 5, wpn: ['carb', 'thermo'], figs: ['alfa', 'alfa2'], speed: 2.9, req: 30, ammo: { a556: 1100, rpg: 2 }, sight: 210, raid: 1, breach: 1, rival: 'Russia', info: 'Russia. Raids like Delta Force' }),
+  spetsnaz: el({ name: 'Spetsnaz', short: 'Spetsnaz', n: 6, wpn: ['carb', 'marksman'], figs: ['spetsnaz', 'spetsnaz2'], speed: 2.8, req: 28, ammo: { a556: 1200, a762: 120 }, sight: 250, laser: 1, train: 1, rival: 'Russia', info: 'Russia. Works behind the lines like the Green Berets' }),
+  jiaolong: el({ name: 'Jiaolong commandos', short: 'Jiaolong', n: 5, wpn: ['carb', 'mg'], figs: ['jiaolong', 'jiaolong2'], speed: 2.8, req: 30, ammo: { a556: 900, a762: 500 }, sight: 200, stealth: .5, dive: 2, frog: 1, rival: 'China', info: 'China. Comes from the water like the SEALs' }),
+  atlas:  { name: 'Humanoid robot squad', short: 'Robots', cat: 'Infantry', kind: 'inf', n: 4, wpn: ['mg'], figs: ['atlas'], gl: 'bot', mech: 1, speed: 2.9, req: 26, ammo: { a762: 1600 }, sight: 200, lab: 'atlas', info: 'Walking robots that feel no fear and never tire' },
+  gxv:    { name: 'Shape-shifting scout vehicle', short: 'Scout car', cat: 'Vehicles', kind: 'veh', wpn: ['ac30'], speed: 24, req: 22, ammo: { a30: 260 }, sight: 280, arm: [22, 14, 10, 8], dim: [2.6, 1.9, 5], crew: 2, mass: 4, burn: .12, heat: .4, aps: 4, stealth: .5, track: 1, lab: 'gxv', info: 'Wheels that open into tracks. Fast and hard to see' },
+  hunter: { name: 'Crewless patrol ship', short: 'Sea drone', cat: 'Vehicles', big: 1.9, kind: 'veh', wpn: ['ac30', 'atgm'], speed: 13, req: 30, ammo: { a30: 400, atgm: 8 }, sight: 340, arm: [20, 14, 14, 8], dim: [7, 6, 18], crew: 0, mass: 60, burn: .1, heat: .4, boat: 1, robot: 1, stealth: .5, aps: 4, lab: 'hunter', info: 'Patrols with nobody on board. Needs water' },
+  militia: { name: 'Local militia', short: 'Militia', cat: 'None', kind: 'inf', n: 8, wpn: ['rifle'], fig: 'gi', speed: 2.5, req: 0, ammo: { a556: 900 }, sight: 170 },
   k9:     { name: 'Dog patrol', short: 'K9', cat: 'Infantry', kind: 'inf', n: 2, wpn: ['rifle'], speed: 2.9, req: 5, ammo: { a556: 240 }, sight: 120, k9: 1 },
   mbt:    { name: 'Main battle tank', short: 'Tank', cat: 'Vehicles', kind: 'veh', wpn: ['gun120', 'he120', 'mg'], speed: 11, req: 45, ammo: { a120: 38, a762: 3000 }, sight: 280, arm: [720, 190, 60, 45], dim: [3.6, 2.4, 7.6], crew: 4, era: 10, aps: 3, mass: 62, burn: .5, heat: .9, track: 1 },
   ifv:    { name: 'Infantry fighting vehicle', short: 'IFV', cat: 'Vehicles', kind: 'veh', wpn: ['ac30', 'atgm'], speed: 13, req: 30, ammo: { a30: 420, atgm: 4 }, sight: 260, arm: [120, 45, 30, 20], dim: [3.3, 2.7, 6.6], crew: 3, mass: 32, burn: .35, heat: .8, track: 1 },
@@ -487,6 +502,8 @@ export const STRIKES = {
   mlrs:   { name: 'Rocket ripple, 18 rockets', req: 36, delay: 9, exp: 'Best against a whole camp or a column at once. Avoid it within 60 m of your own troops.' },
   barrel: { name: 'Barrel bombs from a helicopter', req: 14, delay: 11, exp: 'Best against wire, timber and troops in the open. Avoid it while the enemy has working air defenses.' },
   empw:   { name: 'EMP warhead', req: 34, delay: 8, exp: 'Best for switching off a whole base for 45 seconds just before an assault. Avoid it against shielded sites.' },
+  hyper:  { name: 'Hypersonic glide weapon', req: 44, delay: 5, lab: 'hyper', exp: 'Best against something important that will not stay long: it arrives in five seconds and goes through thick roofs. Avoid it within 80 m of your own troops.' },
+  grem:   { name: 'Air-launched drone pack', req: 26, delay: 7, lab: 'grem', exp: 'Best against gun crews and vehicles that have already been seen. Avoid it where jammers are working.' },
   rods:   { name: 'Orbital rods', req: 0, delay: 12, free: 1, exp: 'Best against anything buried, in the Creative sandbox only. Avoid calling it within 80 m of your own base.' },
 };
 

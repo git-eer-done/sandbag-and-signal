@@ -68,7 +68,7 @@ export function place(o) {
   p.vols = def.vol; p.mass = def.mass * MAT[p.mat].dens / MAT[def.mat].dens; pieces.set(p.id, p);
   eachCell(p, k => { (grid.get(k) || grid.set(k, []).get(k)).push(p); });
   if (G.scene) { const b = p.b = batch(p.t, p.mat, p); p.i = b.list.length; b.list.push(p); b.ball.radius = Math.max(b.ball.radius, hyp(p.x - b.ball.center.x, p.y - b.ball.center.y, p.z - b.ball.center.z) + p.rad + def.size[1] * 1.2 + 2); b.quad.top = Math.max(b.quad.top, p.top); if (b.quad.hid) showQuad(b.quad, false); if (b.list.length > b.cap) grow(b); else { b.mesh.count = b.list.length; draw(p); }
-    if (def.barrel || def.spin) { const g = def.barrel ? gunHead(def) : pieceGeo({ ...def, parts: def.spin, look: null, barrel: 0 }, p.mat).geo, m = new T.Mesh(g, def.sentry ? MATS.sentry : MATS.plain); m.castShadow = true; m.rotation.order = 'YXZ'; m.position.set(p.x, def.barrel ? p.y + (def.muz || 1.3) : p.y, p.z); m.rotation.y = r; if (def.tilt) m.rotation.x = def.tilt; G.scene.add(m); p.obj = m; } }
+    if (def.barrel || def.spin) { const g = def.barrel ? gunHead(def) : pieceGeo({ ...def, parts: def.spin, look: null, barrel: 0 }, p.mat).geo, m = new T.Mesh(g, def.sentry || def.barrel ? MATS.sentry : MATS.plain); m.castShadow = true; m.rotation.order = 'YXZ'; m.position.set(p.x, def.barrel ? p.y + (def.muz || 1.3) : p.y, p.z); m.rotation.y = r; if (def.tilt) m.rotation.x = def.tilt; G.scene.add(m); p.obj = m; } }
   if (def.mine) p.left = def.mine.n; if (def.aps) p.shots = def.aps.n; if (def.fuel) p.fuel = def.fuel;
   if (!def.bury) clearTrees(p.x, p.z, Math.max(p.ext[0], p.ext[1]) + .8); else clearTrees(p.x, p.z, 7);
   navAround(p); B.dirty = true; if (def.role === 'gun') G.crewPiece?.(p); return p;

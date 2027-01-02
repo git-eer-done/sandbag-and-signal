@@ -23,7 +23,7 @@ function fan(p, x, z, dx, dz, R, side) { // a fan of steel balls, 60 degrees wid
 }
 function spring(p, u) {
   const d = p.def, k = d.trap, s = p.side; p.left ??= d.left; const say = (t, kind = 'good') => G.say(s, t, kind, u); G.tripped = { x: u.x, z: u.z, t: G.time, u, side: s };
-  const what = u.side ? 'enemy ' + u.t.name.toLowerCase() : u.call;
+  const what = u.side ? 'enemy ' + G.low(u.t) : u.call;
   if (k === 'fence') { if (u.members) { const m = u.members.find(q => q.st < 2); if (m && Math.random() < .3) G.hitUnit(u, { m, w: { name: 'laser fence', dmg: 1.4 }, dmg: 1.4, pen: 9, side: s }); G.suppress(u, .25); } else if (u.t.drone) kill(u, 'burned by a laser fence'); else if (u.comp) { u.comp.opt = Math.max(0, u.comp.opt - .02); } if (!(p.said > G.time - 12)) { p.said = G.time; say(`Laser fence: ${what} is trying to cross`, 'warn'); } return; }
   contact(s, u, 1, d.beam ? 'laser trip beam' : 'trip wire', 0); if (k === 'bell' || k === 'beam') { say(`${d.beam ? 'Laser beam broken' : 'Trip-wire alarm'}: ${what}`, 'warn'); if (s === 0) G.audio?.click(1400); }
   else if (k === 'flare') { G.flares.push({ x: u.x, y: height(u.x, u.z) + 34, z: u.z, l: 30 }); say(`Trip flare: ${what}`, 'warn'); }
