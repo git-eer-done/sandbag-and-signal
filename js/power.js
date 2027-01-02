@@ -55,6 +55,6 @@ export const tooHeavy = (n, u = 0) => rating(n, u) > [0, 0, 1, 2][P.tier];
 // Rough watts, from how busy the chip is, how many pixels are drawn and how often.
 export const watts = () => { const base = [1.1, 1.3, 2.6, 7][P.tier], top = [3.6, 4.6, 9, 38][P.tier]; return base + (top - base) * clamp(P.ms / (1000 / Math.max(1, fps()))) * .55 + (top - base) * .45 * P.scale ** 2 * clamp(fps() / 60, .15, 1.3); };
 // Too many units for this device.
-G.allow = (type, n = 1) => { if (!G.units || G.title) return true; const live = G.units.reduce((a, u) => a + (!u.dead && u.kind !== 'emp' ? 1 : 0), 0); if (live + n <= unitCap()) return true; G.toast?.(`${live} units is this device's limit. ${P.stress ? 'Wait for it to cool or remove some' : 'Plug in and turn on Stress Test under Menu, Performance'}`); return false; };
+G.unitCap = unitCap; G.allow = (type, n = 1) => { if (!G.units || G.title) return true; const live = G.units.reduce((a, u) => a + (!u.dead && u.kind !== 'emp' ? 1 : 0), 0); if (live + n <= unitCap()) return true; G.toast?.(`${live} units is this device's limit. ${P.stress ? 'Wait for it to cool or remove some' : 'Plug in and turn on Stress Test under Menu, Performance'}`); return false; };
 // Units nobody is looking at think a little less often when power is short.
 G.thinkK = u => (P.mode === 'saver' || P.heat > 1) && u.out_ && !u.tgt && u.order?.k === 'hold' ? .5 : 1;

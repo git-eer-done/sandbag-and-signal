@@ -33,6 +33,8 @@ import './ground.js';
 import './sentry.js';
 import './sentryui.js';
 import './elite.js';
+import './backup.js';
+import './backupui.js';
 import './research.js';
 import './researchui.js';
 import './advisor.js';

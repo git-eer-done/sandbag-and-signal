@@ -395,4 +395,6 @@ export const FEATURES = [
   [393, "Hints in three steps", 2, "Direction, principle, then the exact answer"],
   [394, "Ghost tournament", 2, "Your recorded attack meets a friend's fortress, by code"],
   [395, "Play-time and battery reminders", 2, "An eye break about every 50 minutes; off in Performance"],
+  [396, "Longer firefights", 2, "First bursts go wide, lying soldiers use the ground, and experience decides who shoots straight"],
+  [397, "Squads call for backup", 2, "Nine kinds of help, from smoke to an air strike, by experience. Both sides do it"],
 ];

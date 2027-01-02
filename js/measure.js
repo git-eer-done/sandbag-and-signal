@@ -8,7 +8,7 @@ const RE = /(-?\d[\d,]*(?:\.\d+)?)(?:(\s?(?:to|×|x|by|and|-|–)\s?)(\d[\d,]*(?
 export const imperial = t => t.replace(RE, (all, a, j, b, u) => { const f = CONV[u], B = b === undefined ? null : f(num(b)), A = f(num(a)); if (!B) return `${N(A[0])} ${A[1]}`; const k = B[1] === A[1] ? A[0] : num(a) * (B[0] / num(b)); return `${N(k)}${j}${N(B[0])} ${B[1]}`; });
 export const LANG = { en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch' };
 // The words live in one file for each language, fetched when it is chosen and kept under Downloads.
-const dict = {}; export const words = 2176;
+const dict = {}; export const words = 2222;
 export async function loadWords(l) { if (l === 'en' || dict[l]) return true; if (!LANG[l]) return false; try { dict[l] = new Map(Object.entries((await import(`./words-${l}.js`)).default)); return true; } catch { return false; } }
 export const U = G.units_ = { imp: false, lang: 'en' };
 // Whole sentences are not in the list. Where the device itself can translate (Chrome, and the iPhone and iPad app), they go through that, on the device.
