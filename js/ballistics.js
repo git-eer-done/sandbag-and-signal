@@ -112,7 +112,7 @@ function impact(p, dx, dy, dz, direct) {
 }
 const clear = (ax, ay, az, bx, by, bz, skip, skip2) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz); if (l < .6) return true; const h = rayPieces(ax, ay, az, dx / l, dy / l, dz / l, l - .25, q => q === skip || q === skip2 || q.def.thin); return !h && rayTerrain(ax, ay, az, dx / l, dy / l, dz / l, l - .4) === Infinity; };
 export function boom(x, y, z, kg, o = {}) {
-  kg *= G.opts.blast ?? 1; G.by = { side: o.side, src: o.src, why: o.why, kg, x, y, z, t: G.time }; G.villageHit?.(x, z, 6 * Math.cbrt(kg), o.side); const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
+  kg *= G.opts.blast ?? 1; G.by = { side: o.side, src: o.src, why: o.why, kg, x, y, z, t: G.time }; G.villageHit?.(x, z, 6 * Math.cbrt(kg), o.side); const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, y, z, kg, side: o.side });
   if (!o.nocrater && y - gy < r * .8 && floor < gy + .12 && kg > .4) crater(x, z, r * .95, r * (o.delay ? .75 : .42));
   const roof = rayPieces(x, y + .1, z, 0, 1, 0, 6, q => q.def.thin), amp = roof ? 1.7 : 1, maze = roof && G.flood_ ? G.flood_(x, floor, z, Math.min(18, 5 + r * 4)) : null;   // pressure reflects inside a room
   const hits = []; near(x, z, r * 5 + 1, p => { if (!p.gone) hits.push(p); });

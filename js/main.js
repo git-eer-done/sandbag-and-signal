@@ -4,6 +4,7 @@ import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp } from './util.js';
 import { initWorld, updateWorld, L, W, height, H2, K } from './world.js';
 import { initTextures, MATS } from './models.js';
+import { initLooks } from './looks.js';
 import { initFx, updateFx, Sound } from './fx.js';
 import { initUnits, drawUnits } from './units.js';
 import { tick } from './game.js';
@@ -28,6 +29,7 @@ import './levelsui.js';
 import './marks.js';
 import './marksui.js';
 import './bake.js';
+import './ground.js';
 import './advisor.js';
 import './upkeep.js';
 import './upkeepui.js';
@@ -76,7 +78,7 @@ function boot() {
     if(m<1.5){vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;b+=max(texture2D(t,u+vec2(cos(a),sin(a))*7./px).rgb-.9,0.);}l=1.-exp(-l*2.6);l+=dot(b,vec3(.05));l+=(n-.5)*.13;c=vec3(.16,1.,.3)*l*(1.-dot(q,q)*1.5);}
     else{l=1.-exp(-l*1.5);l=pow(l,.9)+(n-.5)*.035;c=vec3(l)*(1.-dot(q,q)*.6);}
     gl_FragColor=vec4(pow(max(c,0.),vec3(.4545)),1.);}` })); quad.frustumCulled = false; qscene.add(quad); G.R = R;
-  plane = new T.Plane(new T.Vector3(0, 0, -1), 0); initTextures(); mk('tex'); initWorld(scene); mk('world'); initFx(scene); initUnits(scene); mk('units'); initControl(camera, cv); initUI(); G.setQuality(G.quality); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
+  plane = new T.Plane(new T.Vector3(0, 0, -1), 0); initLooks(); initTextures(); mk('tex'); initWorld(scene); mk('world'); initFx(scene); initUnits(scene); mk('units'); initControl(camera, cv); initUI(); G.setQuality(G.quality); addEventListener('resize', size); addEventListener('orientationchange', () => setTimeout(size, 250));
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('Graphics were reset by the device. Reload to continue'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { autosave(1); Sound.sleep(1); } else { last = 0; Sound.sleep(0); } });
   title(); mk('title'); const hot = window.claude?.hot; if (hot?.snapshot) { hot.snapshot(() => G.title ? {} : { save: snapshot() }); hot.ready?.(d => { if (d?.save) enter(null, { load: d.save }); }); }
   if ('serviceWorker' in navigator && !window.claude && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); requestAnimationFrame(frame);

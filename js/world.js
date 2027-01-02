@@ -2,6 +2,8 @@
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp, smooth, fbm, noise, mulberry, rnd, Heap, hyp } from './util.js';
 import { BIOME, WEATHER } from './data.js';
+import { terrain, leaves } from './looks.js';
+import { treeGeo, leafPicture } from './trees.js';
 import './maps.js';
 
 // The map is square: S meters across, sampled every C meters. Everything that reads these sees the current size.
@@ -171,7 +173,7 @@ function makeChunks(scene = L.scene) {
   for (const c of W.chunks) { scene.remove(c.m); c.m.geometry.dispose(); } W.chunks.length = 0; W.dirty.clear(); if (far) { scene.remove(far); far.geometry.dispose(); far = null; } PN = Math.min(NC, NC <= 8 ? 8 : G.lite ? 8 : 12);
   const index = []; for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { const a = j * (CH + 1) + i, b = a + 1, c = a + CH + 1, d = c + 1; index.push(a, c, b, b, c, d); }
   for (let cj = 0; cj < PN; cj++) for (let ci = 0; ci < PN; ci++) { const g = new T.BufferGeometry(), n = (CH + 1) ** 2; for (const [k, z] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(n * z), z)); g.setIndex(index); const m = new T.Mesh(g, terrMat); m.receiveShadow = true; m.castShadow = true; scene.add(m); const c = { m }; W.chunks.push(c); setChunk(c, ci, cj); }
-  W.win = null; if (NC > PN) { const n = Math.min(320, NC * 5), g = new T.PlaneGeometry(S, S, n, n).rotateX(-Math.PI / 2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S / 60, uv.getY(i) * S / 60); const m = terrMat.clone(); m.onBeforeCompile = q => { Object.assign(q.uniforms, G.bakeU); q.uniforms.hole = hole; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 hx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhx=position.xz;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hole;varying vec2 hx;').replace('#include <map_fragment>', 'if(hx.x>hole.x&&hx.x<hole.z&&hx.y>hole.y&&hx.y<hole.w)discard;\n#include <map_fragment>'); }; far = new T.Mesh(g, m); far.receiveShadow = false; scene.add(far); }
+  W.win = null; if (NC > PN) { const n = Math.min(320, NC * 5), g = new T.PlaneGeometry(S, S, n, n).rotateX(-Math.PI / 2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S / 60, uv.getY(i) * S / 60); const m = terrMat.clone(); terrain(m, q => { q.uniforms.hole = hole; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 hx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhx=position.xz;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hole;varying vec2 hx;').replace('#include <color_fragment>', 'if(hx.x>hole.x&&hx.x<hole.z&&hx.y>hole.y&&hx.y<hole.w)discard;\n#include <color_fragment>'); }); far = new T.Mesh(g, m); far.receiveShadow = false; scene.add(far); }
 }
 function setChunk(c, ci, cj) { c.ci = ci; c.cj = cj; c.x0 = ci * CH * C - H2; c.z0 = cj * CH * C - H2; c.x1 = c.x0 + CH * C; c.z1 = c.z0 + CH * C; const uv = c.m.geometry.attributes.uv; for (let j = 0, q = 0; j <= CH; j++) for (let i = 0; i <= CH; i++, q++) uv.setXY(q, (ci * CH + i) * C / 9 % 4096, (cj * CH + j) * C / 9 % 4096); uv.needsUpdate = true; W.dirty.add(c); }
 // Bytes held for the ground: the heights cover the whole map because every rule reads them; the tiles that are drawn follow the camera.
@@ -185,7 +187,7 @@ function farColor() { if (!far) return; const g = far.geometry, P = g.attributes
 export function initWorld(scene) {
   const tex = noiseTexture(256, (i, j) => { const a = tileFbm(i, j, 256, 9, 3), b = tileFbm(i, j, 256, 46, 8, 2); return clamp(150 + (a - .5) * 150 + (b - .5) * 130, 40, 255); });
   tex.colorSpace = T.SRGBColorSpace;
-  terrMat = new T.MeshStandardMaterial({ vertexColors: true, map: tex, roughness: .96, metalness: 0 });
+  terrMat = terrain(new T.MeshLambertMaterial({ vertexColors: true, map: tex }));
   terrMat.color.setScalar(2.1); L.terr = terrMat;
   W.scene0 = scene; makeChunks(scene);
   // Ground beyond the map edge, so the valley sits in a larger landscape.
@@ -249,17 +251,9 @@ export function buildRidge() {
 const TG = 6, tkey = (x, z) => Math.floor((x + H2) / TG) * 10000 + Math.floor((z + H2) / TG);
 const _m = new T.Matrix4(), _q = new T.Quaternion(), _p = new T.Vector3(), _s = new T.Vector3(), _c = new T.Color(), _e = new T.Euler();
 export function treesNear(x, z) { return W.treeGrid.get(tkey(x, z)); }
-function treeGeo(kind) {
-  const parts = [], add = (g, col) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), c = rgb(col); for (let i = 0; i < n; i++) { const s = .7 + .5 * (g.attributes.position.getY(i) / 7); a.set([c[0] * s, c[1] * s, c[2] * s], i * 3); } g.setAttribute('color', new T.BufferAttribute(a, 3)); parts.push(g.index ? g.toNonIndexed() : g); };
-  add(new T.CylinderGeometry(.1, .22, 3, 5).translate(0, 1.5, 0), 0x5a4733);
-  const jig = (g, a) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = noise(p.getX(i) * 9 + 5, p.getY(i) * 7 + p.getZ(i) * 5, 2) - .5; p.setXYZ(i, p.getX(i) * (1 + k * a), p.getY(i) + k * a * .6, p.getZ(i) * (1 + k * a)); } g.computeVertexNormals(); return g; };
-  if (kind) { for (const [r, h, y] of [[1.9, 2.8, 2.6], [1.5, 2.6, 4.2], [1, 2.4, 5.8]]) add(jig(new T.ConeGeometry(r, h, 8, 2), .4).translate(0, y, 0), 0xffffff); }
-  else for (const [r, x, y, z] of [[1.7, 0, 4.3, 0], [1.2, 1.1, 3.7, .4], [1.2, -.9, 3.9, -.6], [1.1, .1, 5.3, .5]]) add(jig(new T.IcosahedronGeometry(r, r > 1.5 ? 1 : 0), .5).translate(x, y, z), 0xffffff);
-  return merge(parts);
-}
 export function merge(gs) {
   let n = 0; for (const g of gs) n += g.attributes.position.count; const o = new T.BufferGeometry();
-  for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) { if (!gs.every(g => g.attributes[k])) continue; const a = new Float32Array(n * s); let q = 0; for (const g of gs) { a.set(g.attributes[k].array, q); q += g.attributes[k].array.length; } o.setAttribute(k, new T.BufferAttribute(a, s)); }
+  for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2], ['ex', 3]]) { if (!gs.every(g => g.attributes[k])) continue; const a = new Float32Array(n * s); let q = 0; for (const g of gs) { a.set(g.attributes[k].array, q); q += g.attributes[k].array.length; } o.setAttribute(k, new T.BufferAttribute(a, s)); }
   return o;
 }
 function buildTrees() {
@@ -273,8 +267,8 @@ function buildTrees() {
     const t = { x, z, y, s: .75 + r() * .6, a: r() * 6.28, up: 1, burn: 0, k: b.snow || b.pines ? 1 : r() < (b.palm ? 0 : .35) ? 1 : 0, sh: r() }; W.trees.push(t);
     const k = tkey(x, z); (W.treeGrid.get(k) || W.treeGrid.set(k, []).get(k)).push(t);
   }
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); L.tree = mat;
-  const cap = G.lite ? 900 : 3200, mk = k => { const l = W.treeBig ? [] : W.trees.filter(t => t.k === k), m = new T.InstancedMesh(L['tg' + k] || (L['tg' + k] = treeGeo(k)), mat, W.treeBig ? cap : Math.max(1, l.length)); l.forEach((t, i) => { t.i = i; t.m = m; }); m.count = l.length; m.castShadow = !G.bake?.on; m.receiveShadow = true; m.frustumCulled = false; L.scene.add(m); return m; };
+  const mat = L.tree || (L.tree = leaves(new T.MeshLambertMaterial({ vertexColors: true, map: typeof document === 'undefined' ? null : leafPicture(), alphaTest: .42, side: T.DoubleSide })));
+  const cap = G.lite ? 900 : 3200, mk = k => { const l = W.treeBig ? [] : W.trees.filter(t => t.k === k), m = new T.InstancedMesh(L['tg' + k] || (L['tg' + k] = treeGeo(k, rgb, G.lite)), mat, W.treeBig ? cap : Math.max(1, l.length)); l.forEach((t, i) => { t.i = i; t.m = m; }); m.count = l.length; m.castShadow = !G.bake?.on; m.receiveShadow = true; m.frustumCulled = false; L.scene.add(m); return m; };
   treeMesh = mk(0); treeMesh2 = mk(1); L.trees = [treeMesh, treeMesh2]; treeAt = null; if (!W.treeBig) W.trees.forEach(drawTree);
 }
 let treeAt = null, shown = [];

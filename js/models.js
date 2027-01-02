@@ -3,7 +3,10 @@ import * as T from '../vendor/three.module.min.js';
 import { G, clamp, noise, fbm } from './util.js';
 import { MAT, PIECE, UNIT, defOf } from './data.js';
 import { noiseTexture, tileFbm, merge } from './world.js';
+import { wear, rim } from './looks.js';
+import { dress, block, beveled, hollow, below } from './kit.js';
 
+const Matte = function ({ roughness, metalness, ...o }) { return new T.MeshLambertMaterial(o); }; // no gloss
 const srgb = h => new T.Color().setHex(h).toArray();
 export const TEX = {}, MATS = {};
 const n1 = (i, j, f, s, o) => tileFbm(i, j, 256, f, s, o) - .5;
@@ -22,10 +25,10 @@ export function initTextures() {
   alpha('mesh', x => { x.strokeStyle = '#fff'; x.lineWidth = 3.4; for (let k = -128; k < 256; k += 32) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 128, 128); x.moveTo(k + 128, 0); x.lineTo(k, 128); x.stroke(); } });
   alpha('camo', x => { x.fillStyle = '#fff'; for (let i = 0; i < 150; i++) { x.globalAlpha = 1; const v = 130 + Math.random() * 125 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(Math.random() * 128, Math.random() * 128, 4 + Math.random() * 11, 3 + Math.random() * 6, Math.random() * 3, 0, 7); x.fill(); } });
   for (const k in MAT) {
-    const cut = k === 'mesh', m = new T.MeshStandardMaterial({ map: TEX[cut ? 'mesh' : k], vertexColors: true, roughness: { steel: .55, composite: .6 }[k] || .93, metalness: { steel: .45, composite: .3 }[k] || 0, alphaTest: cut ? .4 : 0, side: cut || k === 'fabric' ? T.DoubleSide : T.FrontSide }); MATS[k] = m;
+    const cut = k === 'mesh', m = new (!['steel', 'composite'].includes(k) ? Matte : T.MeshStandardMaterial)({ map: TEX[cut ? 'mesh' : k], vertexColors: true, roughness: { steel: .55, composite: .6 }[k] || .93, metalness: { steel: .45, composite: .3 }[k] || 0, alphaTest: cut ? .4 : 0, side: cut || k === 'fabric' ? T.DoubleSide : T.FrontSide }); MATS[k] = cut ? m : wear(m, k);
   }
   MATS.camo = new T.MeshStandardMaterial({ map: TEX.camo, vertexColors: true, roughness: 1, alphaTest: .5, side: T.DoubleSide });
-  MATS.plain = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .1 });
+  MATS.plain = rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .1 }), .2);
   MATS.wire = new T.MeshStandardMaterial({ vertexColors: true, roughness: .4, metalness: .7 });
 }
 function tint(g, hex) { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), c = srgb(hex); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; }
@@ -40,7 +43,7 @@ export function cyl(x, y, z, r1, r2, h, hex, seg = 10, rx = 0, rz = 0, ry = 0) {
 
 export function pieceGeo(def, mat) {
   const hex = mat === def.mat && def.mat === 'fabric' ? 0x6d7350 : MAT[mat].tint, out = [], own = mat === def.mat, look = own ? def.look : null, [w, h, d] = def.size;
-  const boxes = () => { for (const p of def.parts) out.push(bx(p[0], p[1], p[2], p[3], p[4], p[5], p[6] ?? hex)); };
+  const inside = own && (def.bldg || def.cat === 'Towers' && !def.parts.some(p => p[3] < .3 && p[5] < .3 && p[1] < 0) || ['cp', 'ammo', 'bunker', 'barracks'].includes(def.id)), boxes = () => { for (const p of def.parts) { const c = p[6] ?? hex, lift = def.id === 'bHosp' && p[6] && p[5] < .05 ? 1.32 : 0, g = beveled(def, p) ? block(p[0], p[1], p[2], p[3], p[4], p[5], c, Math.min(.14, .04 + Math.min(p[3], p[4], p[5]) * .09)) : below(bx(p[0], p[1], p[2], p[3], p[4], p[5], c), def.bldg || inside ? (def.deck || h) + .1 : p[1] + p[4]); if (lift) g.translate(0, lift, .17); out.push(inside ? hollow(g, w / 2, d / 2, (def.deck || h) - .05) : g); } };
   let m = MATS[mat];
   if (look === 'bags') {
     for (const p of def.parts) {
@@ -57,7 +60,7 @@ export function pieceGeo(def, mat) {
   } else if (look === 'gabion') { boxes(); for (let i = 0; i < 26; i++) { const g = new T.DodecahedronGeometry(.17, 0); out.push(tint(g.translate((noise(i, 1, 1) - .5) * w, noise(i, 2, 2) * h, (i % 2 ? .5 : -.5) * d * .93), 0xa39c8c)); }
   } else if (look === 'wire') {
     const pts = []; for (let i = 0; i <= 170; i++) { const a = i / 170 * 15 * 6.283; pts.push(new T.Vector3(-w / 2 + i / 170 * w, .45 + Math.sin(a) * .43, Math.cos(a) * .43)); }
-    out.push(tint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), G.lite ? 170 : 300, .014, 3), 0xb0b4b2)); for (const x of [-2.4, 0, 2.4]) out.push(bx(x, 0, 0, .06, 1.25, .06, 0x5a4a38)); m = MATS.wire;
+    out.push(tint(new T.TubeGeometry(new T.CatmullRomCurve3(pts), G.lite ? 105 : 190, .015, 3), 0xb0b4b2)); for (const x of [-2.4, 0, 2.4]) out.push(bx(x, 0, 0, .06, 1.25, .06, 0x5a4a38)); m = MATS.wire;
   } else if (look === 'fence' || look === 'slat') { out.push(bx(0, .05, 0, w, h - .1, .01, 0xaab0ac)); m = MATS.mesh; const fr = [bx(0, h - .08, 0, w, .06, .06, 0x777d7a), bx(-w / 2, 0, 0, .07, h, .07, 0x777d7a), bx(w / 2, 0, 0, .07, h, .07, 0x777d7a)]; for (const g of fr) { g.attributes.uv.array.fill(.125); out.push(g); }
   } else if (look === 'net') { for (const p of def.parts) { const g = bx(p[0], p[1], p[2], p[3], p[4] > 1 ? p[4] : .01, p[5], 0x8a8f86); if (p[4] > 1) g.attributes.uv.array.fill(.125); out.push(g); }
   } else if (look === 'teeth') { for (const p of def.parts) { const g = new T.CylinderGeometry(.24, .68, 1.05, 4); g.rotateY(Math.PI / 4); out.push(tint(g.translate(p[0], .52, p[2]), hex)); }
@@ -65,14 +68,15 @@ export function pieceGeo(def, mat) {
   } else if (look === 'mines') { const n = def.mine.n; for (let i = 0; i < n; i++) { const a = i * 2.4, r = .5 + (i % 3) * .55; out.push(cyl(Math.cos(a) * r, .03, Math.sin(a) * r, def.mine.veh ? .17 : .07, def.mine.veh ? .19 : .08, .08, 0x4b4c36, 9)); }
   } else if (look === 'tank') { out.push(cyl(0, h / 2, 0, w / 2, w / 2, h, 0x8a9688, 16)); out.push(cyl(0, h + .05, 0, .3, .3, .2, 0x444a46));
   } else if (look === 'bladder') { const g = new T.SphereGeometry(.5, 14, 8); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, Math.sign(p.getX(i)) * Math.pow(Math.abs(p.getX(i)) * 2, .5) / 2 * w, (p.getY(i) + .4) * h * 1.1, Math.sign(p.getZ(i)) * Math.pow(Math.abs(p.getZ(i)) * 2, .5) / 2 * d); g.computeVertexNormals(); out.push(tint(g, 0x3e4436));
-  } else if (look === 'tent') { out.push(bx(0, 0, 0, w, 1.7, d, 0x787d5e)); const s = new T.Shape(); s.moveTo(-d / 2 - .15, 1.65); s.lineTo(0, h); s.lineTo(d / 2 + .15, 1.65); const g = new T.ExtrudeGeometry(s, { depth: w + .3, bevelEnabled: false }); g.rotateY(Math.PI / 2); out.push(tint(g.translate(-w / 2 - .15, 0, 0), 0x6b7052)); for (const q of [[1.4, .35], [.35, 1.4]]) out.push(bx(0, .9 - q[1] / 2 + .1, d / 2 + .02, q[0], q[1], .04, 0xc23a2c)); out.push(bx(0, .1, d / 2 + .01, 1.7, 1.75, .02, 0xe9e5d8)); m = MATS.fabric;
+  } else if (look === 'tent' || def.id === 'tent' && own) { out.push(bx(0, 0, 0, w, 1.7, d, 0x787d5e)); const s = new T.Shape(); s.moveTo(-d / 2 - .15, 1.65); s.lineTo(0, h); s.lineTo(d / 2 + .15, 1.65); const g = new T.ExtrudeGeometry(s, { depth: w + .3, bevelEnabled: false }); g.rotateY(Math.PI / 2); out.push(tint(g.translate(-w / 2 - .15, 0, 0), 0x6b7052)); if (look === 'tent') for (const q of [[1.4, .35], [.35, 1.4]]) out.push(bx(0, .9 - q[1] / 2 + .1, d / 2 + .02, q[0], q[1], .04, 0xc23a2c)); if (look === 'tent') out.push(bx(0, .1, d / 2 + .01, 1.7, 1.75, .02, 0xe9e5d8)); m = MATS.fabric;
   } else if (look === 'aerostat') { boxes(); const g = new T.SphereGeometry(1, 18, 12); g.scale(2.6, 2.6, 7); out.push(tint(g.translate(0, 45, 0), 0xc9ccc4)); for (const a of [0, 2.1, 4.2]) out.push(bx(Math.sin(a) * 2, 44.4 + Math.cos(a) * 2, 5.6, .2 + Math.abs(Math.sin(a)) * 2, .2 + Math.abs(Math.cos(a)) * 2, 2.4, 0xb4b8ae)); out.push(bx(0, 1, 0, .05, 41.5, .05, 0x222222)); out.push(bx(0, 42, 0, 1, .7, 1.2, 0x2b2f2d));
   } else if (look === 'camo') {
     const g = new T.PlaneGeometry(w, d, 14, 14).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), e = Math.max(Math.abs(x) / w, Math.abs(z) / d) * 2; p.setY(i, 3.3 - Math.pow(e, 5) * 2.3 + (fbm(x, z, 3, 2) - .5) * .8 - (1 - Math.min(1, Math.hypot(Math.abs(x) - w / 2, Math.abs(z) - d / 2) / 4)) * -.2); } g.computeVertexNormals();
     const u = g.attributes.uv.array; for (let i = 0; i < u.length; i++) u[i] *= 4; const t = tint(g, 0xffffff), c = t.attributes.color, q = t.attributes.position, cs = def.thermal ? [0x8b8a72, 0x6f705c, 0x9a9680] : [0x4f5a30, 0x7a6b42, 0x38452a]; for (let i = 0; i < c.count; i++) { const v = noise(q.getX(i) * .8 + 20, q.getZ(i) * .8 + 20, 8); c.array.set(srgb(cs[v < .4 ? 0 : v < .65 ? 1 : 2]), i * 3); } out.push(t); m = MATS.camo;
   } else if (look === 'decoy') { out.push(...vehicleParts('mbt', 1).flatMap(g => g)); m = MATS.plain; } else boxes();
   if (def.barrel && own) { if (!def.look && !def.tower && def.id !== 'eHow') out.push(cyl(0, def.size[1] - .3, 0, .4, .5, .5, 0x3a3f3a)); }
-  return { geo: merge(out.map(g => (g.attributes.uv || g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)), g))), mat: m };
+  if (own && def.parts !== def.spin) out.push(...dress(def, hex));
+  return { geo: merge(out.map(g => { const n = g.attributes.position.count; g.attributes.uv || g.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2), 2)); if (!g.attributes.ex) { const e = new Float32Array(n * 3); for (let i = 0; i < n; i++) e[i * 3 + 1] = 9; g.setAttribute('ex', new T.BufferAttribute(e, 3)); } return g; })), mat: m };
 }
 // Moving part of a weapon piece. Its muzzle points to -z.
 export function gunHead(def) {

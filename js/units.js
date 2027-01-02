@@ -6,6 +6,7 @@ import { readyJet } from './air.js';
 import { W, height, findPath, depthAt, slope, wx, daylight, S, H2, normal, C, chunkAt, K } from './world.js';
 import { pieces, near, blockAt, floorAt, damage, remove, rayPieces, local, toWorld } from './build.js';
 import { vehicleGeo, TURRET_Y, MATS } from './models.js';
+import { rim } from './looks.js';
 import { soldierGeo, dogGeo, outlineGeo, roleOf, kitGeo, KIT, SWAP, ROLE_ARM } from './soldiers.js';
 import { pouches, grenades } from './gear.js';
 import { shoot, lob, losClear, boom, intercept } from './ballistics.js';
@@ -16,8 +17,8 @@ export const units = G.units = []; let uid = 1; const calls = [0, 0]; export con
 const PH = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliet', 'Kilo', 'Lima', 'Mike', 'November', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Sierra', 'Tango'];
 let solMat, rimMat, vehMat, wreckMat; const _m = new T.Matrix4(), _q = new T.Quaternion(), _e = new T.Euler(0, 0, 0, 'YXZ'), _v = new T.Vector3(), _s = new T.Vector3(1, 1, 1), _c = new T.Color(), sol = new Map();
 export function initUnits(scene) {
-  solMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }); rimMat = new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false }); sol.clear(); G.figMats = [solMat];
-  vehMat = [0xffffff, 0xd8b98c].map(c => new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .12, color: c })); wreckMat = new T.MeshStandardMaterial({ color: 0x1c1916, roughness: 1 }); G.heatMat = new T.MeshBasicMaterial({ color: new T.Color(4, 4, 4), fog: false }); G.coolMat = new T.MeshBasicMaterial({ color: 0x555555 });
+  solMat = rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), .55); rimMat = new T.MeshBasicMaterial({ side: T.BackSide, fog: false, toneMapped: false }); sol.clear(); G.figMats = [solMat];
+  vehMat = [0xffffff, 0xd8b98c].map(c => rim(new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: .12, color: c }), .25)); wreckMat = new T.MeshStandardMaterial({ color: 0x1c1916, roughness: 1 }); G.heatMat = new T.MeshBasicMaterial({ color: new T.Color(4, 4, 4), fog: false }); G.coolMat = new T.MeshBasicMaterial({ color: 0x555555 });
 }
 // One instanced mesh per kind of figure, made the first time it is needed and grown when it fills up.
 function figure(key) {
