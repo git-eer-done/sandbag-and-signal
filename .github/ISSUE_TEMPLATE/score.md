@@ -4,7 +4,7 @@ about: Put your result on the daily or weekly board
 title: "Score: "
 ---
 
-**Paste your result code here** (it starts with `SBR1`):
+**Paste your result code here** (it starts with `SBR2`):
 
 ```
 

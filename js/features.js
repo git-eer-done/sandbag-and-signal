@@ -370,7 +370,7 @@ export const FEATURES = [
   [368, "Text, cards, minimap and badges sized apart", 2, "Menu, Controls and comfort"],
   [369, "Hold to confirm", 2, "For command posts and heavy pieces, danger close, and wiping a Creative map"],
   [370, "Sound you can see", 2, "Edge arcs for gunfire, explosions, incoming shells and drones"],
-  [371, "Daily and weekly challenges", 1, "Seven kinds, the same for everybody. Scores carry their counts and impossible ones are refused. The automatic checker is written but not switched on, so the public board is approved by hand"],
+  [371, "Daily and weekly challenges", 2, "Seven kinds, the same for everybody. Scores carry their counts and impossible ones are refused. A script on GitHub checks posted scores by itself. A carefully faked but believable score can still pass"],
   [372, "Report card and re-run", 2, "S to D in four parts against par, medals, titles, Patch and re-simulate, base card"],
   [373, "Off-duty life", 2, "Patrols, maintenance and rest when quiet; everyone runs back at a contact"],
   [374, "A rival who remembers", 2, "Learns what beat them, brings an answer, forgets when you change"],

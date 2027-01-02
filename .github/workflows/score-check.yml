@@ -1,4 +1,4 @@
-# Checks scores by itself. To switch it on, this file goes to .github/workflows/score-check.yml
+# Checks posted challenge scores by itself. Delete this file to switch it off.
 name: Check challenge scores
 on:
   issues:

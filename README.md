@@ -29,7 +29,7 @@ Run it locally with `python3 -m http.server 8734`, then open http://localhost:87
 
 ## Challenge board
 
-Players post results with the "Post a challenge score" form. A score shows in the game only after the owner adds the label `score` to the issue. `tools/check-score.mjs` recomputes a posted score and refuses impossible ones. To let GitHub do that by itself, copy `tools/score-check.yml` to `.github/workflows/`.
+Players post results with the "Post a challenge score" form. `.github/workflows/score-check.yml` runs `tools/check-score.mjs` on each one: it recomputes the score, adds the label `score` if it is possible, and comments with the result. Only labeled scores show in the game, so remove the label to take one down. Delete the workflow file to approve scores by hand again.
 
 ## Community library
 
