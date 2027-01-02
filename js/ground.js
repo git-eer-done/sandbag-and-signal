@@ -8,7 +8,7 @@ import { units } from './units.js';
 import { P } from './power.js';
 import { U } from './looks.js';
 
-export const ground = G.ground = { n: 0, ms: 0, runs: 0, x0: 0, z0: 0, size: 0 };
+export const ground = { n: 0, ms: 0, runs: 0, x0: 0, z0: 0, size: 0 };
 const TMP = new Float32Array(2);
 // The parts of a piece that stand on the ground, as rectangles.
 const feet = new Map();
