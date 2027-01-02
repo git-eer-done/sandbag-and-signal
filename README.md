@@ -17,7 +17,9 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/power.js` holds the battery, heat and picture-size rules, `js/powerui.js` their screen; `js/comfort.js` keys, controllers, Pencil and bigger text; `js/measure.js` units and languages.
 - `js/upkeep.js` runs repairs, the gap sweep, the timeline and sector copies; `js/contest.js` challenges, report cards, the rival and Ironman; `js/learn.js` explains losses, gives hints and records attacks; `js/share.js` packs scenarios into codes. Their screens are `js/upkeepui.js`, `js/contestui.js`, `js/recap.js` and `js/shareui.js`.
 - `js/qr.js` draws QR codes, `js/director.js` runs the spectator camera, and `plan.html` with `js/plan.js` is the flat blueprint planner.
-- `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded.
+- `js/bake.js` bakes daylight shade; `js/packs.js` keeps ready-made maps; `js/cloud.js` syncs through the player's own GitHub gist; `js/seal.js` seals Ironman saves; `js/storeui.js` holds their screens.
+- `js/voice.js` speaks the staff briefing into a WAV file; `js/clip.js` records the last 30 seconds as video; `js/words-*.js` are the languages; `js/native.js` talks to the iPhone and iPad app.
+- `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded unless the player turns on syncing with their own GitHub account.
 - The real-terrain tool in the Lab fetches public elevation tiles only when the player asks.
 - Internet play is off until a player turns it on. It then asks public STUN servers (Google, Cloudflare) for the device's address. There is no game server.
 - `library/index.json` holds the fortresses that come with the game.
@@ -27,8 +29,18 @@ Run it locally with `python3 -m http.server 8734`, then open http://localhost:87
 
 ## Challenge board
 
-Players post results with the "Post a challenge score" form. A score shows in the game only after the owner adds the label `score` to the issue.
+Players post results with the "Post a challenge score" form. A score shows in the game only after the owner adds the label `score` to the issue. `tools/check-score.mjs` recomputes a posted score and refuses impossible ones. To let GitHub do that by itself, copy `tools/score-check.yml` to `.github/workflows/`.
 
 ## Community library
 
 Players post fortresses as issues in this repository, using the "Share a fortress" form. An entry shows up in the game only after the owner of the repository adds the label `approved` to the issue. Thumbs-up reactions count as votes. Remove the label or close the issue to take an entry down.
+
+## iPhone and iPad app
+
+`ios/Sandbag.xcodeproj` is a small app around the same game. It adds real heat, battery and charger readings, vibration on iPhone, the device's own voice in saved briefings, and translation on the device (iOS 26, after downloading the language in the Translate app).
+
+1. Open the project in Xcode and choose your Apple ID under Signing & Capabilities. A free one works.
+2. If Xcode says the bundle identifier is taken, change it to one of your own.
+3. Connect the iPhone or iPad and press Run.
+
+With a free Apple ID the app works for 7 days, then press Run again. The web app has no such limit.

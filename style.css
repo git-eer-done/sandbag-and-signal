@@ -153,3 +153,5 @@ button.go small,.items button.go small{color:#3a1406}
 #sheet .qr{width:min(100%,420px);display:block;margin:10px auto;image-rendering:pixelated;border-radius:5px;background:#fff}.feat{zoom:1}
 .why{display:block;font-style:normal;color:var(--canvas);font-size:14px}.recap{padding-left:20px;margin:8px 0 14px}.recap li{margin:8px 0}#sheet textarea{margin-top:6px}body.look #rail,body.look #card .row,body.look #stock,body.look #patch{display:none!important}
 @media(max-width:1320px) and (min-width:900px){#speeds .opt{display:none}#goal{min-width:210px}}
+/* Longer words in other languages still fit the bar at the bottom of a phone. */
+@media(max-width:620px){html:not([lang=en]) #rail button{font-size:11px;letter-spacing:-.01em;overflow:hidden}}

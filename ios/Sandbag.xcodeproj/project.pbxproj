@@ -1,0 +1,25 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		AA0000000000000000000001 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (AA0000000000000000000009); path = App; sourceTree = "<group>"; };
+		AA0000000000000000000009 = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist); target = AA0000000000000000000005; };
+		AA0000000000000000000002 /* Sandbag.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sandbag.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000003 = {isa = PBXGroup; children = (AA0000000000000000000001, AA0000000000000000000004); sourceTree = "<group>"; };
+		AA0000000000000000000004 /* Products */ = {isa = PBXGroup; children = (AA0000000000000000000002); name = Products; sourceTree = "<group>"; };
+		AA0000000000000000000005 /* Sandbag */ = {isa = PBXNativeTarget; buildConfigurationList = AA000000000000000000000A; buildPhases = (AA0000000000000000000006, AA0000000000000000000007, AA0000000000000000000008); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (AA0000000000000000000001); name = Sandbag; productName = Sandbag; productReference = AA0000000000000000000002; productType = "com.apple.product-type.application"; };
+		AA0000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA0000000000000000000008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		AA000000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (AA000000000000000000000B, AA000000000000000000000C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = App/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Sandbag; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "app.sandbag-signal.game"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+		AA000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = App/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = Sandbag; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = "app.sandbag-signal.game"; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; VALIDATE_PRODUCT = YES; }; name = Release; };
+		AA000000000000000000000D /* Project */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; }; buildConfigurationList = AA000000000000000000000E; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base); mainGroup = AA0000000000000000000003; productRefGroup = AA0000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (AA0000000000000000000005); };
+		AA000000000000000000000E = {isa = XCConfigurationList; buildConfigurations = (AA000000000000000000000F, AA0000000000000000000010); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		AA000000000000000000000F /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {}; name = Debug; };
+		AA0000000000000000000010 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {}; name = Release; };
+	};
+	rootObject = AA000000000000000000000D;
+}

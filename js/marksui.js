@@ -14,7 +14,7 @@ const hue = m => m.how ? INK[m.how] : m.safe ? m.type === 'order' ? INK.ok : '#8
 // Safari has no vibration command, but an iPhone ticks when a switch is flipped, so a hidden one is flipped during the touch.
 function tick() { const l = document.createElement('label'), i = document.createElement('input'); l.ariaHidden = 'true'; l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); document.head.append(l); l.click(); l.remove(); }
 const BUZZ = { ok: [1, 12], hit: [2, [18, 50, 28]], no: [3, [10, 40, 10, 40, 10]], land: [1, 25] };
-let buzzed = 0; G.buzz = k => { if (!tagOpts.buzz || G.title && k !== 'ok') return; const now = performance.now(); if (now - buzzed < (G.buzzGap || 40)) return; buzzed = now; const [n, v] = BUZZ[k] || BUZZ.ok; try { if (navigator.vibrate) { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(v); } else if (iphone) { tick(); for (let i = 1; i < n; i++) setTimeout(tick, i * 90); } } catch { } };
+let buzzed = 0; G.buzz = k => { if (!tagOpts.buzz || G.title && k !== 'ok') return; const now = performance.now(); if (now - buzzed < (G.buzzGap || 40)) return; buzzed = now; const [n, v] = BUZZ[k] || BUZZ.ok; if (G.native) return G.native.tap(k); try { if (navigator.vibrate) { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(v); } else if (iphone) { tick(); for (let i = 1; i < n; i++) setTimeout(tick, i * 90); } } catch { } };
 
 // ---------- the finger ----------
 let held = null; const taps = [], view = document.getElementById('view');

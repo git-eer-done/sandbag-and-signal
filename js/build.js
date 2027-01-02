@@ -24,11 +24,11 @@ function batch(t, mat, p) {
   const { geo, mat: m } = pieceGeo(PIECE[t], mat); b = { k, geo, m, list: [], cap: 0, mesh: null, ball: new T.Sphere(new T.Vector3((Math.floor((p.x + QS / 2) / QS)) * QS, p.y, (Math.floor((p.z + QS / 2) / QS)) * QS), 1) }; batches.set(k, b); let s = quads.get(q); if (!s) quads.set(q, s = { l: [], x: b.ball.center.x, z: b.ball.center.z, top: -99, hid: false }); s.l.push(b); b.quad = s; return b;
 }
 function grow(b) {
-  const cap = Math.max(16, b.cap * 2), m = new T.InstancedMesh(b.geo, b.m, cap); m.castShadow = m.receiveShadow = true; m.boundingSphere = b.ball; m.visible = !b.quad.hid; m.count = b.list.length;
+  const cap = Math.max(16, b.cap * 2), m = new T.InstancedMesh(b.geo, b.m, cap); m.castShadow = !G.bake?.on; m.receiveShadow = true; m.boundingSphere = b.ball; m.visible = !b.quad.hid; m.count = b.list.length;
   if (b.mesh) { G.scene.remove(b.mesh); b.mesh.dispose(); } b.mesh = m; b.cap = cap; G.scene.add(m); b.list.forEach(draw);
 }
 function draw(p) {
-  if (!G.scene) return; const b = p.b, sy = p.built < 1 ? .08 + .92 * p.built : 1; _q.setFromAxisAngle(_Y, p.r); _p.set(p.x, p.y, p.z); if (p.up) { const h = p.def.size[2] / 2, k = h - h * Math.cos(1.2); _q.multiply(_qx); _p.set(p.x + k * p.s, p.y + h * Math.sin(1.2), p.z + k * p.c); } _m.compose(_p, _q, _s.set(1, sy, 1)); b.mesh.setMatrixAt(p.i, _m); b.mesh.instanceMatrix.needsUpdate = true; tintPiece(p);
+  if (!G.scene) return; const b = p.b, sy = p.built < 1 ? .08 + .92 * p.built : 1; _q.setFromAxisAngle(_Y, p.r); _p.set(p.x, p.y, p.z); if (p.up) { const h = p.def.size[2] / 2, k = h - h * Math.cos(1.2); _q.multiply(_qx); _p.set(p.x + k * p.s, p.y + h * Math.sin(1.2), p.z + k * p.c); } _m.compose(_p, _q, _s.set(1, sy, 1)); if (!b.mesh) return; b.mesh.setMatrixAt(p.i, _m); b.mesh.instanceMatrix.needsUpdate = true; tintPiece(p);
 }
 export function tintPiece(p) {
   if (!p.b?.mesh) return; const v = G.opts.overlay;
@@ -43,7 +43,12 @@ export function lift(p) { p.up = !p.up; draw(p); navRect(p.x - p.rad - 3, p.z - 
 G.tintPiece = p => tintPiece(p);
 export function retint() { for (const p of pieces.values()) tintPiece(p); }
 
-function showQuad(s, hid) { s.hid = hid; for (const b of s.l) if (b.mesh) b.mesh.visible = !hid; }
+function showQuad(s, hid) { s.hid = hid; s.at = G.frame || 0; for (const b of s.l) { if (!hid && !b.mesh && b.list.length) { b.cap = Math.max(8, b.list.length / 2); grow(b); } if (b.mesh) b.mesh.visible = !hid; } }
+// With baked light only things that move throw a live shadow.
+export function castAll(on) { for (const s of quads.values()) for (const b of s.l) if (b.mesh) b.mesh.castShadow = on; for (const c of W.chunks) c.m.castShadow = on; for (const m of L.trees || []) m.castShadow = on; }
+// Squares that have been out of sight for a while give their graphics memory back and are made again when they come into view.
+export function letGo(after = 600) { let n = 0; for (const s of quads.values()) if (s.hid && (G.frame || 0) - s.at > after) for (const b of s.l) if (b.mesh) { G.scene.remove(b.mesh); b.mesh.dispose(); b.mesh = null; b.cap = 0; n++; } return n; }
+export const pieceBytes = () => { let n = 0; for (const s of quads.values()) for (const b of s.l) n += b.cap * 76; return n; };
 // Hides whole squares of fortress that stand behind a hill. One square is checked at a time.
 let qi = 0; export function hideBehindHills(c, blocked) { const l = [...quads.values()]; if (!l.length) return; for (let n = 0; n < 2; n++) { const s = l[qi++ % l.length]; if (!s.l.some(b => b.list.length)) { s.top = -99; continue; } const d = hyp(c.x - s.x, c.z - s.z); let hid = d > 260; if (hid) for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) if (!blocked(c.x, c.y, c.z, s.x + a * QS / 2, s.top + 5, s.z + b * QS / 2)) { hid = false; break; } if (hid !== s.hid) showQuad(s, hid); } }
 export const quadCount = () => { let n = 0, h = 0; for (const s of quads.values()) if (s.l.some(b => b.list.length)) { n++; if (s.hid) h++; } return [n, h]; };
@@ -100,7 +105,7 @@ function navAround(p) { navRect(p.x - p.ext[0] - 2, p.z - p.ext[1] - 2, p.x + p.
 export function remove(p) {
   if (!pieces.delete(p.id)) return; p.gone = true;
   eachCell(p, k => { const l = grid.get(k), i = l ? l.indexOf(p) : -1; if (i >= 0) { l[i] = l[l.length - 1]; l.pop(); } });
-  if (p.b) { const l = p.b.list, e = l.pop(); if (e !== p) { l[p.i] = e; e.i = p.i; draw(e); } p.b.mesh.count = l.length; }
+  if (p.b) { const l = p.b.list, e = l.pop(); if (e !== p) { l[p.i] = e; e.i = p.i; draw(e); } if (p.b.mesh) p.b.mesh.count = l.length; }
   if (p.obj) G.scene.remove(p.obj); if (p.unit) G.dropUnit?.(p.unit); if (p.def.posts) G.postLost?.(p); if (G.sel === p) G.select?.(null); navAround(p); B.dirty = true;
 }
 export function clearPieces() { for (const p of [...pieces.values()]) remove(p); for (const f of B.falls) G.scene?.remove(f.m); B.falls.length = 0; B.undo.length = B.redo.length = 0; B.branches = []; }

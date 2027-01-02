@@ -32,7 +32,7 @@ export const FORDS = [-120, 0, 130];
 
 export function resize(size) {
   size = SIZES[size] ? +size : 480; if (size === S && W.h.length === N * N) return; S = size; H2 = S / 2; K = S / 480; C = S > 8000 ? 6 : S > 4000 ? 3 : 1.5; N = S / C + 1; NC = (N - 1) / CH; NAV = S / NC3;
-  W.h = new Float32Array(N * N); W.scorch = new Float32Array(N * N); W.road = new Float32Array(N * N); W.base = null; BASE[0].z = 135 * K; BASE[1].z = -150 * K; if (terrMat) makeChunks(); G.resized?.();
+  W.h = new Float32Array(N * N); const A = K > 2 && globalThis.Float16Array || Float32Array; W.scorch = new A(N * N); W.road = new A(N * N); W.base = null; BASE[0].z = 135 * K; BASE[1].z = -150 * K; if (terrMat) makeChunks(); G.resized?.();
 }
 const edgeS = (a, b, v) => smooth(a, b, v);
 export function generate(biome, size) {
@@ -40,7 +40,7 @@ export function generate(biome, size) {
   const b = BIOME[biome]; W.biome = biome; W.b = b; W.craters = []; W.cold = undefined; W.snowCover = b.cover || 0;
   W.hasWater = !!b.water; W.water = b.level || 0; W.soft = null; W.lake = null; for (let i = 0; i < 3; i++) FORDS[i] = (b.fords || [-120, 0, 130])[i] * K; W.scorch.fill(0); W.road.fill(0);
   const pad = [[BASE[0].x, BASE[0].z, b.pad?.[0] ?? 6], [BASE[1].x, BASE[1].z, b.pad?.[1] ?? 7]], pr = Math.min(170, 38 + (K - 1) * 18), pe = pr + 34 * Math.min(2.5, Math.sqrt(K));
-  if (b.shape || K > 1) land(b, pad, pr, pe); else for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const kept = G.groundPack?.(biome, S); if (kept?.h.length === N * N) { W.h.set(kept.h); W.road.set(kept.road); } else if (b.shape || K > 1) land(b, pad, pr, pe); else for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * C - H2, z = j * C - H2;
     let h = 3 + fbm(x / 120 + 50, z / 120 + 50, b.seed) * b.amp - b.amp * .28 + fbm(x / 22, z / 22, b.seed + 5, 3) * 1.6;
     const edge = smooth(125, 240, Math.abs(x)); h += edge * b.amp * (.7 + noise(x / 40, z / 40, b.seed) * .9);
@@ -58,11 +58,11 @@ export function generate(biome, size) {
     W.h[idx(i, j)] = h;
   }
   // Roads: base to ford to enemy base, plus map-edge spurs.
-  if (b.roads) for (const q of b.roads) carve(q); else if (K > 1) for (const q of STD) { if (biome !== 'coast' || q !== STD[2]) carve(q); } else {
+  if (kept) void 0; else if (b.roads) for (const q of b.roads) carve(q); else if (K > 1) for (const q of STD) { if (biome !== 'coast' || q !== STD[2]) carve(q); } else {
   road([[0, 240], [0, 135], [4, 60], [0, 25], [0, -5], [-5, -60], [0, -150], [0, -240]], 3.2);
   road([[0, 60], [-60, 50], [-120, 32], [-120, -20], [-70, -90], [0, -150]], 2.2);
   if (biome !== 'coast') road([[4, 60], [80, 55], [130, 30], [130, -15], [70, -100], [0, -150]], 2.2); }
-  b.after?.(W, K); W.win = null; for (const c of W.chunks) W.dirty.add(c);
+  if (!kept) G.groundMade?.(biome, S, W.h, W.road); W.ver = (W.ver || 0) + 1; b.after?.(W, K); W.win = null; for (const c of W.chunks) W.dirty.add(c);
   buildTrees(); rebuildNav();
 }
 const STD = [{ p: [[0, 240], [0, 135], [4, 60], [0, 25], [0, -5], [-5, -60], [0, -150], [0, -240]], w: 3.2 }, { p: [[0, 60], [-60, 50], [-120, 32], [-120, -20], [-70, -90], [0, -150]], w: 2.2 }, { p: [[4, 60], [80, 55], [130, 30], [130, -15], [70, -100], [0, -150]], w: 2.2 }];
@@ -101,7 +101,7 @@ function brush(x, z, r, fn) {
   }
 }
 G.terrainTouched = (x, z, r) => touch(x, z, r);
-function touch(x, z, r) {
+function touch(x, z, r) { W.ver = (W.ver || 0) + 1;
   for (const c of W.chunks) if (x + r > c.x0 - C && x - r < c.x1 + C && z + r > c.z0 - C && z - r < c.z1 + C) W.dirty.add(c);
   navRect(x - r - 2, z - r - 2, x + r + 2, z + r + 2);
   if (G.onTerrain) G.onTerrain(x, z, r);
@@ -138,7 +138,7 @@ export function line(mode, ax, az, bx, bz, rec) {
   }
   touch((ax + bx) / 2, (az + bz) / 2, L / 2 + 8);
 }
-export function restore(rec) { const now = new Map(); for (const [k, h] of rec) { now.set(k, W.h[k]); W.h[k] = h; } for (const c of W.chunks) W.dirty.add(c); rebuildNav(); if (G.onTerrain) G.onTerrain(0, 0, 999); return now; }
+export function restore(rec) { W.ver = (W.ver || 0) + 1; const now = new Map(); for (const [k, h] of rec) { now.set(k, W.h[k]); W.h[k] = h; } for (const c of W.chunks) W.dirty.add(c); rebuildNav(); if (G.onTerrain) G.onTerrain(0, 0, 999); return now; }
 
 // Ray against terrain. Returns distance or Infinity.
 export function rayTerrain(ox, oy, oz, dx, dy, dz, max) {
@@ -171,9 +171,11 @@ function makeChunks(scene = L.scene) {
   for (const c of W.chunks) { scene.remove(c.m); c.m.geometry.dispose(); } W.chunks.length = 0; W.dirty.clear(); if (far) { scene.remove(far); far.geometry.dispose(); far = null; } PN = Math.min(NC, NC <= 8 ? 8 : G.lite ? 8 : 12);
   const index = []; for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) { const a = j * (CH + 1) + i, b = a + 1, c = a + CH + 1, d = c + 1; index.push(a, c, b, b, c, d); }
   for (let cj = 0; cj < PN; cj++) for (let ci = 0; ci < PN; ci++) { const g = new T.BufferGeometry(), n = (CH + 1) ** 2; for (const [k, z] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(n * z), z)); g.setIndex(index); const m = new T.Mesh(g, terrMat); m.receiveShadow = true; m.castShadow = true; scene.add(m); const c = { m }; W.chunks.push(c); setChunk(c, ci, cj); }
-  W.win = null; if (NC > PN) { const n = Math.min(320, NC * 5), g = new T.PlaneGeometry(S, S, n, n).rotateX(-Math.PI / 2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S / 60, uv.getY(i) * S / 60); const m = terrMat.clone(); m.onBeforeCompile = q => { q.uniforms.hole = hole; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 hx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhx=position.xz;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hole;varying vec2 hx;').replace('#include <map_fragment>', 'if(hx.x>hole.x&&hx.x<hole.z&&hx.y>hole.y&&hx.y<hole.w)discard;\n#include <map_fragment>'); }; far = new T.Mesh(g, m); far.receiveShadow = false; scene.add(far); }
+  W.win = null; if (NC > PN) { const n = Math.min(320, NC * 5), g = new T.PlaneGeometry(S, S, n, n).rotateX(-Math.PI / 2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3)); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * S / 60, uv.getY(i) * S / 60); const m = terrMat.clone(); m.onBeforeCompile = q => { Object.assign(q.uniforms, G.bakeU); q.uniforms.hole = hole; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 hx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nhx=position.xz;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hole;varying vec2 hx;').replace('#include <map_fragment>', 'if(hx.x>hole.x&&hx.x<hole.z&&hx.y>hole.y&&hx.y<hole.w)discard;\n#include <map_fragment>'); }; far = new T.Mesh(g, m); far.receiveShadow = false; scene.add(far); }
 }
 function setChunk(c, ci, cj) { c.ci = ci; c.cj = cj; c.x0 = ci * CH * C - H2; c.z0 = cj * CH * C - H2; c.x1 = c.x0 + CH * C; c.z1 = c.z0 + CH * C; const uv = c.m.geometry.attributes.uv; for (let j = 0, q = 0; j <= CH; j++) for (let i = 0; i <= CH; i++, q++) uv.setXY(q, (ci * CH + i) * C / 9 % 4096, (cj * CH + j) * C / 9 % 4096); uv.needsUpdate = true; W.dirty.add(c); }
+// Bytes held for the ground: the heights cover the whole map because every rule reads them; the tiles that are drawn follow the camera.
+export const groundBytes = () => W.h.byteLength + W.scorch.byteLength + W.road.byteLength + W.chunks.length * (CH + 1) ** 2 * 44 + (far ? far.geometry.attributes.position.count * 44 : 0);
 export const chunkAt = (x, z) => { const ci = Math.floor((x + H2) / CH / C), cj = Math.floor((z + H2) / CH / C), c = W.chunks[(cj % PN) * PN + ci % PN]; return c && c.ci === ci && c.cj === cj ? c : null; };
 function follow(x, z) {
   if (NC <= PN) return; const a = clamp(Math.round((x + H2) / CH / C - PN / 2), 0, NC - PN), b = clamp(Math.round((z + H2) / CH / C - PN / 2), 0, NC - PN); if (W.win && W.win[0] === a && W.win[1] === b) return; const first = !W.win; W.win = [a, b]; if (first) farColor();
@@ -272,8 +274,8 @@ function buildTrees() {
     const k = tkey(x, z); (W.treeGrid.get(k) || W.treeGrid.set(k, []).get(k)).push(t);
   }
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 }); L.tree = mat;
-  const cap = G.lite ? 900 : 3200, mk = k => { const l = W.treeBig ? [] : W.trees.filter(t => t.k === k), m = new T.InstancedMesh(L['tg' + k] || (L['tg' + k] = treeGeo(k)), mat, W.treeBig ? cap : Math.max(1, l.length)); l.forEach((t, i) => { t.i = i; t.m = m; }); m.count = l.length; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; L.scene.add(m); return m; };
-  treeMesh = mk(0); treeMesh2 = mk(1); treeAt = null; if (!W.treeBig) W.trees.forEach(drawTree);
+  const cap = G.lite ? 900 : 3200, mk = k => { const l = W.treeBig ? [] : W.trees.filter(t => t.k === k), m = new T.InstancedMesh(L['tg' + k] || (L['tg' + k] = treeGeo(k)), mat, W.treeBig ? cap : Math.max(1, l.length)); l.forEach((t, i) => { t.i = i; t.m = m; }); m.count = l.length; m.castShadow = !G.bake?.on; m.receiveShadow = true; m.frustumCulled = false; L.scene.add(m); return m; };
+  treeMesh = mk(0); treeMesh2 = mk(1); L.trees = [treeMesh, treeMesh2]; treeAt = null; if (!W.treeBig) W.trees.forEach(drawTree);
 }
 let treeAt = null, shown = [];
 // On large maps only the trees around the camera are drawn.
@@ -288,10 +290,10 @@ function drawTree(t) {
 }
 export function blastTrees(x, z, r, burn = .5) {
   for (let a = -Math.ceil(r / TG); a <= Math.ceil(r / TG); a++) for (let b = -Math.ceil(r / TG); b <= Math.ceil(r / TG); b++) for (const t of W.treeGrid.get(tkey(x + a * TG, z + b * TG)) || []) {
-    const d = hyp(t.x - x, t.z - z); if (d > r) continue; if (t.up && d < r * .65) { t.up = 0; t.a = Math.atan2(t.x - x, t.z - z); } t.burn = Math.min(1, t.burn + burn); drawTree(t);
+    const d = hyp(t.x - x, t.z - z); if (d > r) continue; if (t.up && d < r * .65) { t.up = 0; W.down = (W.down | 0) + 1; t.a = Math.atan2(t.x - x, t.z - z); } t.burn = Math.min(1, t.burn + burn); drawTree(t);
   }
 }
-export function clearTrees(x, z, r) { for (const t of W.trees) if (t.s > 0 && hyp(t.x - x, t.z - z) < r) { t.s = 0; t.up = 0; drawTree(t); } }
+export function clearTrees(x, z, r) { for (const t of W.trees) if (t.s > 0 && hyp(t.x - x, t.z - z) < r) { t.s = 0; t.up = 0; W.down = (W.down | 0) + 1; drawTree(t); } }
 
 // ---------- navigation ----------
 // Ground cost (>=1), or 0 where nothing can stand, kept in pages of 64 x 64 cells that are filled in when somebody asks.

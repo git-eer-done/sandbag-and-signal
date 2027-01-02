@@ -1,4 +1,5 @@
 // Start-up, the frame loop and the night-vision and thermal picture.
+import './native.js';
 import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp } from './util.js';
 import { initWorld, updateWorld, L, W, height, H2, K } from './world.js';
@@ -26,6 +27,7 @@ import './gear.js';
 import './levelsui.js';
 import './marks.js';
 import './marksui.js';
+import './bake.js';
 import './advisor.js';
 import './upkeep.js';
 import './upkeepui.js';
@@ -35,13 +37,15 @@ import './share.js';
 import './shareui.js';
 import './contestui.js';
 import './recap.js';
+import './storeui.js';
+import './clip.js';
 import './director.js';
 import { drawDefense } from './defense.js';
 import { drawUnder } from './under.js';
 import { drawHud } from './hud.js';
 import { P as Pw, govern, fps as capFps, hertz, shadowEvery, MODES } from './power.js';
 import { beat, due } from './powerui.js';
-import { hideBehindHills } from './build.js';
+import { hideBehindHills, letGo } from './build.js';
 import { rayTerrain } from './world.js';
 import { initControl, updateControl, ios, iphone, touch, cam } from './control.js';
 import { initUI, updateUI, title, enter, toast, mem, autosave, snapshot } from './ui.js';
@@ -88,7 +92,7 @@ const V3 = new T.Vector3(), hidden = (a, b, c, x, y, z) => { const dx = x - a, d
 export function step(rdt) {
   const sp = G.speed, sheet = !document.getElementById('sheet').hidden && !G.title, sdt = sheet ? 0 : rdt * sp; // The rules run on their own clock. When the screen is faster than that clock, or power is short, most frames only move the camera.
   const hz = hertz(), own = Pw.ft < 900 / hz; let left = sdt, n = 0; if (own) { owed = Math.min(owed + sdt, .5); left = 0; for (const s = Math.max(1, sp) / hz; owed >= s - 1e-6 && n++ < 16;) { owed -= s; let r = s; while (r > 1e-5) { const d = Math.min(r, 1 / 30); tick(d); r -= d; } } } while (left > 1e-5 && n++ < 16) { const d = Math.min(left, 1 / 30); tick(d); left -= d; } G.dayF ??= 1; acc += rdt;
-  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; G.frame = (G.frame || 0) + 1; camera.updateMatrixWorld(); fr.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!(G.frame % 15)) hideBehindHills(camera.position, hidden); drawUnits(sdt); drawBeams(); drawDefense(); drawUnder(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); for (const f of G.frames) f(sdt, rdt); R.toneMappingExposure = G.day?.glare ? 1.02 : 1.28; updateFx(sdt, rdt); updateUI(rdt); if (G.possess) drawHud(rdt); if (G.audio) Sound.update();
+  updateControl(sdt, rdt); updateWorld(sdt, rdt, camera); G.booting = 0; G.frame = (G.frame || 0) + 1; camera.updateMatrixWorld(); fr.setFromProjectionMatrix(fm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!(G.frame % 15)) hideBehindHills(camera.position, hidden); if (Pw.hand && !(G.frame % 240)) letGo(); drawUnits(sdt); drawBeams(); drawDefense(); drawUnder(); drawScene(sdt, rdt); G.perFrame?.(sdt, rdt); for (const f of G.frames) f(sdt, rdt); R.toneMappingExposure = G.day?.glare ? 1.02 : 1.28; updateFx(sdt, rdt); updateUI(rdt); if (G.possess) drawHud(rdt); if (G.audio) Sound.update();
   const v = G.opts.vision; if (v === 'thermal') { L.sun.intensity = 0; L.hemi.intensity = .85; L.hemi.color.setRGB(1, 1, 1); L.hemi.groundColor.setRGB(.5, .5, .5); } else if (v === 'nvg') { L.hemi.intensity += 2; L.sun.intensity *= 2.2; }
   if (G.slice !== null && G.slice !== undefined) { plane.constant = G.slice; R.clippingPlanes = [plane]; } else if (R.clippingPlanes.length) R.clippingPlanes = []; const two = R.clippingPlanes.length || cutOn ? T.DoubleSide : T.FrontSide; if (MATS.concrete.side !== two) for (const k in MATS) if (!['fabric', 'mesh', 'camo'].includes(k)) { MATS[k].side = two; MATS[k].needsUpdate = true; }
   const cut = G.floorCut != null && !G.possess && !G.title; level.constant = G.floorCut ?? 0; if (cut !== cutOn) { cutOn = cut; R.localClippingEnabled = cut; for (const m of [...Object.values(MATS), ...(G.figMats || [])]) { m.clippingPlanes = cut ? [level] : null; m.userData.side ??= m.side; m.side = cut ? T.DoubleSide : m.userData.side; m.needsUpdate = true; } }
