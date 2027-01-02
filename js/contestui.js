@@ -1,13 +1,12 @@
 // Screens for challenges, the report card, the rival, Ironman and off-duty life.
 import { G, fmt } from './util.js';
-import { DO, btn, chk, sheet, esc, mem, toast, refresh, enter, autosave, title } from './ui.js';
+import { DO, btn, chk, sheet, esc, mem, toast, refresh, enter, autosave, dropAuto, title } from './ui.js';
 import { SCEN, aar, cmd, dir } from './game.js';
 import { BIOME } from './data.js';
 import { S } from './world.js';
 import { keyOf, challenge, current, challengeScore, counts, scoreOf, possible, resultCode, readResult, report, LET, PIL, MEDAL, medals, rerun, scriptIt, fixFor, fresh, learn, bringRival, adapt, ironOn, fallen, offDuty, duty, T } from './contest.js';
 import { sweep, goPin } from './upkeepui.js';
 import { copy } from './shareui.js';
-import { putSave, delSave } from './saves.js';
 import { snapshot } from './ui.js';
 
 const $ = i => document.getElementById(i), REPO = 'https://github.com/git-eer-done/sandbag-and-signal', API = 'https://api.github.com/repos/git-eer-done/sandbag-and-signal/issues?labels=score&state=open&per_page=100';
@@ -41,13 +40,13 @@ const start0 = G.onStart; G.onStart = () => { start0?.(); const i = mem.get('iro
 DO.rival = () => { const r = riv(); sheet('Your rival', r ? `<p><b>${esc(r.name)}</b> has met you ${r.met} time${r.met === 1 ? '' : 's'}: beaten ${r.lost}, won ${r.won}.</p><h3>Next time they bring</h3>${Object.keys(r.lv).length ? `<ul>${Object.entries(r.lv).map(([k, l]) => `<li>${{ drone: 'Jammers and drone cages', arty: 'Dispersed troops and counter-battery guns', armor: 'More missiles and mines', missile: 'Infantry ahead of the tanks, and smoke', guns: 'More armor', mine: 'Engineers with mine detectors', air: 'Anti-air missiles around the camp' }[k]}, level ${l} of 3</li>`).join('')}</ul><p class="note">Because that is how you beat them. Change your ways and it wears off.</p>` : '<p>Nothing special yet. They are still working you out.</p>'}<div class="row">${btn('rivalnew', '', 'Face somebody new')}</div>` : '<p>Win or lose a battle against an enemy commander, and they will remember how you fought.</p>'); }; DO.rivalnew = () => { mem.set('nemesis', fresh()); DO.rival(); }; DO.rivsw = (k, e) => { mem.set('rivalon', e.checked); };
 // ---------- when a battle ends ----------
 const over0 = G.onOver; G.onOver = () => {
-  over0(); if (G.title || !G.over) return; if (G.mode === 'challenge' && current() && !G.over.sc) { const k = current().key, s = G.over.sc = challengeScore(G.over.win) || -1, b = best(); if (s > (b[k] || 0)) { b[k] = s; mem.set('best', Object.fromEntries(Object.entries(b).slice(-60))); mem.set('bestq', Object.fromEntries([...Object.entries(mem.get('bestq') || {}).filter(q => q[0] !== k), [k, counts()]].slice(-20))); } } const r = report(); if (r && !G.over.rc) { G.over.rc = 1; keepGrades(r); if (usesRival()) { const v = riv() || fresh(), was = { ...v.lv }; learn(v, aar.by || {}, G.over.win); mem.set('nemesis', v); G.over.lrn = Object.keys(v.lv).some(k => (v.lv[k] || 0) > (was[k] || 0)) ? v.name : ''; } if (G.iron) { delSave('auto' + mem.prof).catch(() => { }); mem.set('auto', null); } }
+  over0(); if (G.title || !G.over) return; if (G.mode === 'challenge' && current() && !G.over.sc) { const k = current().key, s = G.over.sc = challengeScore(G.over.win) || -1, b = best(); if (s > (b[k] || 0)) { b[k] = s; mem.set('best', Object.fromEntries(Object.entries(b).slice(-60))); mem.set('bestq', Object.fromEntries([...Object.entries(mem.get('bestq') || {}).filter(q => q[0] !== k), [k, counts()]].slice(-20))); } } const r = report(); if (r && !G.over.rc) { G.over.rc = 1; keepGrades(r); if (usesRival()) { const v = riv() || fresh(), was = { ...v.lv }; learn(v, aar.by || {}, G.over.win); mem.set('nemesis', v); G.over.lrn = Object.keys(v.lv).some(k => (v.lv[k] || 0) > (was[k] || 0)) ? v.name : ''; } if (G.iron) { dropAuto().catch(() => { }); } }
   const e = $('sheet').querySelector('.b'); if (!e || !last) return; e.insertAdjacentHTML('afterbegin', `${G.mode === 'challenge' && current() ? `<p class="offer"><b>${G.over.win ? fmt(G.over.sc) + ' points.' : 'No points this time.'}</b> ${esc(current().name)}. ${G.over.win ? btn('chsend', current().key, 'Share my score') : btn('chgo', current().key, 'Try again')}</p>` : ''}${cardHtml(last)}${G.over.lrn ? `<p class="note">${esc(G.over.lrn)} has taken note of how you fought. ${btn('rival', '', 'See what they learned')}</p>` : ''}${G.iron && fallen.length ? `<h3>Roll of honor</h3><p>${fallen.map(f => `${esc(f.n)}, ${esc(f.t.toLowerCase())}${f.k ? `, ${f.k} kills` : ''}`).join('; ')}.</p>` : ''}<h3>Review</h3>`);
 };
 // ---------- Ironman ----------
 for (const k of ['undo', 'redo', 'branch', 'fixall', 'rollback', 'tlback', 'rehearse', 'rcard_']) { const f = DO[k]; if (f) DO[k] = (...a) => G.iron ? toast('Ironman: what is done is done') : f(...a); }
-for (const k of ['savenew', 'saveover']) { const f = DO[k]; DO[k] = (...a) => { if (!G.iron) return f(...a); autosave(); toast('Ironman keeps one save, and it is up to date'); }; } G.snapMore = s => { if (G.iron) s.iron = 1; };
-let it = 0; G.frames.push((dt, rdt) => { if (!G.iron || G.title || G.over || (it += rdt) < 45) return; it = 0; putSave('Ironman siege', snapshot(), 'auto' + mem.prof).catch(() => { }); });
+for (const k of ['savenew', 'savecopy']) { const f = DO[k]; DO[k] = (...a) => { if (!G.iron) return f(...a); autosave(); toast('Ironman keeps one save, and it is up to date'); }; } G.snapMore = s => { if (G.iron) s.iron = 1; };
+let it = 0; G.frames.push((dt, rdt) => { if (!G.iron || G.title || G.over || (it += rdt) < 45) return; it = 0; autosave(); });
 DO.ironq = () => sheet('Ironman siege', `<p>One life. No undo, no restart and a single save that is always overwritten. Squads that die stay dead, craters cannot be filled, a lost radar cannot be built again in the same place, and repairs never reach more than 85%.</p><div class="row">${btn('irongo', 'hold', 'Hold the ford', 'class="go"')}${btn('irongo', 'assault', 'Eyes first')}${btn('irongo', 'theater', 'Theater of war')}</div>`); DO.irongo = v => { mem.set('irond', 1); enter(v, {}); };
 // ---------- off duty and menus ----------
 DO.duty = (k, e) => { offDuty(e.checked); toast(e.checked ? 'When all is quiet, the garrison finds something to do' : 'Everyone is back at their posts'); };

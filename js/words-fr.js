@@ -1802,5 +1802,22 @@ export default {
 "#:#, thunderstorm": "#:#, orage",
 "#:#, dense fog": "#:#, brouillard épais",
 "#:#, snow": "#:#, neige",
-"#:#, dust storm": "#:#, tempête de poussière"
+"#:#, dust storm": "#:#, tempête de poussière",
+"You saved": "Sauvegardé par vous",
+"Kept automatically": "Gardé automatiquement",
+"Played on, kept automatically": "Partie poursuivie, gardée automatiquement",
+"Playing now": "En cours",
+"Back to my save": "Revenir à ma sauvegarde",
+"Tap again to go back": "Touchez encore pour revenir",
+"Tap again to delete": "Touchez encore pour supprimer",
+"Save as a copy": "Enregistrer une copie",
+"Recovery points": "Points de récupération",
+"Made every few minutes in case the device closes the game. Saving a session yourself clears its points.": "Créés toutes les quelques minutes au cas où l'appareil fermerait le jeu. Sauvegarder vous-même une session efface ses points.",
+"Save Game updates the save of this session. A copy keeps the earlier one and carries on in the new one.": "Sauvegarder met à jour la sauvegarde de cette session. Une copie garde l'ancienne et continue dans la nouvelle.",
+"After this, Save Game updates the same save.": "Ensuite, Sauvegarder met à jour la même sauvegarde.",
+"Ironman keeps one save, and it is up to date.": "Ironman garde une seule sauvegarde, et elle est à jour.",
+"Each session has one save. Your own save comes first. If you play on after it, the game keeps that progress beside it, so you can continue or go back.": "Chaque session a une sauvegarde. La vôtre passe d'abord. Si vous continuez ensuite, le jeu garde cette progression à côté, pour continuer ou revenir.",
+"Clearing this site's data in the browser deletes them. Safari and the Home Screen app on iPhone and iPad keep separate saves, and so does each browser. To move a save or keep a backup, press Download, then open that file here on the other device.": "Effacer les données de ce site dans le navigateur les supprime. Safari et l'app de l'écran d'accueil ont des sauvegardes séparées, comme chaque navigateur. Pour déplacer une sauvegarde ou en garder une copie, touchez Télécharger, puis ouvrez ce fichier ici sur l'autre appareil.",
+"This deletes the session with its automatic save. It cannot be undone": "Ceci supprime la session et sa sauvegarde automatique. C'est définitif",
+"What you played after your own save will be replaced once you play on": "Ce que vous avez joué après votre sauvegarde sera remplacé dès que vous continuerez"
 };

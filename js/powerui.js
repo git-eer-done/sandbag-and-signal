@@ -1,9 +1,9 @@
 // The Performance and battery screen, the live readout, recovery points, and what the game does when it is paused or in the background.
 import { G, clamp } from './util.js';
 import { P, MODES, HEAT, TIERS, classify, slice, heatOf, fps, voices, effects, shadowSize, unitCap, watts, rating, CLASS, tooHeavy, saveEvery, onBattery } from './power.js';
-import { DO, btn, chk, sel, sheet, esc, mem, toast, autosave, snapshot, enter, title, refresh } from './ui.js';
+import { DO, btn, chk, sel, sheet, esc, mem, toast, autosave, keepPoint, latest, title, refresh } from './ui.js';
 import { ios, iphone, touch, cam, film } from './control.js';
-import { putSave, saves, delSave, dataOf } from './saves.js';
+import { saves, delSave } from './saves.js';
 import { Sound } from './fx.js';
 import { L, groundBytes } from './world.js';
 import { bake } from './bake.js';
@@ -50,18 +50,18 @@ function hud() {
 }
 
 // ---------- recovery points and reminders ----------
-let lastSnap = 0, turn = 0, began = Date.now(), eyes = 0; const live = () => !G.title && G.mode && !G.net?.guest && !G.rehearsal && !G.over && !G.viewOnly;
+let lastSnap = 0, began = Date.now(), eyes = 0; const live = () => !G.title && G.mode && !G.net?.guest && !G.rehearsal && !G.over && !G.viewOnly;
 export const shots = () => saves().filter(s => String(s.id).startsWith('snap')).sort((a, b) => b.at - a.at);
 function tick() {
   const now = Date.now(); if (!live()) { lastSnap = now; if (G.title) began = now; return; }
-  if (!G.iron && now - lastSnap > (onBattery() ? 7 : 4) * 60000) { lastSnap = now; try { putSave('Recovery point', snapshot(), 'snap' + turn++ % 3).catch(() => { }); } catch { } }
+  if (!G.iron && now - lastSnap > (onBattery() ? 7 : 4) * 60000) { lastSnap = now; try { keepPoint().catch(() => { }); } catch { } }
   if (!(now % 10000 > 600)) mem.set('live', { at: now });
   if (mem.get('remind') === false) return; const mins = (now - began) / 60000; if (G.speed && mins > 50 * (eyes + 1)) { eyes++; G.helperSay?.(`You have been at it for ${Math.round(mins)} minutes. Look at something far away for twenty seconds. The war will wait.`, 'eyes'); }
   if (P.hand && P.heat > 1 && !tipped && P.plug !== true) { tipped = 1; setTimeout(() => G.helperSay?.('Warm and on battery: Battery Saver in the Menu will make this session last much longer.', 'heat'), 40000); } if (P.level !== null && P.level < .15 && P.plug === false && tipped < 2) { tipped = 2; autosave(); G.helperSay?.('Battery is under 15%. I have saved the game. This would be a good moment to plug in.', 'heat'); }
 }
 export const closed = () => mem.set('live', null); addEventListener('pagehide', closed); document.addEventListener('visibilitychange', () => { if (document.hidden) closed(); });
 const crashed = mem.get('live');
-G.crashNote = () => { const s = shots()[0]; if (!crashed || Date.now() - crashed.at > 6 * 36e5 || !s || G.crashSeen) return ''; return `<div class="offer"><p>The game closed without warning last time. There is a recovery point from ${Math.max(1, Math.round((Date.now() - s.at) / 60000))} minutes ago.</p><div class="row">${btn('restore', s.id, 'Bring it back', 'class="go"')}${btn('norestore', '', 'No, thanks')}</div></div>`; };
+G.crashNote = () => { const s = [latest(), shots()[0]].filter(Boolean).sort((a, b) => b.at - a.at)[0]; if (!crashed || Date.now() - crashed.at > 6 * 36e5 || !s || G.crashSeen) return ''; return `<div class="offer"><p>The game closed without warning last time. The last save is from ${Math.max(1, Math.round((Date.now() - s.at) / 60000))} minutes ago.</p><div class="row">${btn('restore', s.id, 'Bring it back', 'class="go"')}${btn('norestore', '', 'No, thanks')}</div></div>`; };
 
 // ---------- the screen ----------
 const MEMB = [90, 180, 420, 1600], held = () => { const g = groundBytes() + pieceBytes() + 34e6, s = shadowSize() ** 2 * 4; return (g + s) / 1e6; };
@@ -76,7 +76,7 @@ Object.assign(DO, {
   perf: () => sheet('Performance and battery', html()), pmode2: v => { P.mode = v; keep(); apply(); again(); toast(`${MODES[v][0]}: ${MODES[v][7].toLowerCase()}`); }, pwdef: () => { Object.assign(P, { mode: TIERS[P.tier].mode, stress: false, calm: noMotion, lite: false, hud: false, simple: false }); keep(); apply(); again(); },
   pw: (k, e) => { if (k === 'remind') { mem.set('remind', e.checked); return; } P[k] = e.checked; if (k === 'plug') P.plug = e.checked; if (k === 'simple') B.dirty = true; if (k === 'saveData') tellSW({ hold: e.checked }); keep(); apply(); again(); },
   getnew: () => { if (!navigator.onLine) return toast('You are offline. Try again with a connection'); tellSW({ fresh: 1 }); toast('Fetching. Reopen the game in a minute to use it'); },
-  restore: async v => { const s = shots().find(q => q.id === v); G.crashSeen = 1; if (s) enter(null, { load: await dataOf(s) }); }, norestore: () => { G.crashSeen = 1; title(); },
+  restore: v => { G.crashSeen = 1; DO.saveload(v); }, norestore: () => { G.crashSeen = 1; title(); },
 });
 // A plain word about size before something heavy is opened.
 export const badge = (n, u) => { const r = rating(n, u); return `<i class="cls c${r}">${CLASS[r][0]}</i>`; }; G.sizeBadge = badge;

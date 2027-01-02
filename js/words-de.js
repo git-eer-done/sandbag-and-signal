@@ -1802,5 +1802,22 @@ export default {
 "#:#, thunderstorm": "#:#, Gewitter",
 "#:#, dense fog": "#:#, dichter Nebel",
 "#:#, snow": "#:#, Schnee",
-"#:#, dust storm": "#:#, Staubsturm"
+"#:#, dust storm": "#:#, Staubsturm",
+"You saved": "Von dir gespeichert",
+"Kept automatically": "Automatisch gesichert",
+"Played on, kept automatically": "Weitergespielt, automatisch gesichert",
+"Playing now": "Läuft gerade",
+"Back to my save": "Zurück zu meinem Stand",
+"Tap again to go back": "Zum Zurückgehen nochmals tippen",
+"Tap again to delete": "Zum Löschen nochmals tippen",
+"Save as a copy": "Als Kopie speichern",
+"Recovery points": "Rettungspunkte",
+"Made every few minutes in case the device closes the game. Saving a session yourself clears its points.": "Entstehen alle paar Minuten, falls das Gerät das Spiel schließt. Speicherst du eine Sitzung selbst, werden ihre Punkte gelöscht.",
+"Save Game updates the save of this session. A copy keeps the earlier one and carries on in the new one.": "Spiel speichern aktualisiert den Stand dieser Sitzung. Eine Kopie behält den früheren und spielt im neuen weiter.",
+"After this, Save Game updates the same save.": "Danach aktualisiert Spiel speichern denselben Stand.",
+"Ironman keeps one save, and it is up to date.": "Ironman hat einen einzigen Spielstand, und der ist aktuell.",
+"Each session has one save. Your own save comes first. If you play on after it, the game keeps that progress beside it, so you can continue or go back.": "Jede Sitzung hat einen Spielstand. Dein eigener geht vor. Spielst du danach weiter, sichert das Spiel diesen Fortschritt daneben, damit du weitermachen oder zurückgehen kannst.",
+"Clearing this site's data in the browser deletes them. Safari and the Home Screen app on iPhone and iPad keep separate saves, and so does each browser. To move a save or keep a backup, press Download, then open that file here on the other device.": "Wer im Browser die Daten dieser Seite löscht, löscht sie mit. Safari und die App auf dem Home-Bildschirm haben getrennte Spielstände, ebenso jeder Browser. Zum Umziehen oder Sichern drücke Herunterladen und öffne die Datei hier auf dem anderen Gerät.",
+"This deletes the session with its automatic save. It cannot be undone": "Das löscht die Sitzung samt automatischer Sicherung. Es lässt sich nicht rückgängig machen",
+"What you played after your own save will be replaced once you play on": "Was du nach deinem eigenen Stand gespielt hast, wird ersetzt, sobald du weiterspielst"
 };

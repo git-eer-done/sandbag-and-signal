@@ -1802,5 +1802,22 @@ export default {
 "#:#, thunderstorm": "#:#, tormenta",
 "#:#, dense fog": "#:#, niebla densa",
 "#:#, snow": "#:#, nieve",
-"#:#, dust storm": "#:#, tormenta de polvo"
+"#:#, dust storm": "#:#, tormenta de polvo",
+"You saved": "Guardado por ti",
+"Kept automatically": "Guardado automáticamente",
+"Played on, kept automatically": "Seguiste jugando, guardado automáticamente",
+"Playing now": "En juego ahora",
+"Back to my save": "Volver a mi partida",
+"Tap again to go back": "Toca otra vez para volver",
+"Tap again to delete": "Toca otra vez para eliminar",
+"Save as a copy": "Guardar como copia",
+"Recovery points": "Puntos de recuperación",
+"Made every few minutes in case the device closes the game. Saving a session yourself clears its points.": "Se crean cada pocos minutos por si el dispositivo cierra el juego. Al guardar tú la sesión, se borran sus puntos.",
+"Save Game updates the save of this session. A copy keeps the earlier one and carries on in the new one.": "Guardar partida actualiza la partida de esta sesión. Una copia conserva la anterior y sigue en la nueva.",
+"After this, Save Game updates the same save.": "Después, Guardar partida actualiza la misma partida.",
+"Ironman keeps one save, and it is up to date.": "Ironman guarda una sola partida, y está al día.",
+"Each session has one save. Your own save comes first. If you play on after it, the game keeps that progress beside it, so you can continue or go back.": "Cada sesión tiene una partida. La tuya va primero. Si sigues jugando después, el juego guarda ese progreso a su lado para que continúes o vuelvas atrás.",
+"Clearing this site's data in the browser deletes them. Safari and the Home Screen app on iPhone and iPad keep separate saves, and so does each browser. To move a save or keep a backup, press Download, then open that file here on the other device.": "Borrar los datos de este sitio en el navegador las elimina. Safari y la app de la pantalla de inicio guardan partidas separadas, igual que cada navegador. Para mover una partida o tener una copia, pulsa Descargar y abre ese archivo aquí en el otro dispositivo.",
+"This deletes the session with its automatic save. It cannot be undone": "Esto elimina la sesión y su guardado automático. No se puede deshacer",
+"What you played after your own save will be replaced once you play on": "Lo que jugaste después de tu partida se reemplazará cuando sigas jugando"
 };

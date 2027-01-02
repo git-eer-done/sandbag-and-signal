@@ -19,6 +19,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/qr.js` draws QR codes, `js/director.js` runs the spectator camera, and `plan.html` with `js/plan.js` is the flat blueprint planner.
 - `js/bake.js` bakes daylight shade; `js/packs.js` keeps ready-made maps; `js/cloud.js` syncs through the player's own GitHub gist; `js/seal.js` seals Ironman saves; `js/storeui.js` holds their screens.
 - `js/voice.js` speaks the staff briefing into a WAV file; `js/clip.js` records the last 30 seconds as video; `js/words-*.js` are the languages; `js/native.js` talks to the iPhone and iPad app.
+- `js/sessions.js` decides which saves belong to the same game, so each session shows as one row.
 - `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded unless the player turns on syncing with their own GitHub account.
 - The real-terrain tool in the Lab fetches public elevation tiles only when the player asks.
 - Internet play is off until a player turns it on. It then asks public STUN servers (Google, Cloudflare) for the device's address. There is no game server.
