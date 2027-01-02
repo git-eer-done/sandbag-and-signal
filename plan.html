@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint planner, Sandbag &amp; Signal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23251c">
+<link rel="icon" type="image/png" href="icons/fort-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=17">
+<style>
+body{display:grid;grid-template:auto 1fr/300px 1fr;padding:var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l)}
+#pt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}#pt h1{font-size:25px;margin-right:auto}
+#pl{overflow-y:auto;padding:10px 14px 20px;border-right:1px solid var(--line);touch-action:pan-y}#pw{position:relative;min-height:0;background:#e9dfbf}#pc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#pw p{position:absolute;left:12px;bottom:10px;background:rgba(35,37,28,.88);border-radius:5px;padding:6px 11px;pointer-events:none;max-width:calc(100% - 24px)}#pw textarea{position:static}
+#pl .f{display:block}#pl .f select{width:100%;margin-top:4px}
+@media(max-width:700px){body{grid-template:auto 1fr 40vh/1fr}#pl{order:3;border-right:0;border-top:1px solid var(--line)}#pw{order:2}#pt h1{width:100%;font-size:21px}#pt .row{flex-wrap:nowrap;overflow-x:auto;width:100%;touch-action:pan-x}#pt .row button{flex:none}#pw p{font-size:13px;padding:4px 9px}}
+</style>
+</head>
+<body class="plan">
+<header id="pt"><h1>Blueprint planner</h1><div class="row" id="ptools" role="group" aria-label="Tools"></div></header>
+<aside id="pl"></aside>
+<main id="pw"><canvas id="pc" aria-label="Plan"></canvas><p id="ps" role="status"></p></main>
+<section id="sheet" hidden></section>
+<script type="module" src="js/plan.js"></script>
+</body>
+</html>

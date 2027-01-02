@@ -17,12 +17,14 @@ export const local = (p, x, z) => { const a = x - p.x, b = z - p.z; return [a * 
 export const toWorld = (p, x, z) => [p.x + x * p.c + z * p.s, p.z - x * p.s + z * p.c];
 
 // ---------- instanced rendering ----------
-function batch(t, mat) {
-  const k = t + '|' + mat; let b = batches.get(k); if (b) return b;
-  const { geo, mat: m } = pieceGeo(PIECE[t], mat); b = { k, geo, m, list: [], cap: 0, mesh: null }; batches.set(k, b); return b;
+// One batch for each kind of piece in each 160 m square, so whatever is off screen or behind a hill is skipped as a block.
+const QS = 160, quads = new Map(), quadOf = (x, z) => Math.floor((x + QS / 2) / QS) + ',' + Math.floor((z + QS / 2) / QS);
+function batch(t, mat, p) {
+  const q = quadOf(p.x, p.z), k = t + '|' + mat + '|' + q; let b = batches.get(k); if (b) return b;
+  const { geo, mat: m } = pieceGeo(PIECE[t], mat); b = { k, geo, m, list: [], cap: 0, mesh: null, ball: new T.Sphere(new T.Vector3((Math.floor((p.x + QS / 2) / QS)) * QS, p.y, (Math.floor((p.z + QS / 2) / QS)) * QS), 1) }; batches.set(k, b); let s = quads.get(q); if (!s) quads.set(q, s = { l: [], x: b.ball.center.x, z: b.ball.center.z, top: -99, hid: false }); s.l.push(b); b.quad = s; return b;
 }
 function grow(b) {
-  const cap = Math.max(16, b.cap * 2), m = new T.InstancedMesh(b.geo, b.m, cap); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = b.list.length;
+  const cap = Math.max(16, b.cap * 2), m = new T.InstancedMesh(b.geo, b.m, cap); m.castShadow = m.receiveShadow = true; m.boundingSphere = b.ball; m.visible = !b.quad.hid; m.count = b.list.length;
   if (b.mesh) { G.scene.remove(b.mesh); b.mesh.dispose(); } b.mesh = m; b.cap = cap; G.scene.add(m); b.list.forEach(draw);
 }
 function draw(p) {
@@ -41,6 +43,11 @@ export function lift(p) { p.up = !p.up; draw(p); navRect(p.x - p.rad - 3, p.z - 
 G.tintPiece = p => tintPiece(p);
 export function retint() { for (const p of pieces.values()) tintPiece(p); }
 
+function showQuad(s, hid) { s.hid = hid; for (const b of s.l) if (b.mesh) b.mesh.visible = !hid; }
+// Hides whole squares of fortress that stand behind a hill. One square is checked at a time.
+let qi = 0; export function hideBehindHills(c, blocked) { const l = [...quads.values()]; if (!l.length) return; for (let n = 0; n < 2; n++) { const s = l[qi++ % l.length]; if (!s.l.some(b => b.list.length)) { s.top = -99; continue; } const d = hyp(c.x - s.x, c.z - s.z); let hid = d > 260; if (hid) for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) if (!blocked(c.x, c.y, c.z, s.x + a * QS / 2, s.top + 5, s.z + b * QS / 2)) { hid = false; break; } if (hid !== s.hid) showQuad(s, hid); } }
+export const quadCount = () => { let n = 0, h = 0; for (const s of quads.values()) if (s.l.some(b => b.list.length)) { n++; if (s.hid) h++; } return [n, h]; };
+
 // ---------- lifecycle ----------
 export function groundY(def, x, z, r) {
   const c = Math.cos(r), s = Math.sin(r), w = def.size[0] / 2 * .9, d = def.size[2] / 2 * .9; let lo = 1e9, hi = -1e9;
@@ -55,7 +62,7 @@ export function place(o) {
   const [w, , d] = def.size; p.ext = [Math.abs(p.c) * w / 2 + Math.abs(p.s) * d / 2, Math.abs(p.s) * w / 2 + Math.abs(p.c) * d / 2]; p.rad = hyp(w, d) / 2; p.top = p.y + def.size[1];
   p.vols = def.vol; p.mass = def.mass * MAT[p.mat].dens / MAT[def.mat].dens; pieces.set(p.id, p);
   eachCell(p, k => { (grid.get(k) || grid.set(k, []).get(k)).push(p); });
-  if (G.scene) { const b = p.b = batch(p.t, p.mat); p.i = b.list.length; b.list.push(p); if (b.list.length > b.cap) grow(b); else { b.mesh.count = b.list.length; draw(p); }
+  if (G.scene) { const b = p.b = batch(p.t, p.mat, p); p.i = b.list.length; b.list.push(p); b.ball.radius = Math.max(b.ball.radius, hyp(p.x - b.ball.center.x, p.y - b.ball.center.y, p.z - b.ball.center.z) + p.rad + def.size[1] * 1.2 + 2); b.quad.top = Math.max(b.quad.top, p.top); if (b.quad.hid) showQuad(b.quad, false); if (b.list.length > b.cap) grow(b); else { b.mesh.count = b.list.length; draw(p); }
     if (def.barrel || def.spin) { const g = def.barrel ? gunHead(def) : pieceGeo({ ...def, parts: def.spin, look: null, barrel: 0 }, p.mat).geo, m = new T.Mesh(g, MATS.plain); m.castShadow = true; m.rotation.order = 'YXZ'; m.position.set(p.x, def.barrel ? p.y + (def.muz || 1.3) : p.y, p.z); m.rotation.y = r; if (def.tilt) m.rotation.x = def.tilt; G.scene.add(m); p.obj = m; } }
   if (def.mine) p.left = def.mine.n; if (def.aps) p.shots = def.aps.n; if (def.fuel) p.fuel = def.fuel;
   if (!def.bury) clearTrees(p.x, p.z, Math.max(p.ext[0], p.ext[1]) + .8); else clearTrees(p.x, p.z, 7);
@@ -146,10 +153,12 @@ export function solve() {
       const above = b.y >= a.top - .16 && b.y <= a.top + .22, side = !above && b.y < a.top - .05 && b.top > a.y + .05, hang = !above && !side && Math.abs(b.top - a.y) < .2;
       if (!above && !side && !hang) return; if (a.def.thin && above) return;
       const c = a.pot + (above ? .01 : hang ? 1 : Math.max(.6, hyp(a.x - b.x, a.z - b.z)));
-      if (c > MAT[b.mat].span * (.35 + .65 * b.integ) && !above) return;
+      if (!G.simple && c > MAT[b.mat].span * (.35 + .65 * b.integ) && !above) return;
       b.sup.push([a, above ? 1 : .35]); if (c < b.pot) { b.pot = c; H.push(c, b); }
     });
   }
+  // Chunked breach: a piece stands while anything connects it to the ground. Loads are not worked out.
+  if (G.simple) { for (const p of all) p.stress = p.pot === Infinity ? 1.5 : 0; if (G.opts.physics !== false) for (const p of all) if (!p.frozen && p.pot === Infinity) fall(p); return; }
   all.sort((a, b) => b.pot - a.pot);
   for (const p of all) {
     const m = MAT[p.mat], d = p.def; let area = 0; for (const q of d.parts) if (q[1] < .5) area += q[3] * q[5]; area = Math.max(.05, area * (d.solid ? Math.max(.12, d.solid) : 1));
@@ -161,10 +170,10 @@ export function solve() {
 }
 export function fall(p) {
   if (p.gone) return; B.stats.collapsed++; const f = { p, x: p.x, y: p.y, z: p.z, vy: 0, a: 0, b: 0, wa: rnd(-1, 1) * 1.3, wb: rnd(-1, 1) * 1.3, vx: rnd(-.7, .7), vz: rnd(-.7, .7), h: p.def.size[1] };
-  if (p.b && B.falls.length < (G.lite ? 50 : 140)) { f.m = new T.Mesh(p.b.geo, p.b.m); f.m.castShadow = true; f.m.rotation.order = 'YXZ'; G.scene.add(f.m); } remove(p); B.falls.push(f);
+  if (p.b && B.falls.length < (G.simple ? 14 : G.lite ? 50 : 140)) { f.m = new T.Mesh(p.b.geo, p.b.m); f.m.castShadow = true; f.m.rotation.order = 'YXZ'; G.scene.add(f.m); } remove(p); B.falls.push(f);
 }
 function rubble(f, y) {
-  const p = f.p, r = Math.min(p.rad, 4), n = Math.min(12, 2 + p.mass / 1200) | 0; if (f.m) G.scene.remove(f.m);
+  const p = f.p, r = Math.min(p.rad, 4), n = Math.min(G.simple ? 3 : 12, 2 + p.mass / 1200) | 0; if (f.m) G.scene.remove(f.m);
   for (let i = 0; i < n; i++) fx.chunk(f.x + rnd(-r, r), y + rnd(.2, 1), f.z + rnd(-r, r), rnd(-3, 3), rnd(1, 4), rnd(-3, 3), rnd(.15, .8) * Math.min(1.4, .5 + Math.cbrt(p.mass / 4000)), MAT[p.mat].tint);
   if (p.mass > 700) { for (let i = 0; i < 9; i++) part(f.x + rnd(-r, r), y + .4, f.z + rnd(-r, r), { vx: rnd(-3, 3), vy: rnd(.4, 2), vz: rnd(-3, 3), l: rnd(3, 7), s0: 1, s1: rnd(3, 6), c: 0xa39b8a, a: .36, k: 1.6, w: .5 }); G.audio?.boom(f.x, y, f.z, Math.min(6, p.mass / 3000)); }
   // Rubble banks the ground up a little, which infantry can use as cover.
@@ -201,12 +210,19 @@ function flip(a) { const n = { add: a.del || [], del: a.add || [] }; if (a.ter) 
 export function undo() { const a = B.undo.pop(); if (a) B.redo.push(flip(a)); return !!a; }
 export function redo() { const a = B.redo.pop(); if (a) B.undo.push(flip(a)); return !!a; }
 const mats = Object.keys(MAT);
-export function encode(list, cx, cz) { let y0 = 1e9; for (const p of list) if (!p.def.via) y0 = Math.min(y0, p.y + (p.def.bury || 0)); if (y0 === 1e9) y0 = Math.max(...list.map(p => p.y)) + 61.2 - 14; return 'SS1.' + btoa(JSON.stringify(list.map(p => [p.t, +(p.x - cx).toFixed(2), +(p.y - y0).toFixed(2), +(p.z - cz).toFixed(2), +p.r.toFixed(3), mats.indexOf(p.mat)]))); }
+// Height of every piece for a fort that will stand on level ground: what stands on the earth is written as standing on it, what is stacked is measured from the pieces that carry it.
+export function rises(list, y0) {
+  const low = p => p.y + (p.def.bury || 0), on = list.filter(p => !p.def.via && !p.def.floats && Math.abs(low(p) - height(p.x, p.z)) < .45), G0 = new Set(on);
+  return p => { if (p.def.via) return p.y - y0; if (G0.has(p)) return -(p.def.bury || 0); let top = -1e9, near_ = 1e9, ny = y0; for (const q of on) { const d = hyp(q.x - p.x, q.z - p.z), r = (Math.max(p.def.size[0], p.def.size[2]) + Math.max(q.def.size[0], q.def.size[2])) / 2; if (d < r) top = Math.max(top, low(q)); if (d < near_) { near_ = d; ny = low(q); } } return p.y - (top > -1e8 ? top : near_ < 12 ? ny : y0); };
+}
+export function encode(list, cx, cz) { let y0 = 1e9; for (const p of list) if (!p.def.via) y0 = Math.min(y0, p.y + (p.def.bury || 0)); if (y0 === 1e9) y0 = Math.max(...list.map(p => p.y)) + 61.2 - 14; const rise = rises(list, y0); return 'SS1.' + btoa(JSON.stringify(list.map(p => [p.t, +(p.x - cx).toFixed(2), +rise(p).toFixed(2), +(p.z - cz).toFixed(2), +p.r.toFixed(3), mats.indexOf(p.mat)]))); }
 export function decode(code) {
   code = String(code).split('#')[0]; const m = /^\s*SS1\.([A-Za-z0-9+/=]+)\s*$/.exec(code); if (!m) return null; let a; try { a = JSON.parse(atob(m[1])); } catch { return null; }
   if (!Array.isArray(a) || a.length > 6000) return null; const out = []; for (const q of a) { if (!Array.isArray(q) || !defOf(q[0]) || !q.slice(1, 6).every(Number.isFinite)) return null; out.push({ t: q[0], dx: q[1], dy: q[2], dz: q[3], r: q[4], mat: mats[q[5]] || undefined }); } return out;
 }
 // Places a list of relative specs. Those with dy sit on one level base; the rest follow the ground.
+// How much the ground rises and falls under a layout, and how wide the layout is.
+export function unevenUnder(list, x, z, r = 0) { const c = Math.cos(r), s = Math.sin(r); let lo = 1e9, hi = -1e9, R = 0; for (const q of list) { const d = defOf(q.t); if (!d || d.via || d.floats || (q.dy ?? 0) > .6) continue; const h = height(x + q.dx * c + q.dz * s, z - q.dx * s + q.dz * c); lo = Math.min(lo, h); hi = Math.max(hi, h); R = Math.max(R, hyp(q.dx, q.dz)); } return { rise: hi - lo, r: R }; }
 export function stamp(list, x, z, r = 0, o = {}) {
   const c = Math.cos(r), s = Math.sin(r); let base = -1e9; const out = [], low = Math.min(...list.map(q => { const d = defOf(q.t); return q.dy === undefined || !d || d.via ? 1e9 : q.dy + (d.bury || 0); })); if (low > .05 && low < 5) list = list.map(q => q.dy === undefined || defOf(q.t)?.via ? q : { ...q, dy: q.dy - low }); const order = [...list].sort((a, b) => (a.dy ?? -1) - (b.dy ?? -1)); // codes made before the magazine was measured from the ground up
   if (list.some(q => q.dy !== undefined)) { let sum = 0, n = 0; for (const q of list) if ((q.dy ?? 0) < .6 && !defOf(q.t)?.via) { sum += height(x + q.dx * c + q.dz * s, z - q.dx * s + q.dz * c); n++; } base = n ? sum / n : height(x, z); if (!n && list.every(q => defOf(q.t)?.via)) for (const q of list) if (q.t !== 'viaR') for (const a of [-12, -4, 4, 12]) { const X = x + (q.dx + a) * c + q.dz * s, Z = z - (q.dx + a) * s + q.dz * c; if (Math.abs(X) < H2 && Math.abs(Z) < H2) base = Math.max(base, height(X, Z) + 2 - 14); } if (o.flat) sculpt('flat', x, z, o.flat, 0, o.rec, base); }

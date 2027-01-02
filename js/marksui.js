@@ -6,7 +6,7 @@ import { units } from './units.js';
 import { extra, tagOpts } from './tags.js';
 import { hooks, touch, iphone, focusOn } from './control.js';
 
-const INK = { hit: '#ff8a5c', ok: '#dff0b8', boom: '#ffd35a', done: '#a9e07c', off: '#e2d7b4', no: '#ff6a4a' }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK = { hit: '#ff8a5c', ok: '#dff0b8', boom: '#ffd35a', done: '#a9e07c', off: '#e2d7b4', no: '#ff6a4a' }, calm0 = matchMedia('(prefers-reduced-motion: reduce)').matches; let calm = calm0; setInterval(() => { calm = calm0 || !!G.calm; }, 900);
 const Y = (a, b) => Math.max(height(clamp(a, 1 - H2, H2 - 1), clamp(b, 1 - H2, H2 - 1)), W.hasWater ? W.water : -99), FONT = '"Saira Semi Condensed",sans-serif', ease = t => 1 - (1 - t) ** 3;
 const hue = m => m.how ? INK[m.how] : m.safe ? m.type === 'order' ? INK.ok : '#8fe0ff' : INK.hit;
 
@@ -14,7 +14,7 @@ const hue = m => m.how ? INK[m.how] : m.safe ? m.type === 'order' ? INK.ok : '#8
 // Safari has no vibration command, but an iPhone ticks when a switch is flipped, so a hidden one is flipped during the touch.
 function tick() { const l = document.createElement('label'), i = document.createElement('input'); l.ariaHidden = 'true'; l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', ''); l.append(i); document.head.append(l); l.click(); l.remove(); }
 const BUZZ = { ok: [1, 12], hit: [2, [18, 50, 28]], no: [3, [10, 40, 10, 40, 10]], land: [1, 25] };
-G.buzz = k => { if (!tagOpts.buzz || G.title && k !== 'ok') return; const [n, v] = BUZZ[k] || BUZZ.ok; try { if (navigator.vibrate) { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(v); } else if (iphone) { tick(); for (let i = 1; i < n; i++) setTimeout(tick, i * 90); } } catch { } };
+let buzzed = 0; G.buzz = k => { if (!tagOpts.buzz || G.title && k !== 'ok') return; const now = performance.now(); if (now - buzzed < (G.buzzGap || 40)) return; buzzed = now; const [n, v] = BUZZ[k] || BUZZ.ok; try { if (navigator.vibrate) { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(v); } else if (iphone) { tick(); for (let i = 1; i < n; i++) setTimeout(tick, i * 90); } } catch { } };
 
 // ---------- the finger ----------
 let held = null; const taps = [], view = document.getElementById('view');

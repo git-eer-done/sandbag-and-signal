@@ -4,7 +4,7 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 
 - This folder is the whole game. On any HTTPS web host it is an installable app that also works offline.
 - `js/data.js` holds every material, piece, weapon and unit value.
-- `js/features.js` holds the status of the 335 design features.
+- `js/features.js` holds the status of the 395 design features.
 - `sw.js` stores the game for offline play. Change `V` whenever files change.
 - Keep the old icon file names (`icons/icon-*.png`, `apple-touch-icon.png`) when the icon changes: pages already open on a phone still ask for them.
 - `js/air.js` flies the aircraft; `js/systems.js` holds tunnels, extra strikes, local people, trigger rules and the campaign.
@@ -14,6 +14,9 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `js/arsenal.js` holds special weapon effects and cruise missile routes; `js/theater.js` runs several enemy bases and factions; `js/theaterui.js` their folders and placement.
 - `js/levels.js` finds ways across floors and stairs and builds the rail hub's station; `js/levelsui.js` shows one floor at a time; `js/gear.js` tracks magazines, grenades and dropped gear.
 - `js/time.js`, `js/intel.js`, `js/tags.js`, `js/clarity.js`, `js/manual.js`, `js/advisor.js` and `js/puzzles.js` hold pausing, scouting reports, badges, search, the field manual, Cpl. Patch and the lessons.
+- `js/power.js` holds the battery, heat and picture-size rules, `js/powerui.js` their screen; `js/comfort.js` keys, controllers, Pencil and bigger text; `js/measure.js` units and languages.
+- `js/upkeep.js` runs repairs, the gap sweep, the timeline and sector copies; `js/contest.js` challenges, report cards, the rival and Ironman; `js/learn.js` explains losses, gives hints and records attacks; `js/share.js` packs scenarios into codes. Their screens are `js/upkeepui.js`, `js/contestui.js`, `js/recap.js` and `js/shareui.js`.
+- `js/qr.js` draws QR codes, `js/director.js` runs the spectator camera, and `plan.html` with `js/plan.js` is the flat blueprint planner.
 - `js/saves.js` keeps named saves in the browser's IndexedDB. Nothing is uploaded.
 - The real-terrain tool in the Lab fetches public elevation tiles only when the player asks.
 - Internet play is off until a player turns it on. It then asks public STUN servers (Google, Cloudflare) for the device's address. There is no game server.
@@ -21,6 +24,10 @@ A 3D fortress-building and tactics game for PC, iPhone and iPad. Plain JavaScrip
 - `test/all.sh` runs the rules tests. `node test/balance.mjs` plays the defense scenario.
 
 Run it locally with `python3 -m http.server 8734`, then open http://localhost:8734.
+
+## Challenge board
+
+Players post results with the "Post a challenge score" form. A score shows in the game only after the owner adds the label `score` to the issue.
 
 ## Community library
 

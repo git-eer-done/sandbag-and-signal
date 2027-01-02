@@ -28,9 +28,9 @@ export function initFx(scene) {
 }
 // o: vx vy vz, l life, s0 s1 size, c color, a alpha, g gravity, k drag, add glow
 export function part(x, y, z, o) {
-  if (!pts) return; const p = F.p[F.head]; F.head = (F.head + 1) % NP; p.x = x; p.y = y; p.z = z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.l = p.L = o.l || 1; p.s0 = o.s0 || .5; p.s1 = o.s1 ?? p.s0; p.a = o.a ?? 1; p.g = o.g || 0; p.k = o.k || 0; p.add = !!o.add; p.w = o.w || 0; _c.setHex(o.c ?? 0xffffff); p.r = _c.r; p.gr = _c.g; p.b = _c.b;
+  if (!pts || G.fxK < 1 && (o.l || 1) > .35 && Math.random() > G.fxK) return; const p = F.p[F.head]; F.head = (F.head + 1) % NP; p.x = x; p.y = y; p.z = z; p.vx = o.vx || 0; p.vy = o.vy || 0; p.vz = o.vz || 0; p.l = p.L = o.l || 1; p.s0 = o.s0 || .5; p.s1 = o.s1 ?? p.s0; p.a = o.a ?? 1; p.g = o.g || 0; p.k = o.k || 0; p.add = !!o.add; p.w = o.w || 0; _c.setHex(o.c ?? 0xffffff); p.r = _c.r; p.gr = _c.g; p.b = _c.b;
 }
-export function flash(x, y, z, pw) { if (!pts) return; const l = lights[0].intensity <= lights[1].intensity ? lights[0] : lights[1]; l.position.set(x, y + .5, z); l.intensity = Math.min(9000, pw); l.distance = clamp(pw / 25, 14, 170); }
+export function flash(x, y, z, pw) { if (!pts) return; const l = lights[0].intensity <= lights[1].intensity ? lights[0] : lights[1]; l.position.set(x, y + .5, z); l.intensity = Math.min(G.calm ? 1800 : 9000, pw); l.distance = clamp(pw / 25, 14, 170); }
 const near = (x, z) => { const c = G.camera?.position; return c ? hyp(c.x - x, c.z - z) : 0; };
 
 export const fx = {
@@ -48,7 +48,7 @@ export const fx = {
     for (let i = 0; i < n * 1.3; i++) { const a = rnd(6.28), v = rnd(.5, 4) * r; part(x + rnd(-r, r) * .4, y, z + rnd(-r, r) * .4, { vx: Math.cos(a) * v, vy: rnd(.6, 4.2) * r, vz: Math.sin(a) * v, l: rnd(1.4, 4) + r * .6, s0: r * .7, s1: r * rnd(2.3, 4), c: low ? (i % 2 ? 0x6e5d46 : 0x3a342c) : 0x3b3936, a: .55, k: 1.6, w: .8, g: -.12 }); }
     if (low && d < 380) { const col = W.b ? W.b.dirt : 0x777777; for (let i = 0; i < Math.min(26, 5 + r * 4) * q; i++) { const a = rnd(6.28), v = rnd(2, 8) * Math.sqrt(r); fx.chunk(x, gy + .3, z, Math.cos(a) * v, rnd(4, 12) * Math.sqrt(r), Math.sin(a) * v, rnd(.08, .24) * Math.sqrt(r), col); } for (let i = 0; i < 18 * q; i++) { const a = i / 18 * 6.28; part(x, gy + .2, z, { vx: Math.cos(a) * r * 8, vy: .6, vz: Math.sin(a) * r * 8, l: rnd(.7, 1.4), s0: r * .5, s1: r * 2, c: 0x9a8763, a: .35, k: 3 }); } }
     if (low) { scorch(x, z, r * 2.3, .5); blastTrees(x, z, r * 4.2); }
-    G.shake = Math.min(2.2, (G.shake || 0) + r * 13 / (d + 14)); G.audio?.boom(x, y, z, kg); if (!G.title && r * 13 / (d + 14) > .35) globalThis.navigator?.vibrate?.(Math.min(180, r * 400 / (d + 10)));
+    if (!G.calm) G.shake = Math.min(2.2, (G.shake || 0) + r * 13 / (d + 14)); G.audio?.boom(x, y, z, kg); if (!G.title && G.tags?.buzz !== false && r * 13 / (d + 14) > .35) globalThis.navigator?.vibrate?.(Math.min(180, r * 400 / (d + 10)));
   },
 };
 export function addSmoke(x, y, z, r, life, ir = 0) { W.smoke.push({ x, y, z, r: r * .2, R: r, l: life, ir, t: 0 }); if (W.smoke.length > 50) W.smoke.shift(); }
@@ -94,8 +94,9 @@ export const Sound = {
     const o = ac.createOscillator(); o.type = 'sawtooth'; const b = ac.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 500; const g = ac.createGain(); g.gain.value = 0; o.connect(b).connect(g).connect(master); o.start(); engine = { o, g, b }; G.audio = Sound;
   },
   volume(v) { if (master) master.gain.value = v; },
+  sleep(on) { if (ac) try { on ? ac.suspend() : ac.resume(); } catch { } },
   burst(dist, o) {
-    if (!ac || voices > 26 || ac.state !== 'running') return; const sl = Math.max(.12, G.speed || 1), t = ac.currentTime + Math.min(3.5, dist / 343 / Math.max(.3, sl)), s = ac.createBufferSource(); s.buffer = nbuf; s.playbackRate.value = (o.rate || 1) * Math.max(.35, Math.min(1, sl)); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(clamp(o.f / (1 + dist / 130) * (G.inside ? .4 : 1), 70, 14000), t); f.frequency.exponentialRampToValueAtTime(60, t + o.d); const g = ac.createGain(), v = o.v / (1 + dist / (o.r || 55)); if (v < .004) return;
+    if (!ac || voices > (G.voiceCap || 26) || ac.state !== 'running') return; const sl = Math.max(.12, G.speed || 1), t = ac.currentTime + Math.min(3.5, dist / 343 / Math.max(.3, sl)), s = ac.createBufferSource(); s.buffer = nbuf; s.playbackRate.value = (o.rate || 1) * Math.max(.35, Math.min(1, sl)); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(clamp(o.f / (1 + dist / 130) * (G.inside ? .4 : 1), 70, 14000), t); f.frequency.exponentialRampToValueAtTime(60, t + o.d); const g = ac.createGain(), v = o.v / (1 + dist / (o.r || 55)); if (v < .004) return;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + o.d); s.connect(f).connect(g); g.connect(master); voices++; s.onended = () => voices--; s.start(t, Math.random()); s.stop(t + o.d + .05); if (G.inside && G.room > 1) { const e = ac.createDelay(.3), h = ac.createGain(); e.delayTime.value = clamp(G.room * 2 / 343, .008, .28); h.gain.value = clamp(.55 - G.room * .012, .15, .5); g.connect(e).connect(h).connect(master); }
     if (o.th) { const b = ac.createOscillator(), bg = ac.createGain(); b.frequency.setValueAtTime(o.th, t); b.frequency.exponentialRampToValueAtTime(24, t + o.d * .7); bg.gain.setValueAtTime(v * 1.1, t); bg.gain.exponentialRampToValueAtTime(.0004, t + o.d * .8); b.connect(bg).connect(master); b.start(t); b.stop(t + o.d); }
   },

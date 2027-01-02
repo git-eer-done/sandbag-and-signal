@@ -221,7 +221,7 @@ export function updateUnits(dt) {
   const mt = (mineT -= dt) < 0; if (mt) mineT = .5;
   for (let i = units.length - 1; i >= 0; i--) {
     const u = units[i]; if (u.dead) { if (!(G.time - (u.diedAt ??= G.time) < 90)) { units.splice(i, 1); } continue; }
-    u.supp = Math.max(0, u.supp - dt * (.11 + u.xp * .1)); if (u.ug) { G.ugUnit(u, dt); continue; } if ((u.think -= dt) < 0) think(u); if (u.dead) continue;
+    u.supp = Math.max(0, u.supp - dt * (.11 + u.xp * .1)); if (u.ug) { G.ugUnit(u, dt); continue; } if ((u.think -= dt * (G.thinkK?.(u) ?? 1)) < 0) think(u); if (u.dead) continue;
     if (u.kind === 'veh' && u.spd > 1 && !G.opts.infAmmo && u.fuel > 0 && (u.fuel -= dt / 420) <= 0) G.say(u.side, `${u.call} is out of fuel`, 'warn', u);
     if (u.kind === 'air') { fly(u, dt); if (u.dead) continue; u.t.fixed ? G.fightFixed(u, dt) : combat(u, dt); } else { if (u.kind !== 'emp' && G.possess !== u) move(u, dt); if (u.dead) continue; combat(u, dt); if (u.t.boat) u.y = W.water - .1; else if (u.kind !== 'emp' && !u.post) { const f = floorAt(u.x, u.z, u.y); u.y = f < u.y - .4 ? Math.max(f, u.y - dt * 9) : lerp(u.y, f, Math.min(1, dt * 10)); if (mt) mines(u); } if (u.members) layout(u, dt); }
     if (u.kind === 'veh') u.heat = lerp(u.heat, (u.t.heat || .6) * (u.off ? .12 : u.spd > 1 ? 1 : .55), dt * .05);
@@ -231,8 +231,8 @@ let jobT = 0; const jobs = dt => { if ((jobT -= dt) > 0) return; jobT = .5; for 
 export function drawUnits(rdt) {
   const th = G.opts.vision === 'thermal', nowS = G.time, cam = G.camera?.position; jobs(rdt); for (const f of sol.values()) f.n = 0; const rim = !!G.day?.hi && !th; if (rim) { const p = G.pal(); rimCol[0].set(p[1]); rimCol[1].set(p[2]); }
   for (const u of units) {
-    const see = u.dead ? true : sighting(u); u.see = see;
-    if (u.members) {
+    const see = u.dead ? true : sighting(u); u.see = see; const inv = u.out_ = G.offView ? G.offView(u) : false;
+    if (u.members && !inv) {
       let first = true; const far = cam ? hyp(u.x - cam.x, u.y - cam.y, u.z - cam.z) : 0, size = G.possess || far < 130 ? 1 : Math.min(2.4, far / 130), crewed = u.type === 'atgm' || u.type === 'mg' || u.type === 'mg44';
       for (let i = 0; i < u.members.length; i++) {
         const m = u.members[i]; if (!see && m.st !== 2 || G.eye === u && u.fp || m.st === 3 || u.dead && m.st === 0) continue;
@@ -246,7 +246,7 @@ export function drawUnits(rdt) {
         if (far < 130 && !th && KIT.has(ROLE_ARM[role.replace(/[~^]/, '')] && role.replace(/[~^]/, ''))) { const g = figure(`+${pouches(u)}${Math.min(2, Math.ceil(grenades(u) / 2))}${role.startsWith('rpg') ? Math.min(3, Math.max(0, (u.ammo.rpg || 0) - 1)) : 0}` + (knee ? '|k' : '|')); f.m.getColorAt(f.n - 1, _c); g.m.setMatrixAt(g.n, _m); g.m.setColorAt(g.n, _c); g.n++; }
       }
     }
-    if (u.m && !u.dead) { const g = u.m; g.visible = see && !(G.eye === u && u.fp); if (!g.visible) continue; g.position.set(u.x, u.y, u.z); if (u.kind === 'veh') { const nn = u.y > height(u.x, u.z) + 1.2 ? [0, 1, 0] : normal(u.x, u.z), c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(lerp(g.rotation.x, Math.atan2(nn[0] * s + nn[2] * c, nn[1]), .15), u.yaw, lerp(g.rotation.z, -Math.atan2(nn[0] * c - nn[2] * s, nn[1]), .15)); } else if (u.t.fixed) { g.rotation.set(u.pa || 0, u.yaw, u.bank || 0); g.visible = u.st !== 'away' && !(G.eye === u && u.fp); } else { const c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(clamp((u.vx * s + u.vz * c) * .018, -.4, .4), u.yaw, clamp(-(u.vx * c - u.vz * s) * .018, -.4, .4)); if (u.rot) { const k = u.t.drone || u.y - height(u.x, u.z) > .8 ? 26 : 5; u.rot.rotation.y += rdt * k; if (u.rot2) u.rot2.rotation.y -= rdt * k; } } if (u.turM) { u.turM.rotation.y = u.tur; if (u.kind !== 'veh' || u.type !== 'mbt') u.turM.rotation.x = clamp(u.pitch, -.2, 1); } const hot = th ? G.heatMat : (vehMat[u.side] || vehMat[1]); g.children.forEach(o => { if (o.isMesh) o.material = hot; }); }
+    if (u.m && !u.dead) { const g = u.m; g.visible = see && !inv && !(G.eye === u && u.fp); if (!g.visible) continue; g.position.set(u.x, u.y, u.z); if (u.kind === 'veh') { const nn = u.y > height(u.x, u.z) + 1.2 ? [0, 1, 0] : normal(u.x, u.z), c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(lerp(g.rotation.x, Math.atan2(nn[0] * s + nn[2] * c, nn[1]), .15), u.yaw, lerp(g.rotation.z, -Math.atan2(nn[0] * c - nn[2] * s, nn[1]), .15)); } else if (u.t.fixed) { g.rotation.set(u.pa || 0, u.yaw, u.bank || 0); g.visible = u.st !== 'away' && !(G.eye === u && u.fp); } else { const c = Math.cos(u.yaw), s = Math.sin(u.yaw); g.rotation.set(clamp((u.vx * s + u.vz * c) * .018, -.4, .4), u.yaw, clamp(-(u.vx * c - u.vz * s) * .018, -.4, .4)); if (u.rot) { const k = u.t.drone || u.y - height(u.x, u.z) > .8 ? 26 : 5; u.rot.rotation.y += rdt * k; if (u.rot2) u.rot2.rotation.y -= rdt * k; } } if (u.turM) { u.turM.rotation.y = u.tur; if (u.kind !== 'veh' || u.type !== 'mbt') u.turM.rotation.x = clamp(u.pitch, -.2, 1); } const hot = th ? G.heatMat : (vehMat[u.side] || vehMat[1]); g.children.forEach(o => { if (o.isMesh) o.material = hot; }); }
     if (u.piece?.obj) { u.piece.obj.rotation.y = u.yaw + u.tur; if (u.tgt || u.mission || G.possess === u) u.piece.obj.rotation.x = u.pitch; }
   }
   if (G.hideUnits) for (const u of units) if (u.m) u.m.visible = false;

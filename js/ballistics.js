@@ -64,7 +64,7 @@ function step(p, dt) {
       if (s === 'bounce') { reflect(p, [-dx, rnd(.1, .6), -dz], .45); left *= .4; continue; } p.pen -= u.m ? 3 : 1e3; if (p.pen <= 0) return p.gone = true; X(.6); left -= u.t + .6; continue;
     }
     if (h) {
-      const m = MAT[h.p.mat], cage = h.p.def.cage, thin = h.p.def.thin; X(h.t); left -= h.t; G.audio?.hit(h.p.mat, p.x, p.y, p.z); if (p.src && p.src === G.possess && w.dmg >= 1.5 && w.dmg < 9 && !w.he_ && ['timber', 'fabric', 'brick', 'bags', 'steel'].includes(h.p.mat)) damage(h.p, w.dmg * .005 / clamp((h.p.mass || 4e3) / 1000, .8, 9), 'hit');
+      G.by = { side: p.side, src: p.src, w, x: p.x, y: p.y, z: p.z, dy, t: G.time }; const m = MAT[h.p.mat], cage = h.p.def.cage, thin = h.p.def.thin; X(h.t); left -= h.t; G.audio?.hit(h.p.mat, p.x, p.y, p.z); if (p.src && p.src === G.possess && w.dmg >= 1.5 && w.dmg < 9 && !w.he_ && ['timber', 'fabric', 'brick', 'bags', 'steel'].includes(h.p.mat)) damage(h.p, w.dmg * .005 / clamp((h.p.mass || 4e3) / 1000, .8, 9), 'hit');
       if (cage && w.heat_) { boom(p.x, p.y, p.z, w.he, { side: p.side, src: p.src, nocrater: 1 }); G.stat?.('cage', h.p); jet(p.x, p.y, p.z, dx, dy, dz, p.pen * .28, p, h.p); return p.gone = true; }
       if (thin) { if (h.p.def.role === 'target') G.targetHit?.(h.p, p); damage(h.p, h.p.def.role === 'target' ? 0 : w.dmg * .002, 'shot'); p.skip = h.p; X(.05); continue; }
       const cos = Math.abs(dx * h.n[0] + dy * h.n[1] + dz * h.n[2]);
@@ -112,7 +112,7 @@ function impact(p, dx, dy, dz, direct) {
 }
 const clear = (ax, ay, az, bx, by, bz, skip, skip2) => { const dx = bx - ax, dy = by - ay, dz = bz - az, l = hyp(dx, dy, dz); if (l < .6) return true; const h = rayPieces(ax, ay, az, dx / l, dy / l, dz / l, l - .25, q => q === skip || q === skip2 || q.def.thin); return !h && rayTerrain(ax, ay, az, dx / l, dy / l, dz / l, l - .4) === Infinity; };
 export function boom(x, y, z, kg, o = {}) {
-  kg *= G.opts.blast ?? 1; G.villageHit?.(x, z, 6 * Math.cbrt(kg), o.side); const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
+  kg *= G.opts.blast ?? 1; G.by = { side: o.side, src: o.src, why: o.why, kg, x, y, z, t: G.time }; G.villageHit?.(x, z, 6 * Math.cbrt(kg), o.side); const r = Math.cbrt(kg), gy = height(x, z), floor = floorAt(x, z, y + .3); fx.explode(x, y, z, kg); G.noise?.(x, z, 200 + r * 160, 1 - (o.side ?? 0), null); G.stat?.('boom', { x, z, kg, side: o.side });
   if (!o.nocrater && y - gy < r * .8 && floor < gy + .12 && kg > .4) crater(x, z, r * .95, r * (o.delay ? .75 : .42));
   const roof = rayPieces(x, y + .1, z, 0, 1, 0, 6, q => q.def.thin), amp = roof ? 1.7 : 1, maze = roof && G.flood_ ? G.flood_(x, floor, z, Math.min(18, 5 + r * 4)) : null;   // pressure reflects inside a room
   const hits = []; near(x, z, r * 5 + 1, p => { if (!p.gone) hits.push(p); });

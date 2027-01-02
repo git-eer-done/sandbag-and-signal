@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { G, clamp, lerp, hyp, TAU, turnTo, angDiff, rnd } from './util.js';
 import { PIECE, MAT, UNIT, WPN, defOf } from './data.js';
 import { W, height, rayTerrain, sculpt, line, BASE, depthAt, H2, S } from './world.js';
-import { B, pieces, place, remove, rayPieces, groundY, local, toWorld, act, spec, undo, redo, retrofit, stamp, encode, near, blockAt, floorAt, solve, retint, wallAt, absorb, levelY } from './build.js';
+import { B, pieces, place, remove, rayPieces, groundY, local, toWorld, act, spec, undo, redo, retrofit, stamp, unevenUnder, encode, near, blockAt, floorAt, solve, retint, wallAt, absorb, levelY } from './build.js';
 import { units, order, fireAt, strike, muzzle, jammed, kill, mission, mount } from './units.js';
 import { afford, pay, buyUnit, callFire, callStrike, EVENTS, start } from './game.js';
 import { pieceGeo } from './models.js';
@@ -56,6 +56,7 @@ function snapEnd(h, a) { let b = null, bd = 2.6; if (G.snap !== 'off') near(h.x,
 // Places a list of pieces as one undoable step. Towers cut their way into walls they touch.
 function build(l, name) {
   if (G.netCmd?.('p', l.map(s => ({ t: s.t, x: s.x, z: s.z, y: s.y, r: s.r })))) { G.audio?.click(280); return l.length; }
+  if (G.ban?.piece && !(l = l.filter(s => !G.ban.piece(s))).length) return 0;
   const add = [], del = [], ter = new Map(); let miss = 0; const inst = G.opts.free && G.instant !== false;
   for (const s of l) { const d = defOf(s.t); if (!d) continue; if (!afford(d.cost)) { miss++; continue; } let block = null; const y = s.y ?? groundY(d, s.x, s.z, s.r); near(s.x, s.z, .4, p => { if (p.t === s.t && hyp(p.x - s.x, p.z - s.z) < .3 && Math.abs(p.y - (y - (d.bury || 0))) < .3) block = p; }); if (block) continue; if (d.tower && G.snap !== 'off') absorb(d, s.x, s.z, s.r, s.side, del, add); const p = place({ t: s.t, x: s.x, z: s.z, y: s.y, r: s.r, side: s.side, mat: s.mat, built: inst ? 1 : .02, rec: ter }); if (p) { pay(d.cost); add.push(spec(p)); G.did?.('place', s.t); } }
   const same = (a, b) => a.t === b.t && Math.abs(a.x - b.x) < .02 && Math.abs(a.z - b.z) < .02; for (let i = del.length - 1; i >= 0; i--) { const j = add.findIndex(a => same(a, del[i])); if (j >= 0) { add.splice(j, 1); del.splice(i, 1); } }
@@ -71,8 +72,8 @@ export function drawGhost() {
   const d0 = PIECE[t.t], n = t.k === 'wline' ? l.reduce((a, q) => a + q.sx, 0) : l.length, ok = afford(Object.fromEntries(Object.entries(d0.cost).map(([k, v]) => [k, v * n]))); l.forEach((s, i) => { const m = ghost.children[i]; m.position.set(s.x, (s.y ?? groundY(d0, s.x, s.z, s.r) - (d0.bury || 0)) + .03, s.z); m.rotation.y = s.r; m.scale.x = s.sx || 1; m.material = ok ? ghostMat : badMat; }); if (t.k === 'wline') ghost.dot.position.set(t.g.x, height(t.g.x, t.g.z), t.g.z);
 }
 let stroke = null, strokeT = 0;
-function useTool(h, drag) {
-  const t = G.tool; if (!t || !h) return; const k = t.k;
+function useTool(h, drag, sure) {
+  const t = G.tool; if (!t || !h) return; const k = t.k; if (!drag && !sure && G.guard?.(t, h, () => { if (G.tool === t) useTool(h, drag, 1); })) return; if (k !== 'sculpt' ? G.ban?.tool?.(t, h) : G.ban?.dig?.(h)) return;
   if (k === 'sculpt') { if (!stroke) { stroke = new Map(); t.ref = h.y; } sculpt(t.mode, h.x, h.z, t.size || 8, .32 * (t.power || 1), stroke, t.ref); return; }
   if (drag) return;
   if (k === 'line') { if (!t.a) { t.a = { x: h.x, z: h.z }; hooks.toast('Now choose the far end'); } else { const L = hyp(h.x - t.a.x, h.z - t.a.z), c = { req: G.opts.free ? 0 : Math.ceil(L / 12) }; if (!afford(c)) return hooks.toast(`Digging that far needs ${c.req} requisition`); pay(c); const rec = new Map(); line(t.mode, t.a.x, t.a.z, h.x, h.z, rec); act({ ter: rec }); G.did?.('dig', t.mode); t.a = t.mode === 'trench' ? { x: h.x, z: h.z } : null; } hooks.ui('tool'); }
@@ -86,7 +87,7 @@ function useTool(h, drag) {
   else if (k === 'slit') { const p = h.piece; if (!p || p.side && !G.opts.free) return hooks.toast('Choose one of your plain walls'); const [lx] = local(p, h.x, h.z), id = `${p.t}@${lx.toFixed(1)},${(Math.round((h.y - p.y) * 10) / 10).toFixed(1)}`, d = defOf(id); if (!d) return hooks.toast('A slit needs a solid wall, away from its edges'); const was = spec(p), q = { ...was, t: id }; remove(p); act({ del: [was], add: [spec(place(q))] }); G.audio?.hit?.('concrete', h.x, h.y, h.z); }
   else if (k === 'erase') { if (h.piece && (h.piece.side === 0 || G.opts.free)) { if (G.netCmd?.('r', h.piece)) return; act({ del: [spec(h.piece)] }); if (!G.opts.free) pay(h.piece.def.cost, 0, -.5); remove(h.piece); G.audio?.click(200); } }
   else if (k === 'paint') { if (h.piece && (h.piece.side === 0 || G.opts.free)) { const p = h.piece, list = t.all ? connected(p) : [p], c = {}; for (const q of list) { const m = PIECE[q.t].vol * MAT[t.mat].dens / 1000, z = MAT[t.mat].cost; c[z] = (c[z] || 0) + m; } if (!afford(c)) return hooks.toast('Not enough material for that'); pay(c); const del = list.map(spec), add = list.map(q => spec(retrofit(q, t.mat))); act({ del, add }); } }
-  else if (k === 'stamp') { const rec = new Map(), cost = {}; for (const q of t.list) for (const [a, v] of Object.entries(PIECE[q.t].cost)) cost[a] = (cost[a] || 0) + v; if (!afford(cost)) return hooks.toast(`That layout needs ${costText(cost)}`); pay(cost); const l = stamp(t.list, h.x, h.z, t.r || 0, { side: t.side || 0, flat: t.flat, rec, built: G.opts.free && G.instant !== false ? 1 : .02 }); act({ add: l.map(p => ({ ...spec(p), built: 1 })), ter: rec.size ? rec : null }); setTool(null); }
+  else if (k === 'stamp') { const rec = new Map(), cost = {}; if (t.lines?.length && !G.opts.free) { let L = 0; for (const q of t.lines) L += hyp(q[3] - q[1], q[4] - q[2]); cost.req = Math.ceil(L / 12); } for (const q of t.list) for (const [a, v] of Object.entries(PIECE[q.t].cost)) cost[a] = (cost[a] || 0) + v; if (!afford(cost)) return hooks.toast(`That layout needs ${costText(cost)}`); pay(cost); let flat = t.flat; if (!flat && t.list.some(q => q.dy !== undefined)) { const e = unevenUnder(t.list, h.x, h.z, t.r || 0); if (e.rise > .3 && e.r < 80) { flat = e.r + 3; if (e.rise > 1.5) hooks.toast('Leveled the ground first. Undo brings it back'); } } const l = stamp(t.list, h.x, h.z, t.r || 0, { side: t.side || 0, flat, rec, built: G.opts.free && G.instant !== false ? 1 : .02 }); { const c = Math.cos(t.r || 0), s = Math.sin(t.r || 0), at = (x, z) => [clamp(h.x + x * c + z * s, 4 - H2, H2 - 4), clamp(h.z - x * s + z * c, 4 - H2, H2 - 4)]; for (const q of t.lines || []) line(q[0], ...at(q[1], q[2]), ...at(q[3], q[4]), rec); } act({ add: l.map(p => ({ ...spec(p), built: 1 })), ter: rec.size ? rec : null }); setTool(null); }
   else if (k === 'lab') { const c = camera.position, dx = h.x - c.x, dy = h.y - c.y, dz = h.z - c.z, L = hyp(dx, dy, dz); shoot({ ...t.w }, c.x, c.y - .5, c.z, dx / L, dy / L, dz / L, { tr: 1, side: 0 }); G.audio?.shot('tank', c.x, c.y, c.z); }
 }
 function connected(p) { const s = new Set([p]), q = [p]; while (q.length && s.size < 400) { const a = q.pop(); near(a.x, a.z, a.rad + .3, b => { if (!s.has(b) && b.side === a.side && b.def.cat === p.def.cat && b.y < a.top + .4 && b.top > a.y - .4) { s.add(b); q.push(b); } }); } return [...s]; }
