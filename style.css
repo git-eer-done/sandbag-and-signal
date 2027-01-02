@@ -155,3 +155,18 @@ button.go small,.items button.go small{color:#3a1406}
 @media(max-width:1320px) and (min-width:900px){#speeds .opt{display:none}#goal{min-width:210px}}
 /* Longer words in other languages still fit the bar at the bottom of a phone. */
 @media(max-width:620px){html:not([lang=en]) #rail button{font-size:11px;letter-spacing:-.01em;overflow:hidden}}
+/* On an upright iPad the top bar can take two or three lines; everything below it starts where it ends. */
+@media(min-width:621px) and (max-width:899px) and (min-height:521px){#rail,#panel,#pad{top:calc(var(--topH,160px) + 16px + var(--sa-t))}#panel{max-height:calc(100% - var(--topH,160px) - 32px - var(--sa-t) - var(--sa-b))}#pausebar{top:calc(var(--topH,160px) + 14px + var(--sa-t))}}
+/* While you place something on a phone, its bar has the bottom of the screen to itself. */
+@media(max-width:620px){body:has(#place:not([hidden])) #side,body:has(#place:not([hidden])) #patch:not(.talk){display:none}}
+body.touch :is(input:not([type=range],[type=checkbox]),select,textarea){font-size:16px}
+/* The helper sits above the unit card and the placement bar, however tall they are. */
+@media(min-width:621px) and (min-height:521px){body:has(#place:not([hidden])) #patch{bottom:calc(var(--lowH,64px) + 20px + var(--sa-b))}}
+@media(min-width:621px) and (max-width:1180px) and (min-height:521px){body:has(#card:not([hidden])) #patch{bottom:calc(var(--lowH,64px) + 20px + var(--sa-b))}}
+body.touch #panel .row>button{min-width:40px}
+/* On a phone held sideways an open panel covers the left side, so the supplies and the pause notice move to the free side of the screen. */
+@media(max-height:520px) and (min-width:621px){body:has(#panel:not([hidden])) #top{left:calc(var(--panR,398px) + 8px);flex-wrap:wrap;justify-content:flex-end;gap:5px}body:has(#panel:not([hidden])) #goal{display:none}body:has(#panel:not([hidden])) #stock{order:3;margin-right:auto;max-width:calc(100% - 58px);justify-content:flex-start;gap:0 10px;font-size:13px}body:has(#panel:not([hidden])) #pausebar{left:calc(var(--panR,398px) + 8px);right:calc(64px + var(--sa-r));top:calc(var(--topH,80px) + 14px + var(--sa-t));max-width:none;transform:none;flex-wrap:wrap;gap:4px 8px}}
+@media(max-height:520px) and (min-width:621px){body:has(#panel:not([hidden])) #pausebar>div:last-child{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:4px}body:has(#panel:not([hidden])) #pausebar button{padding:4px 8px;min-height:40px;font-size:14px}}
+@media(max-height:520px) and (min-width:621px) and (max-width:760px){body:has(#panel:not([hidden])) #clock{display:none}}
+/* In a narrow window on a computer, or a wide iPad, the top bar can also grow to a third line. */
+@media(min-width:900px) and (min-height:521px){#rail,#panel,#pad{top:calc(max(68px,var(--topH,52px) + 8px) + 8px + var(--sa-t))}#panel{max-height:calc(100% - max(68px,var(--topH,52px) + 8px) - 18px - var(--sa-t) - var(--sa-b))}}

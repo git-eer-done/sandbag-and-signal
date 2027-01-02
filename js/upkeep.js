@@ -40,7 +40,7 @@ export function work(dt) {
   }
   if (!queue.length) G.say(0, 'Repairs and resupply are finished', 'good', G.base(0));
 }
-let stalled = -99; const stall = a => { if (G.time - stalled < 30) return; stalled = G.time; G.say(0, a ? 'Resupply is held up: that ammunition has run out' : 'Repairs are waiting for material', 'warn'); };
+let stalled = -99; const stall = a => { if (G.time >= stalled && G.time - stalled < 30) return; stalled = G.time; G.say(0, a ? 'Resupply is held up: that ammunition has run out' : 'Repairs are waiting for material', 'warn'); };
 export const calloff = () => { for (const q of queue) if (q.by) { q.by.upk = null; if (q.by.order.k === 'move') order(q.by, { k: 'hold' }); } queue.length = 0; };
 { const was = G.pieceLost; G.pieceLost = (p, why) => { was?.(p, why); if (p.side === 0 && !p.def.mine && !p.def.trap && !G.title) { lost.push(spec(p)); if (lost.length > 400) lost.shift(); } }; }
 

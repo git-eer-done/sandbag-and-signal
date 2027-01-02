@@ -50,7 +50,7 @@ function hud() {
 }
 
 // ---------- recovery points and reminders ----------
-let lastSnap = 0, began = Date.now(), eyes = 0; const live = () => !G.title && G.mode && !G.net?.guest && !G.rehearsal && !G.over && !G.viewOnly;
+let lastSnap = 0, began = Date.now(), eyes = 0; const live = () => !G.title && G.mode && !G.net?.guest && !G.rehearsal && !G.over && !G.viewOnly && !G.trying;
 export const shots = () => saves().filter(s => String(s.id).startsWith('snap')).sort((a, b) => b.at - a.at);
 function tick() {
   const now = Date.now(); if (!live()) { lastSnap = now; if (G.title) began = now; return; }

@@ -38,6 +38,7 @@ import './shareui.js';
 import './contestui.js';
 import './recap.js';
 import './storeui.js';
+import './mine.js';
 import './clip.js';
 import './director.js';
 import { drawDefense } from './defense.js';

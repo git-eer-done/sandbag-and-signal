@@ -108,7 +108,7 @@ let seen = 0; function dress() { if (!(G.cages || G.spread || G.smokeUp || G.swe
 // ---------- sieges without a second chance ----------
 export const dead = [], scars = [], fallen = []; G.iron = 0; G.resets.push(() => { G.iron = 0; G.ironRun = ''; G.ironBroken = ''; fallen.length = 0; });
 G.saving.iron = { save: () => G.iron ? { d: dead, s: scars.map(q => q.map(v => +v.toFixed(1))), f: fallen, r: G.ironRun, b: G.ironBroken } : 0, load: v => { G.iron = v ? 1 : 0; if (v) { G.ironRun = String(v.r || 'x'); G.ironBroken = String(v.b || ''); dead.splice(0, 99, ...(v.d || [])); scars.splice(0, 999, ...(v.s || [])); fallen.splice(0, 999, ...(v.f || [])); } setBan(); } };
-G.saving.contest = { save: () => G.mode === 'challenge' && C ? { ch: C.key, used: C.used, f: G.fightAt, w: G.script } : 0, load: v => { if (v?.ch) { C = { ...challenge(v.ch), used: v.used || 0 }; G.fightAt = v.f; if (Array.isArray(v.w)) G.script = v.w; } setBan(); } };
+G.saving.contest = { save: () => G.mode === 'challenge' && C ? { ch: C.key, used: C.used, f: G.fightAt, w: G.script } : 0, load: v => { if (v?.ch) { C = { ...challenge(v.ch), used: v.used || 0 }; G.fightAt = v.f > G.time ? G.time : v.f; if (Array.isArray(v.w)) G.script = v.w; } setBan(); } };
 export function ironOn() { G.iron = 1; G.ironRun = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); G.ironBroken = ''; B.undo.length = B.redo.length = 0; setBan(); }
 
 // ---------- off duty ----------
